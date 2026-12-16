@@ -17,6 +17,7 @@ export const tape = generate();
 export type View =
   "Terminal" | "Galaxy" | "Heatmap" | "Radar" | "Portfolio" | "Atlas";
 type Desk = {
+  flyTo: string;
   focusMode: boolean;
   privateMode: boolean;
   frame: Frame;
@@ -46,6 +47,7 @@ export const useDesk = create<Desk>(() => ({
   frame: tape[initialTick],
   account: starter(tape),
   symbol: "NVDA",
+  flyTo: "",
   focusMode: false,
   privateMode: false,
   side: "Buy",

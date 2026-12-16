@@ -21,7 +21,8 @@ try {
   await p.locator(".trade").waitFor();
   await p.locator(".boot").waitFor({ state: "hidden" });
   await key("Control+k");
-  await p.locator(".finder input").fill("aapl");
+  await p.locator(".finder input:focus").waitFor();
+  await p.keyboard.type("aapl");
   await key("Enter");
   assert.equal(
     await p

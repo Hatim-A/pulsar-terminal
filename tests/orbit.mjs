@@ -74,6 +74,37 @@ try {
   }
   if (!process.env.BASIC) {
     await p.setViewportSize({ width: 1440, height: 920 });
+    await p.keyboard.press("Control+k");
+    await p.locator(".finder input:focus").waitFor();
+    await snap("command");
+    await p.keyboard.press("Escape");
+    await click(".watch-sort");
+    const getRows = () =>
+      p
+        .locator(".watch>button .text-right>.num:last-child")
+        .evaluateAll((nodes) => nodes.map((n) => parseFloat(n.textContent)));
+    await snap("leaders");
+    const ordered = await getRows();
+    assert.deepEqual(
+      ordered,
+      ordered.slice().sort((a, b) => b - a),
+    );
+    await click(".watch-sort");
+    const inverse = await getRows();
+    assert.deepEqual(
+      inverse,
+      inverse.slice().sort((a, b) => a - b),
+    );
+    await click(".watch-sort");
+    await click(".watch>button:nth-child(2)");
+    await click(".preview");
+    assert.equal(
+      await p.locator('[aria-label="Fly to stock"]').inputValue(),
+      "AAPL",
+    );
+    await snap("selected-galaxy", 980);
+    await click("nav button:first-child");
+    await click(".watch>button:first-child");
     await p.keyboard.press("f");
     assert(await p.locator(".desk.focus .panel0").isHidden());
     await snap("trading-focus");
@@ -92,6 +123,9 @@ try {
     assert.equal(await input.inputValue(), "25");
     await p.selectOption("select", "Limit");
     await snap("limit");
+    await p.setViewportSize({ width: 960, height: 720 });
+    await snap("compact-limit");
+    await p.setViewportSize({ width: 1440, height: 920 });
     await p.selectOption("select", "Market");
     await click(".seg button:first-child");
     await click(".mask-button");

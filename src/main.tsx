@@ -1,12 +1,25 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useSyncExternalStore, lazy, Suspense } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useSyncExternalStore,
+  lazy,
+  Suspense,
+} from "react";
 import "@fontsource/orbitron/latin-900.css";
 import "./style.css";
-import { List, Plus } from "lucide-react";
+import {
+  List,
+  Plus,
+  ArrowDownUp,
+  ArrowDownWideNarrow,
+  ArrowUpWideNarrow,
+} from "lucide-react";
 import { useDesk, start, set, select } from "./store";
 import { dir, move, byId, pct } from "./market";
 import { Logo, Last } from "./Common";
-import { MotionConfig } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { MobileNav } from "./MobileNav";
 import { Layout } from "./Layout";
 import { Header, Footer, Modal, keys } from "./Controls";
@@ -33,9 +46,34 @@ function subscribeMobile(change: () => void) {
   return () => mobileScreen.removeEventListener("change", change);
 }
 function Watch({ mobile }: { mobile: boolean }) {
+  const [direction, sort] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = list.current!;
+    const resize = new ResizeObserver(([entry]) => {
+      const rows = Math.min(
+        8,
+        Math.max(1, Math.floor(entry.contentRect.height / (mobile ? 50 : 39))),
+      );
+      node.style.setProperty("--count", String(rows));
+    });
+    resize.observe(node);
+    return () => resize.disconnect();
+  }, [mobile]);
   const { watch, symbol, frame } = useDesk(
     useShallow(({ watch, symbol, frame }) => ({ watch, symbol, frame })),
   );
+  const change = (id: string) => move(byId[id], frame.quotes[id].p);
+  const entries = direction
+    ? [...watch].sort((a, b) => direction * (change(b) - change(a)))
+    : watch;
+  const rowOrder = entries.join(",");
+  const SortIcon =
+    direction === 0
+      ? ArrowDownUp
+      : direction > 0
+        ? ArrowDownWideNarrow
+        : ArrowUpWideNarrow;
   return (
     <>
       {!mobile && <Equity />}
@@ -43,29 +81,58 @@ function Watch({ mobile }: { mobile: boolean }) {
         <List /> Watchlist
         <span className="counter num">{watch.length}</span>
         <button
-          className="ml-auto add-symbol"
+          title={
+            direction === 0
+              ? "Sort by daily gain"
+              : direction > 0
+                ? "Sort by daily loss"
+                : "Restore watchlist order"
+          }
+          className={
+            "ml-auto watch-sort " +
+            (direction === 0 ? "" : direction > 0 ? "up" : "down")
+          }
+          onClick={() => {
+            sort(direction === 0 ? 1 : direction > 0 ? -1 : 0);
+            list.current?.scrollTo(0, 0);
+          }}
+        >
+          <SortIcon />
+        </button>
+        <button
+          className="add-symbol"
           title="Edit watchlist"
           onClick={() => set({ overlay: "symbols" })}
         >
           <Plus />
         </button>
       </div>
-      <div className="watch">
+      <div className="watch" ref={list}>
         {!watch.length && (
           <button onClick={() => set({ overlay: "symbols" })}>
             Add stocks
           </button>
         )}
-        {watch.map((id) => {
+        {entries.map((id) => {
           const p = frame.quotes[id].p,
             s = byId[id],
             v = move(s, p);
           return (
-            <button
+            <motion.button
+              layout="position"
+              layoutDependency={rowOrder}
+              transition={{ layout: { duration: 0.3 } }}
               key={id}
               onClick={() => select(id)}
               className={symbol === id ? "selected" : ""}
             >
+              {symbol === id && (
+                <motion.i
+                  className="watch-indicator"
+                  layoutId="watch-selection"
+                  transition={{ type: "spring", stiffness: 430, damping: 34 }}
+                />
+              )}
               <Logo id={id} />
               <div>
                 <b>{id}</b>
@@ -89,7 +156,7 @@ function Watch({ mobile }: { mobile: boolean }) {
                 <Last p={p} />
                 <span className={"num " + dir(v)}>{pct(v)}</span>
               </div>
-            </button>
+            </motion.button>
           );
         })}
       </div>

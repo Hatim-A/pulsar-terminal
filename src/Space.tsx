@@ -134,14 +134,19 @@ export const Nebula = memo(function Nebula({
   return <canvas className="nebula" ref={el} />;
 });
 export function Preview() {
-  const { frame } = useDesk();
+  const frame = useDesk((s) => s.frame);
+  const symbol = useDesk((s) => s.symbol);
+  const target = stars.find((star) => star.id === symbol)!;
+  const x = 350 * (target.x - 0.5) * 1.04 + 175,
+    y = (target.y - 0.5) * 164 + 114;
   return (
     <button
       className="preview"
       title="Open market galaxy"
+      aria-label={"Fly to " + symbol + " in the market galaxy"}
       onClick={() => {
         window.scrollTo(0, 0);
-        set({ view: "Galaxy" });
+        set({ view: "Galaxy", flyTo: symbol });
       }}
     >
       <Nebula mini />
@@ -180,6 +185,19 @@ export function Preview() {
             </g>
           );
         })}
+        <motion.g
+          initial={false}
+          animate={{ x, y }}
+          transition={{ type: "spring", stiffness: 200, damping: 25 }}
+        >
+          <circle r="10" fill="none" stroke="white" strokeWidth="1.25" />
+          <path
+            d="M-15 0h8 M15 0h-8 M0 -15v8 M0 15v-8"
+            fill="none"
+            stroke="white"
+            strokeWidth="1.1"
+          />
+        </motion.g>
       </svg>
       <div className="space-foot">
         37 stocks <i /> 6 sectors <ChevronRight className="ml-auto" size={14} />
@@ -221,9 +239,12 @@ function WebGL() {
   }
 }
 export function Galaxy() {
-  const { symbol, frame } = useDesk();
-  const [focus, fly] = useState(""),
+  const { symbol, frame, flyTo } = useDesk();
+  const [focus, fly] = useState(flyTo),
     [canRender] = useState(WebGL);
+  useEffect(() => {
+    if (flyTo) set({ flyTo: "" });
+  }, [flyTo]);
   const current = stars.find((s) => s.id === focus);
   const [ready, display] = useState(false);
   const labels = useRef<HTMLDivElement>(null);

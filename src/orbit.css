@@ -652,7 +652,7 @@ footer .num {
   min-height: 44px;
 }
 .watch > button.selected {
-  box-shadow: inset 3px 0 var(--accent);
+  box-shadow: none;
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--primary) 25%, transparent),
@@ -687,7 +687,7 @@ footer .num {
 }
 @media (min-width: 960px) {
   .watch > button {
-    min-height: clamp(40px, 4.75vh, 57px);
+    min-height: 39px;
   }
   .panel0 .heading .add-symbol {
     padding: 3px 5px;
@@ -1151,5 +1151,135 @@ footer .num {
     margin-inline: 10px;
     padding-inline: 10px;
     font-size: 13px;
+  }
+}
+.watch > button {
+  height: calc(100% / var(--count, 8));
+  position: relative;
+  scroll-snap-align: start;
+}
+.watch {
+  scroll-snap-type: y proximity;
+}
+.watch-indicator {
+  position: absolute;
+  left: 0;
+  top: 9%;
+  width: 3px;
+  height: 82%;
+  background: var(--accent);
+  box-shadow: 0 0 13px var(--primary);
+  border-radius: 0 4px 4px 0;
+}
+.watch-sort,
+.add-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 23px;
+  min-height: 27px;
+}
+.watch-sort svg {
+  width: 15px;
+  height: 15px;
+}
+.watch-sort.up svg,
+.watch-sort.down svg {
+  color: currentColor;
+}
+.panel0 .heading {
+  gap: 7px;
+}
+@container (max-width:237px) {
+  .panel0 .heading {
+    gap: 5px;
+  }
+  .panel0 .heading .counter {
+    display: none;
+  }
+  .panel0 .heading .add-symbol {
+    padding-inline: 0;
+  }
+}
+@container (max-width:185px) {
+  .panel0 .heading > svg {
+    display: none;
+  }
+}
+@media (min-width: 1341px) {
+  footer > span.num {
+    display: none;
+  }
+}
+.mask-button {
+  translate: 0 -4px;
+}
+.equity-content {
+  isolation: isolate;
+  position: relative;
+}
+.equity-content:before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: min(68%, 560px);
+  height: 70%;
+  z-index: -1;
+  background: url("/horizon.webp") 100% 48% / cover;
+  filter: hue-rotate(var(--shift));
+  opacity: 0.38;
+  mask-image: radial-gradient(
+    ellipse 70% 98% at 66% 20%,
+    #000 2%,
+    transparent 84%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk.focus .panel1 .instrument {
+    animation: focus-in 0.3s ease-out;
+  }
+  @keyframes focus-in {
+    from {
+      opacity: 0.54;
+      translate: 14px;
+    }
+    to {
+      opacity: 1;
+      translate: 0;
+    }
+  }
+}
+@media (max-width: 959px) {
+  .mobile-nav button {
+    min-height: 44px;
+  }
+  .watch-sort,
+  .panel0 .heading .add-symbol {
+    min-width: 35px;
+    height: 37px;
+  }
+}
+@container (max-width:244px) {
+  .watch small {
+    max-width: 100%;
+  }
+}
+@container (min-height:315px) and (max-height:344px) {
+  .ticket:not(:has([aria-label="Limit price"])) .field {
+    height: 35px;
+  }
+  .ticket:not(:has([aria-label="Limit price"])) .trade {
+    min-height: 39px;
+  }
+  .ticket:not(:has([aria-label="Limit price"])) .seg button {
+    height: 30px;
+  }
+  .ticket:not(:has([aria-label="Limit price"])) .presets button {
+    height: 25px;
+  }
+  .ticket:not(:has([aria-label="Limit price"])) {
+    padding: 11px var(--pad) var(--pad);
   }
 }

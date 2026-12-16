@@ -464,6 +464,9 @@ export function Modal() {
   useEffect(() => {
     const node = panel.current!;
     node.showModal();
+    node
+      .querySelector<HTMLInputElement>(".finder input")
+      ?.focus({ preventScroll: true });
     return () => node.close();
   }, []);
   useEffect(() => {
