@@ -47,7 +47,9 @@ import {
   byId,
   sectors,
 } from "./market";
-import { STARTING_CASH, summary } from "./broker";
+import { STARTING_CASH, summary, shares } from "./broker";
+import { Exits } from "./Exits";
+import "./exits.css";
 import { Timeline } from "./Timeline";
 import { Logo } from "./Common";
 import { motion } from "framer-motion";
@@ -356,6 +358,7 @@ const titles: Record<string, string> = {
   news: "Market news",
   alerts: "Alerts",
   account: "Paper account",
+  exits: "Linked exits",
 };
 export function Modal() {
   const s = useDesk(),
@@ -382,6 +385,14 @@ export function Modal() {
     ]),
     ["Buy " + symbol, () => trade(true), "B"],
     ["Sell " + symbol, () => trade(false), "S"],
+    ...(shares(account, symbol) > 0 && !s.replay && frame.t < 4679
+      ? [
+          ["Link exits for " + symbol, () => open("exits")] as [
+            string,
+            () => void,
+          ],
+        ]
+      : []),
     ["Price alerts", () => open("alerts")],
     ["Market news", () => open("news")],
     ["Paper account", () => open("account")],
@@ -523,6 +534,7 @@ export function Modal() {
             </div>
           </>
         )}
+        {overlay === "exits" && <Exits key={symbol} />}
         {overlay === "settings" && (
           <div className="settings">
             <h4>Theme</h4>

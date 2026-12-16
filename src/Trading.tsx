@@ -7,10 +7,11 @@ import {
   Plus,
   X,
   Layers,
+  ShieldCheck,
   Box,
   ArrowLeftRight,
 } from "lucide-react";
-import { available, execution, shares, summary } from "./broker";
+import { orderLabel, available, execution, shares, summary } from "./broker";
 import { depth, price, money, dir, pct, byId, time } from "./market";
 import { set, useDesk, select, submit, request, removeOrder } from "./store";
 import { Logo, Last } from "./Common";
@@ -162,7 +163,20 @@ export function Ticket() {
     <>
       <div className="heading">
         <ArrowLeftRight />
-        Order entry<span className="ml-auto micro paper">Paper</span>
+        Order entry
+        <span className="ml-auto" />
+        {shares(account, symbol) > 0 && (
+          <button
+            className="exit-btn"
+            disabled={closed || replay}
+            title="Link exits"
+            onClick={() => set({ overlay: "exits" })}
+          >
+            <ShieldCheck />
+            Exits
+          </button>
+        )}
+        <span className="micro paper">Paper</span>
       </div>
       <form
         className="ticket"
@@ -358,6 +372,23 @@ export function Portfolio() {
                           <Logo id={id} size={21} />
                           {id}
                         </button>
+                        <button
+                          className={
+                            "shield " +
+                            (a.pending.some((o) => o.symbol === id && o.stop)
+                              ? "covered"
+                              : "")
+                          }
+                          title={"Link exits for " + id}
+                          aria-label={"Link exits for " + id}
+                          disabled={replay || frame.t >= 4679 || !shares(a, id)}
+                          onClick={() => {
+                            select(id);
+                            set({ overlay: "exits" });
+                          }}
+                        >
+                          <ShieldCheck size={14} />
+                        </button>
                       </td>
                       <td>{qty}</td>
                       <td>{price(cost / qty)}</td>
@@ -382,13 +413,22 @@ export function Portfolio() {
                       {o.side}
                     </td>
                     <td>{o.qty}</td>
-                    <td>{o.limit ? "Limit" : "Market"}</td>
+                    <td>{orderLabel(o)}</td>
                     <td>
-                      {"value" in o
-                        ? o.value
-                          ? price(Number(o.value) / o.qty)
-                          : "—"
-                        : price(o.limit!)}
+                      {o.stop && !("value" in o) ? (
+                        <span className="linked-prices">
+                          <span className="up">TP {price(o.limit!)}</span>
+                          <span className="down">SL {price(o.stop)}</span>
+                        </span>
+                      ) : "value" in o ? (
+                        o.value ? (
+                          price(Number(o.value) / o.qty)
+                        ) : (
+                          "—"
+                        )
+                      ) : (
+                        price(o.limit!)
+                      )}
                     </td>
                     <td>{time(o.tick, true)}</td>
                     <td>

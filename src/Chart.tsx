@@ -5,6 +5,7 @@ import {
   LineSeries,
   ColorType,
   createChart,
+  createSeriesMarkers,
   LineStyle,
   type IChartApi,
   type ISeriesApi,
@@ -26,7 +27,7 @@ import {
   RotateCcw,
   MoveRight,
 } from "lucide-react";
-import { byId, dir, move, pct, price, bars, type Bar } from "./market";
+import { byId, dir, move, pct, price, bars, start, type Bar } from "./market";
 import { useDesk, tape, set, get } from "./store";
 import { Readout } from "./Motion";
 import { Logo } from "./Common";
@@ -45,10 +46,10 @@ let drawings: Line[] = [];
 const preferences = {
   interval: 1,
   line: false,
-  enabled: [true, false, true, true],
+  enabled: [true, false, true, true, true],
 };
 const tools = [Crosshair, TrendingUp, Minus, MoveRight, Trash2];
-const indicators = ["EMA 9", "VWAP", "SMA 20", "Volume"];
+const indicators = ["EMA 9", "VWAP", "SMA 20", "Volume", "Trades & orders"];
 function series(data: Bar[]) {
   let ema = data[0].close,
     sv = 0,
@@ -233,6 +234,52 @@ export default function Chart() {
       s.applyOptions({ visible: enabled[i] }),
     );
   }, [enabled, theme, symbol, interval, line]);
+  const account = useDesk((s) => s.account);
+  useLayoutEffect(() => {
+    if (!enabled[4]) return;
+    const { main } = plot.current!;
+    const [up, down, accent, gold] = colors();
+    const fills = account.history
+      .filter((o) => o.symbol === symbol && o.status === "Filled")
+      .reverse();
+    const markers = createSeriesMarkers(
+      main,
+      fills.map((o) => ({
+        time: (start +
+          Math.floor(o.tick / (12 * interval)) * interval * 60) as UTCTimestamp,
+        position:
+          o.side === "Buy" ? ("belowBar" as const) : ("aboveBar" as const),
+        color: o.side === "Buy" ? up : down,
+        shape: o.side === "Buy" ? ("arrowUp" as const) : ("arrowDown" as const),
+        size: 0.9,
+      })),
+      { autoScale: false },
+    );
+    const draw = (value: number, title: string, color: string) =>
+      main.createPriceLine({
+        price: value / 100,
+        title,
+        color,
+        lineStyle: LineStyle.Dashed,
+        lineWidth: 1,
+      });
+    const pos = account.positions[symbol];
+    const lines = pos ? [draw(pos.cost / pos.qty, "Avg", accent)] : [];
+    for (const o of account.pending.filter((o) => o.symbol === symbol)) {
+      if (o.stop) {
+        lines.push(
+          draw(o.stop, "SL · " + o.qty, down),
+          draw(o.limit!, "TP · " + o.qty, up),
+        );
+      } else lines.push(draw(o.limit!, o.side + " · " + o.qty, gold));
+    }
+    return () => {
+      if (plot.current?.main === main) {
+        markers.detach();
+        lines.forEach((l) => main.removePriceLine(l));
+      }
+    };
+  }, [theme, symbol, line, interval, enabled, account]);
   const extend = tool
     ? 0
     : drawings.some((d) => d.id === symbol && (d.ray || d.b))
