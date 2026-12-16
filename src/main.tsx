@@ -9,6 +9,8 @@ import { Logo, Last } from "./Common";
 import { MotionConfig } from "framer-motion";
 import { Layout } from "./Layout";
 import { Header, Footer, Modal, keys } from "./Controls";
+import { Notice } from "./Motion";
+import "./polish.css";
 import Boot from "./Boot";
 import { Preview, Galaxy, Heatmap } from "./Space";
 import Chart from "./Chart";
@@ -110,11 +112,7 @@ function App() {
       )}
       <Footer />
       {overlay && <Modal key={overlay} />}
-      {toast && (
-        <div role="status" className="toast">
-          {toast}
-        </div>
-      )}
+      <Notice message={toast} />
     </MotionConfig>
   );
 }

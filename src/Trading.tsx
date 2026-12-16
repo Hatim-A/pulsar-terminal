@@ -16,6 +16,8 @@ import { set, useDesk, select, submit, request, removeOrder } from "./store";
 import { Logo, Last } from "./Common";
 
 import { useShallow } from "zustand/react/shallow";
+import { Readout, DepthRibbon } from "./Motion";
+import { motion } from "framer-motion";
 import { Landscape } from "./Landscape";
 export function Book() {
   const [mode, toggle] = useState(false);
@@ -23,7 +25,8 @@ export function Book() {
     useShallow(({ symbol, frame }) => ({ symbol, frame })),
   );
   const p = frame.quotes[symbol].p;
-  const { bids, asks } = depth(symbol, frame.t, p);
+  const book = depth(symbol, frame.t, p),
+    { bids, asks } = book;
   const [rows, count] = useState(5);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -102,7 +105,7 @@ export function Book() {
                   "num flex items-center gap-1 " + (up ? "up" : "down")
                 }
               >
-                {price(p)}
+                <Readout value={p} />
                 {up ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
               </b>
               <span>
@@ -111,6 +114,7 @@ export function Book() {
             </div>
             {levels(bids, true)}
           </div>
+          <DepthRibbon book={book} />
           <div className="ratio num flex items-center gap-2">
             <span className="up">
               {Math.round(
@@ -167,7 +171,7 @@ export function Ticket() {
           submit();
         }}
       >
-        <div className="seg flex">
+        <div className="seg flex" data-side={side}>
           {(["Buy", "Sell"] as const).map((v) => (
             <button
               key={v}
@@ -175,7 +179,14 @@ export function Ticket() {
               className={v === side ? (buy ? "buy" : "sell") : ""}
               onClick={() => set({ side: v })}
             >
-              {v}
+              {v === side && (
+                <motion.i
+                  className="segmented-bg"
+                  layoutId="trade-side"
+                  transition={{ type: "spring", stiffness: 440, damping: 32 }}
+                />
+              )}
+              <span>{v}</span>
             </button>
           ))}
         </div>
@@ -300,7 +311,10 @@ export function Portfolio() {
           </button>
         ))}
         <span className="ml-auto text-xs muted flex items-center gap-2">
-          Total P&L <b className={"num " + dir(pnl)}>{money(pnl)}</b>
+          Total P&L{" "}
+          <b className={"num " + dir(pnl)}>
+            <Readout value={pnl} label={money(pnl)} />
+          </b>
         </span>
       </div>
       <div className="tablewrap">
@@ -331,7 +345,7 @@ export function Portfolio() {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody key={tab}>
             {tab === 0
               ? positions.map(([id, { qty, cost }]) => {
                   const p = frame.quotes[id].p,

@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { byId, dir, move, pct, price, bars, type Bar } from "./market";
 import { useDesk, tape, set, get } from "./store";
+import { Readout } from "./Motion";
 import { Logo } from "./Common";
 
 type Point = { time: UTCTimestamp; value: number };
@@ -105,6 +106,7 @@ export default function Chart() {
     ].map((key) => css.getPropertyValue(key).trim());
   };
   const sketch = useRef<SVGSVGElement>(null);
+  const beacon = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLSpanElement>(null);
   const reset = () => {
     const chart = plot.current?.chart;
@@ -334,6 +336,41 @@ export default function Chart() {
       barSpacing: Math.min(42, Math.max(2, t.options().barSpacing * factor)),
     });
   };
+  // Reproject the price cursor with the chart, including pan and scale changes.
+  useLayoutEffect(() => {
+    const { chart, main } = plot.current!,
+      el = beacon.current!;
+    let raf = 0;
+    const paint = () => {
+      const x = chart.timeScale().timeToCoordinate(last.time),
+        y = main.priceToCoordinate(last.close);
+      const size = chart.paneSize();
+      el.hidden =
+        x === null ||
+        y === null ||
+        x < 0 ||
+        x > size.width ||
+        y < 0 ||
+        y > size.height;
+      if (!el.hidden) el.style.transform = "translate(" + x + "px," + y + "px)";
+    };
+    const sync = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(paint);
+    };
+    chart.timeScale().subscribeVisibleLogicalRangeChange(sync);
+    chart.timeScale().subscribeSizeChange(sync);
+    chart.subscribeCrosshairMove(sync);
+    sync();
+    return () => {
+      cancelAnimationFrame(raf);
+      if (plot.current?.chart === chart) {
+        chart.timeScale().unsubscribeVisibleLogicalRangeChange(sync);
+        chart.timeScale().unsubscribeSizeChange(sync);
+        chart.unsubscribeCrosshairMove(sync);
+      }
+    };
+  }, [frame, theme, symbol, interval, line, last]);
   const [expanded, expand] = useState(false);
   useEffect(() => {
     const exit = (e: KeyboardEvent) => {
@@ -367,7 +404,9 @@ export default function Chart() {
           </div>
         </button>
         <div className="quote">
-          <strong className="num">{price(p)}</strong>
+          <strong className="num">
+            <Readout key={symbol} value={p} />
+          </strong>
           <span className={"num " + dir(change)}>
             {change >= 0 ? "+" : ""}
             {price(p - s.base)} ({pct(change)})
@@ -385,6 +424,23 @@ export default function Chart() {
             </div>
           ))}
         </div>
+      </div>
+      <div
+        className="day-range"
+        title="Position within the day’s trading range"
+      >
+        <i
+          style={{
+            left:
+              Math.min(
+                99,
+                Math.max(
+                  1,
+                  ((p / 100 - today.low) / (today.high - today.low || 1)) * 100,
+                ),
+              ) + "%",
+          }}
+        />
       </div>
       <div className="toolbar">
         {[1, 3, 5, 15, 30, 60].map((v) => (
@@ -471,6 +527,9 @@ export default function Chart() {
         </div>
         <div className="relative min-w-0 flex-1">
           <div ref={el} className="absolute inset-0" />
+          <div ref={beacon} className={"beacon " + dir(last.close - last.open)}>
+            <i key={frame.t} />
+          </div>
           <svg ref={sketch} className={"sketch " + (tool ? "drawing" : "")}>
             <line
               stroke="var(--blue)"

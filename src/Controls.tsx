@@ -153,6 +153,13 @@ export function Header() {
               className={view === name ? "current" : ""}
               onClick={() => navigate(name)}
             >
+              {view === name && (
+                <motion.i
+                  className="nav-track"
+                  layoutId="navigation"
+                  transition={{ type: "spring", stiffness: 410, damping: 34 }}
+                />
+              )}
               <Icon />
               {name}
             </button>

@@ -18,10 +18,10 @@ export const Spark = memo(
       )
       .join("");
     return (
-      <svg className="spark" viewBox="0 0 110 32" preserveAspectRatio="none">
+      <svg className="spark" viewBox="-1 -1 116 35" preserveAspectRatio="none">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor={color} stopOpacity=".28" />
+            <stop stopColor={color} stopOpacity=".44" />
             <stop offset="1" stopColor={color} stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -31,8 +31,16 @@ export const Spark = memo(
           vectorEffect="non-scaling-stroke"
           fill="none"
           stroke={color}
-          strokeWidth="1.4"
+          className="spark-line"
+          pathLength={1}
+          strokeWidth="1.5"
           strokeLinejoin="round"
+        />
+        <circle
+          cx="110"
+          cy={28 - (25 * (points[points.length - 1] - min)) / (max - min || 1)}
+          r="2.6"
+          fill={color}
         />
       </svg>
     );
