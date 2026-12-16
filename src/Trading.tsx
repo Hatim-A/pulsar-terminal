@@ -11,21 +11,24 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import { available, execution, shares, summary } from "./broker";
-import { depth, price, money, dir, move, pct, byId, time } from "./market";
+import { depth, price, money, dir, pct, byId, time } from "./market";
 import { set, useDesk, select, submit, request, removeOrder } from "./store";
 import { Logo, Last } from "./Common";
 
-import {useShallow} from 'zustand/react/shallow'
-import {Landscape} from './Landscape'
-export function Book(){
- const [mode,toggle]=useState(false)
-  const { symbol, frame } = useDesk(useShallow(({symbol,frame})=>({symbol,frame})));
+import { useShallow } from "zustand/react/shallow";
+import { Landscape } from "./Landscape";
+export function Book() {
+  const [mode, toggle] = useState(false);
+  const { symbol, frame } = useDesk(
+    useShallow(({ symbol, frame }) => ({ symbol, frame })),
+  );
   const p = frame.quotes[symbol].p;
   const { bids, asks } = depth(symbol, frame.t, p);
   const [rows, count] = useState(5);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = ref.current!;if(!el)return
+    const el = ref.current!;
+    if (!el) return;
     const ro = new ResizeObserver(([e]) =>
       count(
         Math.max(3, Math.min(12, Math.floor((e.contentRect.height - 42) / 42))),
@@ -41,7 +44,7 @@ export function Book(){
           <button
             key={i}
             className="bookline num"
-            title={"Set limit at $"+price(p)}
+            title={"Set limit at $" + price(p)}
             onClick={() =>
               set({
                 kind: "Limit",
@@ -50,7 +53,16 @@ export function Book(){
               })
             }
           >
-            <i style={{ width: Math.min(99, 92*total / Math.max(asks[rows-1].total,bids[rows-1].total)) + "%" }} />
+            <i
+              style={{
+                width:
+                  Math.min(
+                    99,
+                    (92 * total) /
+                      Math.max(asks[rows - 1].total, bids[rows - 1].total),
+                  ) + "%",
+              }}
+            />
             <span className={buy ? "up" : "down"}>{price(p)}</span>
             <span>{size.toLocaleString("en-US")}</span>
             <span>{total.toLocaleString("en-US")}</span>
@@ -64,39 +76,65 @@ export function Book(){
     <>
       <div className="heading">
         <Layers />
-        Order book<button className={'ml-auto depth-btn '+(mode?'chosen':'')} onClick={()=>toggle(!mode)}><Box/>3D Depth</button>
+        Order book
+        <button
+          className={"ml-auto depth-btn " + (mode ? "chosen" : "")}
+          onClick={() => toggle(!mode)}
+        >
+          <Box />
+          3D Depth
+        </button>
       </div>
-      {mode?<Landscape/>:<><div className="bookline labels">
-        <span>Price (USD)</span>
-        <span>Size</span>
-        <span>Total</span>
-      </div>
-      <div ref={ref} className="ladder">
-        {levels(asks)}
-        <div className="spread flex items-center justify-between">
-          <b className={"num flex items-center gap-1 " + (up ? "up" : "down")}>
-            {price(p)}
-            {up ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
-          </b>
-          <span>
-            Spread <strong className="num">$0.02</strong>
-          </span>
-        </div>
-        {levels(bids, true)}
-      </div>
-      <div className="ratio num flex items-center gap-2">
-        <span className="up">
-          {Math.round((bids[rows-1].total / (asks[rows-1].total + bids[rows-1].total)) * 100)}%
-        </span>
-        <i style={{ flex: bids[rows-1].total }} />
-        <i style={{ flex: asks[rows-1].total }} />
-        <span className="down">
-          {100 -
-            Math.round((bids[rows-1].total / (asks[rows-1].total + bids[rows-1].total)) * 100)}
-          %
-        </span>
-      </div>
-    </>} </>
+      {mode ? (
+        <Landscape />
+      ) : (
+        <>
+          <div className="bookline labels">
+            <span>Price (USD)</span>
+            <span>Size</span>
+            <span>Total</span>
+          </div>
+          <div ref={ref} className="ladder">
+            {levels(asks)}
+            <div className="spread flex items-center justify-between">
+              <b
+                className={
+                  "num flex items-center gap-1 " + (up ? "up" : "down")
+                }
+              >
+                {price(p)}
+                {up ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
+              </b>
+              <span>
+                Spread <strong className="num">$0.02</strong>
+              </span>
+            </div>
+            {levels(bids, true)}
+          </div>
+          <div className="ratio num flex items-center gap-2">
+            <span className="up">
+              {Math.round(
+                (bids[rows - 1].total /
+                  (asks[rows - 1].total + bids[rows - 1].total)) *
+                  100,
+              )}
+              %
+            </span>
+            <i style={{ flex: bids[rows - 1].total }} />
+            <i style={{ flex: asks[rows - 1].total }} />
+            <span className="down">
+              {100 -
+                Math.round(
+                  (bids[rows - 1].total /
+                    (asks[rows - 1].total + bids[rows - 1].total)) *
+                    100,
+                )}
+              %
+            </span>
+          </div>
+        </>
+      )}{" "}
+    </>
   );
 }
 export function Ticket() {
@@ -232,7 +270,19 @@ export function Ticket() {
   );
 }
 export function Portfolio() {
-  const {tab,account:a,frame,replay}=useDesk(useShallow(({tab,account,frame,replay})=>({tab,account,frame,replay})));
+  const {
+    tab,
+    account: a,
+    frame,
+    replay,
+  } = useDesk(
+    useShallow(({ tab, account, frame, replay }) => ({
+      tab,
+      account,
+      frame,
+      replay,
+    })),
+  );
   const { pnl } = summary(a, frame);
   const positions = Object.entries(a.positions).reverse();
   const rows = tab === 1 ? a.pending : a.history;
@@ -254,7 +304,7 @@ export function Portfolio() {
         </span>
       </div>
       <div className="tablewrap">
-        <table className={tab?"orders":"positions"}>
+        <table className={tab ? "orders" : "positions"}>
           <thead>
             <tr>
               {(tab

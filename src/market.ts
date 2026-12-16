@@ -232,7 +232,10 @@ export function step(prev?: Frame, crash = false, shockAge = Infinity): Frame {
     const p = Math.max(100, Math.floor(exact + random()));
     const vol = Math.round(
       (500 + s.cap * 8) *
-        (random() + 0.4) * (1 + .38*Math.sin(Math.floor(t/12)*7.3) + .25*Math.cos(t/41)) *
+        (random() + 0.4) *
+        (1 +
+          0.38 * Math.sin(Math.floor(t / 12) * 7.3) +
+          0.25 * Math.cos(t / 41)) *
         (1 + Math.abs(change) * 1350) *
         (1 + 0.55 * Math.cos((t / 4680) * 2 * Math.PI)),
     );

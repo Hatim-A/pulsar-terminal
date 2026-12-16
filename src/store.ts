@@ -72,7 +72,15 @@ export function notify(toast: string) {
   timer = window.setTimeout(() => set({ toast: "" }), 3000);
 }
 export function select(symbol: string) {
-  set({ symbol, limit: "", overlay: "", view: "Terminal" });
+  set({
+    symbol,
+    limit:
+      get().kind === "Limit"
+        ? (get().frame.quotes[symbol].p / 100).toFixed(2)
+        : "",
+    overlay: "",
+    view: "Terminal",
+  });
   if (window.innerWidth < 900)
     requestAnimationFrame(() =>
       document.querySelector(".instrument")?.scrollIntoView({ block: "start" }),
@@ -187,13 +195,16 @@ for (const o of get().account.history.slice().reverse()) {
   );
   snapshots.set(o.tick, previous);
 }
-document.documentElement.dataset.theme=get().theme
+document.documentElement.dataset.theme = get().theme;
 useDesk.subscribe((s, old) => {
   if (!s.replay && s.account !== old.account)
     snapshots.set(s.frame.t, s.account);
   if (s.watch !== old.watch) localStorage.watch = JSON.stringify(s.watch);
-  if(s.theme!==old.theme){localStorage.theme=s.theme;document.documentElement.dataset.theme=s.theme}
-  if(s.alarm!==old.alarm)document.body.classList.toggle('alarm',s.alarm)
+  if (s.theme !== old.theme) {
+    localStorage.theme = s.theme;
+    document.documentElement.dataset.theme = s.theme;
+  }
+  if (s.alarm !== old.alarm) document.body.classList.toggle("alarm", s.alarm);
 });
 export function seek(t: number, exit = false) {
   const end = tape.length - 1;

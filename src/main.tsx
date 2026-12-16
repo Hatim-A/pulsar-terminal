@@ -2,22 +2,24 @@ import { createRoot } from "react-dom/client";
 import { useEffect } from "react";
 import "@fontsource/orbitron/latin-900.css";
 import "./style.css";
-import { List, Plus, Radio } from "lucide-react";
-import { useDesk, start, set, tape, select } from "./store";
-import { dir, move, byId, pct, stocks, time } from "./market";
+import { List, Plus } from "lucide-react";
+import { useDesk, start, set, select } from "./store";
+import { dir, move, byId, pct } from "./market";
 import { Logo, Last } from "./Common";
 import { MotionConfig } from "framer-motion";
 import { Layout } from "./Layout";
 import { Header, Footer, Modal, keys } from "./Controls";
-import Boot from './Boot'
-import {Preview,Galaxy,Heatmap} from './Space'
+import Boot from "./Boot";
+import { Preview, Galaxy, Heatmap } from "./Space";
 import Chart from "./Chart";
 import { Book, Ticket, Portfolio } from "./Trading";
 
-import {Spark} from './Spark'
-import {useShallow} from 'zustand/react/shallow'
+import { Spark } from "./Spark";
+import { useShallow } from "zustand/react/shallow";
 function Watch() {
-  const { watch, symbol, frame } = useDesk(useShallow(({watch,symbol,frame})=>({watch,symbol,frame})));
+  const { watch, symbol, frame } = useDesk(
+    useShallow(({ watch, symbol, frame }) => ({ watch, symbol, frame })),
+  );
   return (
     <>
       <div className="heading">
@@ -50,10 +52,18 @@ function Watch() {
               <div>
                 <b>{id}</b>
                 <small>
-                  {({AMZN:"Amazon",META:"Meta",AMD:"AMD",GOOGL:"Alphabet"} as Record<string,string>)[id]??s.name
-                    .replace(" Corporation", "")
-                    .replace(", Inc.", "")
-                    .replace(" Inc.", "")}
+                  {(
+                    {
+                      AMZN: "Amazon",
+                      META: "Meta",
+                      AMD: "AMD",
+                      GOOGL: "Alphabet",
+                    } as Record<string, string>
+                  )[id] ??
+                    s.name
+                      .replace(" Corporation", "")
+                      .replace(", Inc.", "")
+                      .replace(" Inc.", "")}
                 </small>
               </div>
               <Spark id={id} t={frame.t} color={"var(--" + dir(v) + ")"} />
@@ -69,7 +79,9 @@ function Watch() {
   );
 }
 function App() {
-  const {overlay,toast,view}=useDesk(useShallow(({overlay,toast,view})=>({overlay,toast,view})))
+  const { overlay, toast, view } = useDesk(
+    useShallow(({ overlay, toast, view }) => ({ overlay, toast, view })),
+  );
   useEffect(() => {
     const stop = start();
     window.addEventListener("keydown", keys);
@@ -80,15 +92,22 @@ function App() {
   }, []);
   return (
     <MotionConfig reducedMotion="user">
-      <Boot/><Header />
-      {view==="Terminal"?<Layout>
-        <Watch />
-        <Chart />
-        <Book />
-        <Preview />
-        <Portfolio />
-        <Ticket />
-      </Layout>:view==="Galaxy"?<Galaxy/>:<Heatmap/>}
+      <Boot />
+      <Header />
+      {view === "Terminal" ? (
+        <Layout>
+          <Watch />
+          <Chart />
+          <Book />
+          <Preview />
+          <Portfolio />
+          <Ticket />
+        </Layout>
+      ) : view === "Galaxy" ? (
+        <Galaxy />
+      ) : (
+        <Heatmap />
+      )}
       <Footer />
       {overlay && <Modal key={overlay} />}
       {toast && (

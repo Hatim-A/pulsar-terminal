@@ -113,7 +113,7 @@ export function Layout({ children }: { children: ReactNode[] }) {
                   "minmax(0,1fr) " +
                   (entry && heights[c] === 58
                     ? limit
-                      ? "348px"
+                      ? "clamp(301px, 40vh, 348px)"
                       : "clamp(265px, 33vh, 324px)"
                     : "clamp(185px, " + (100 - heights[c]) + "%, 75%)"),
               }}

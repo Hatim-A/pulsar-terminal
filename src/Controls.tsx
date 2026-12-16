@@ -1,4 +1,4 @@
-import {useShallow} from "zustand/react/shallow";
+import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
   Bell,
@@ -11,20 +11,14 @@ import {
   Grid2X2,
   TriangleAlert,
   RotateCcw,
-  ChevronDown,
   Play,
   Pause,
   X,
   Keyboard,
-  Check,
-  Plus,
   Radio,
   PanelTop,
   Activity,
-  Clock3,
   Star,
-  Command,
-  Menu,
   ArrowUpRight,
 } from "lucide-react";
 import {
@@ -37,7 +31,6 @@ import {
   replay,
   seek,
   toggleSound,
-  notify,
   submit,
   type View,
 } from "./store";
@@ -129,7 +122,23 @@ export function keys(e: KeyboardEvent) {
   if (k === "?") open("settings");
 }
 export function Header() {
-  const { view, sound, unread, alarm, replay: back, closed } = useDesk(useShallow(({view,sound,unread,alarm,replay,frame})=>({view,sound,unread,alarm,replay,closed:frame.t>=4679})));
+  const {
+    view,
+    sound,
+    unread,
+    alarm,
+    replay: back,
+    closed,
+  } = useDesk(
+    useShallow(({ view, sound, unread, alarm, replay, frame }) => ({
+      view,
+      sound,
+      unread,
+      alarm,
+      replay,
+      closed: frame.t >= 4679,
+    })),
+  );
   return (
     <>
       <header>
@@ -169,7 +178,7 @@ export function Header() {
           </button>
           <button
             className="crash"
-            disabled={back || closed&&!alarm}
+            disabled={back || (closed && !alarm)}
             onClick={() => (alarm ? set({ alarm: false }) : crash())}
             title="Market crash"
           >
@@ -222,13 +231,11 @@ function Ticker() {
       return { id: name, p: Math.round(price * (1 + v / 100)), v };
     })
     .concat(
-      stocks
-        .slice(0, 8)
-        .map((s) => ({
-          id: s.id,
-          p: frame.quotes[s.id].p,
-          v: move(s, frame.quotes[s.id].p),
-        })),
+      stocks.slice(0, 8).map((s) => ({
+        id: s.id,
+        p: frame.quotes[s.id].p,
+        v: move(s, frame.quotes[s.id].p),
+      })),
     );
   return (
     <div className="ticker">
@@ -308,7 +315,11 @@ export function Footer() {
                 : "System online"}
         </span>
         <span className="num">{time(frame.t, true)} ET</span>
-        <button className="headline" onClick={() => open("news")}>
+        <button
+          className="headline"
+          title="Market news"
+          onClick={() => open("news")}
+        >
           <Radio /> <b>News</b>
           <span>{news?.news?.headline ?? "Opening auction complete"}</span>
         </button>
@@ -552,12 +563,22 @@ export function Modal() {
               All data and orders are simulated. Reload to restart this paper
               session.
             </p>
+            {import.meta.env.VITE_DOWNLOADS && (
+              <div className="downloads">
+                <a href="./pulsar.zip" download>
+                  Download source and docs ↓
+                </a>
+                <a href="./demo.gif" target="_blank">
+                  Demo GIF ↗
+                </a>
+              </div>
+            )}
             <a
               href="https://www.tradingview.com/"
               rel="noreferrer"
               target="_blank"
             >
-              Lightweight Charts™ by TradingView ↗
+              Lightweight Charts™ © 2026 TradingView, Inc. ↗
             </a>
           </div>
         )}

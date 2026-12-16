@@ -1,4 +1,4 @@
-import { useMemo,useState, useRef, useLayoutEffect, useEffect } from "react";
+import { useMemo, useState, useRef, useLayoutEffect, useEffect } from "react";
 import {
   CandlestickSeries,
   HistogramSeries,
@@ -41,6 +41,11 @@ type Plot = {
 };
 type Line = { id: string; a: Point; b?: Point; ray?: boolean };
 let drawings: Line[] = [];
+const preferences = {
+  interval: 1,
+  line: false,
+  enabled: [true, false, true, true],
+};
 const tools = [Crosshair, TrendingUp, Minus, MoveRight, Trash2];
 const indicators = ["EMA 9", "VWAP", "SMA 20", "Volume"];
 function series(data: Bar[]) {
@@ -66,16 +71,22 @@ export default function Chart() {
   const el = useRef<HTMLDivElement>(null),
     plot = useRef<Plot | null>(null);
   const symbol = useDesk((s) => s.symbol),
-    theme = useDesk((s) => s.theme+Number(s.alarm)),
+    theme = useDesk((s) => s.theme + Number(s.alarm)),
     frame = useDesk((s) => s.frame);
-  const [interval, period] = useState(1),
-    [line, toggle] = useState(false),
+  const [interval, period] = useState(preferences.interval),
+    [line, toggle] = useState(preferences.line),
     [tool, activate] = useState(0),
     [menu, show] = useState(false);
-  const [enabled, enable] = useState([true, false, true, true]),
+  const [enabled, enable] = useState(preferences.enabled),
     [version, redraw] = useState(0);
+  useEffect(() => {
+    Object.assign(preferences, { interval, line, enabled });
+  }, [interval, line, enabled]);
   const [hover, focus] = useState<number>();
-  const data = useMemo(()=>series(bars(tape,symbol,frame.t,interval)),[frame,symbol,interval]);
+  const data = useMemo(
+    () => series(bars(tape, symbol, frame.t, interval)),
+    [frame, symbol, interval],
+  );
   const last = data[data.length - 1],
     bar = data.find((b) => b.time === hover) ?? last;
   const p = frame.quotes[symbol].p,
@@ -93,6 +104,7 @@ export default function Chart() {
       "--grid",
     ].map((key) => css.getPropertyValue(key).trim());
   };
+  const sketch = useRef<SVGSVGElement>(null);
   const status = useRef<HTMLSpanElement>(null);
   const reset = () => {
     const chart = plot.current?.chart;
@@ -130,7 +142,7 @@ export default function Chart() {
       },
       rightPriceScale: {
         borderColor: grid,
-        scaleMargins: { top: 0.19, bottom: 0.20 },
+        scaleMargins: { top: 0.19, bottom: 0.2 },
       },
       crosshair: {
         mode: 0,
@@ -219,9 +231,17 @@ export default function Chart() {
       s.applyOptions({ visible: enabled[i] }),
     );
   }, [enabled, theme, symbol, interval, line]);
+  const extend = tool
+    ? 0
+    : drawings.some((d) => d.id === symbol && d.ray)
+      ? last.time
+      : 0;
   useEffect(() => {
     const { chart, main } = plot.current!;
     const cleanup: (() => void)[] = [];
+    const layer = sketch.current!;
+    const context = layer.querySelector("line")!;
+    context.setAttribute("opacity", "0");
     for (const { a, b, ray } of drawings.filter((l) => l.id === symbol)) {
       if (!b) {
         const mark = main.createPriceLine({
@@ -257,31 +277,54 @@ export default function Chart() {
       }
     }
     let first: Point | undefined;
-    const onClick: Parameters<typeof chart.subscribeClick>[0] = (e) => {
-      if (!tool || !e.time || !e.point) return;
-      const a = {
-        time: e.time as UTCTimestamp,
-        value: Number(main.coordinateToPrice(e.point.y)),
-      };
+    const mouse = (event: PointerEvent) => {
+      const rect = layer.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
+    const preview = (event: PointerEvent) => {
+      if (!first && tool !== 2) return;
+      const { x, y } = mouse(event);
+      const x0 = first ? chart.timeScale().timeToCoordinate(first.time) : 0;
+      const y0 = first ? main.priceToCoordinate(first.value) : y;
+      if (x0 === null || y0 === null) return;
+      const x1 = tool === 2 ? chart.timeScale().width() : x;
+      for (const [name, value] of Object.entries({
+        x1: x0,
+        y1: y0,
+        x2: x1,
+        y2: y,
+        opacity: 1,
+      }))
+        context.setAttribute(name, String(value));
+    };
+    const onClick = (event: PointerEvent) => {
+      if (!tool || event.button !== 0) return;
+      const { x, y } = mouse(event);
+      if (x > chart.timeScale().width() || y > chart.paneSize().height) return;
+      const time = chart.timeScale().coordinateToTime(x);
+      const value = main.coordinateToPrice(y);
+      if (time === null || value === null) return;
+      const a = { time: time as UTCTimestamp, value: Number(value) };
       if (tool === 2) drawings.push({ id: symbol, a });
       else if (!first || first.time === a.time) {
         first = a;
+        preview(event);
         status.current!.textContent = "Choose second point";
         return;
       } else drawings.push({ id: symbol, a: first, b: a, ray: tool === 3 });
       activate(0);
       redraw((x) => x + 1);
     };
-    chart.subscribeClick(onClick);
-    chart.subscribeDblClick(onClick);
+    layer.addEventListener("pointerup", onClick);
+    layer.addEventListener("pointermove", preview);
     return () => {
+      layer.removeEventListener("pointerup", onClick);
+      layer.removeEventListener("pointermove", preview);
       if (plot.current?.chart === chart) {
-        chart.unsubscribeClick(onClick);
-        chart.unsubscribeDblClick(onClick);
         cleanup.forEach((f) => f());
       }
     };
-  }, [tool, theme, version, symbol, interval, line]);
+  }, [tool, theme, version, symbol, interval, line, extend]);
   const zoom = (factor: number) => {
     const t = plot.current!.chart.timeScale();
     t.applyOptions({
@@ -300,10 +343,14 @@ export default function Chart() {
     window.addEventListener("keydown", exit);
     return () => window.removeEventListener("keydown", exit);
   }, []);
-  const today = useMemo(()=>bars(tape,symbol,frame.t,390)[0],[frame,symbol]);
+  const today = useMemo(
+    () => bars(tape, symbol, frame.t, 390)[0],
+    [frame, symbol],
+  );
   return (
     <div className={"chart-inner " + (expanded ? "expanded" : "")}>
-      <div className="instrument">{expanded&&<span className="micro expandedSim">Simulated</span>}
+      <div className="instrument">
+        {expanded && <span className="micro expandedSim">Simulated</span>}
         <button
           className="flex items-center gap-3"
           onClick={() => set({ overlay: "symbols" })}
@@ -421,6 +468,13 @@ export default function Chart() {
         </div>
         <div className="relative min-w-0 flex-1">
           <div ref={el} className="absolute inset-0" />
+          <svg ref={sketch} className={"sketch " + (tool ? "drawing" : "")}>
+            <line
+              stroke="var(--blue)"
+              strokeWidth={1.5}
+              strokeDasharray="5 3"
+            />
+          </svg>
           <div className="legend num">
             <div>
               {["O", "H", "L", "C"].map((v, i) => (
