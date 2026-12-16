@@ -45,7 +45,7 @@ export const Nebula=memo(function Nebula({mini=false}:{mini?:boolean}){
  ctx.strokeStyle=accent;ctx.lineWidth=1.3;ctx.globalAlpha=.58
  ctx.beginPath();ctx.arc(0,0,133+i*111,0,Math.PI*2);ctx.stroke()
  }
- for(let i=0;i<60000;i++){
+ for(let i=0;i<38500;i++){
  const distance=random()**1.24*550,angle=distance*.011+(i%3)*Math.PI*2/3+random()**2*1.3
  const jitter=distance*.145+14
  const x=distance*Math.cos(angle)+(random()-.5)*jitter
@@ -53,7 +53,7 @@ export const Nebula=memo(function Nebula({mini=false}:{mini?:boolean}){
  const alpha=(1-distance/560)**.78
  if(i%115===0)cloud(x,y,random()*75+18,i%2?haze:accent,.068*alpha)
  ctx.fillStyle=i%5?accent:'#eeeaff'
- ctx.globalAlpha=(random()*.6+.05)*alpha
+ ctx.globalAlpha=(random()*.73+.08)*alpha
  const k=random()**4*2+.4
  ctx.fillRect(x,y,k,k*2)
  }
@@ -65,7 +65,7 @@ export const Nebula=memo(function Nebula({mini=false}:{mini?:boolean}){
 })
 export function Preview(){
  const {frame}=useDesk()
- return <button className="preview" title="Open market galaxy" onClick={()=>set({view:'Galaxy'})}>
+ return <button className="preview" title="Open market galaxy" onClick={()=>{window.scrollTo(0,0);set({view:'Galaxy'})}}>
  <Nebula mini/>
  <div className="heading"><Orbit/>Market galaxy<ArrowUpRight className="ml-auto"/></div>
  <svg className="mini-stars" viewBox="0 0 350 218" preserveAspectRatio="none">
@@ -73,7 +73,7 @@ export function Preview(){
  const c=centers[s.sector]
  const x=350*(s.x-.5)*1.04+175,y=(s.y-.5)*164+114
  return <g key={s.id}><line x1={x} y1={y} x2={350*(c[0]-.5)*1.04+175} y2={(c[1]-.5)*164+114} stroke="var(--accent)" opacity=".36" strokeWidth=".7"/>
- <circle cx={x} cy={y} r={s.r*.3} className={dir(move(s,frame.quotes[s.id].p))} fill="currentColor" style={{filter:'drop-shadow(0 0 4px currentColor)'}}/>
+ <circle cx={x} cy={y} r={s.r*.3} className={dir(move(s,frame.quotes[s.id].p))} fill="currentColor" />
  </g>
  })}
  </svg>
@@ -104,7 +104,7 @@ export function Galaxy(){
  <div className="universe" onClick={()=>fly('')}>
  <Nebula/>
  {canRender&&<Suspense><Scene focus={focus} labels={labels} display={display}/></Suspense>}
- <div className={'constellation '+(!ready?'fallback':'')} ref={labels}>
+ <div className={'constellation '+(!ready?'fallback':'')} ref={labels} style={!ready&&current?{transformOrigin:'center',transform:'scale(2.7) translate('+(50-current.x*100)+'%,'+(50-current.y*100)+'%)'}:{}}>
  {stars.map(s=>{
  const v=move(s,frame.quotes[s.id].p)
  return <button key={s.id} className={'star '+dir(v)+(s.id===focus?' focused':'')} aria-label={'Fly to '+s.id} title={s.name+' · '+pct(v)} onClick={e=>{e.stopPropagation();fly(s.id)}} style={{left:s.x*100+'%',top:s.y*100+'%'}}>

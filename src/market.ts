@@ -27,9 +27,9 @@ const stock = (
 ): Stock => ({ id, name, base, cap, sector, bias, beta });
 export const stocks = [
   stock("NVDA", "NVIDIA Corporation", 17832, 4320, 0, 2.1, 1.42),
-  stock("AAPL", "Apple Inc.", 22945, 3520, 0, -1.3, 0.82),
-  stock("MSFT", "Microsoft Corporation", 50261, 3730, 0, 0.25, 0.86),
-  stock("TSLA", "Tesla, Inc.", 34123, 1090, 1, -2.4, 1.6),
+  stock("AAPL", "Apple Inc.", 22945, 3520, 0, -0.4, 0.82),
+  stock("MSFT", "Microsoft Corporation", 50261, 3730, 0, 1.13, 0.86),
+  stock("TSLA", "Tesla, Inc.", 34123, 1090, 1, -0.1, 1.36),
   stock("AMZN", "Amazon.com, Inc.", 22242, 2340, 1, 1.1),
   stock("GOOGL", "Alphabet Inc.", 20438, 2470, 2, 0.6),
   stock("META", "Meta Platforms", 71429, 1800, 2, -0.9),
@@ -140,7 +140,7 @@ const catalysts: News[] = [
     tick: 2395,
     id: "NVDA",
     headline: "NVIDIA wins major AI infrastructure contract",
-    shock: 0.006,
+    shock: 0.0022,
   },
   {
     tick: 2670,
@@ -200,7 +200,7 @@ const catalysts: News[] = [
 ];
 export type Quote = { p: number; v: number };
 export type Frame = { t: number; quotes: Record<string, Quote>; news?: News };
-export const seed = 922;
+export const seed = 152;
 export function step(prev?: Frame, crash = false, shockAge = Infinity): Frame {
   const t = prev ? prev.t + 1 : 0,
     random = rng(seed * 10000 + t);
@@ -232,7 +232,7 @@ export function step(prev?: Frame, crash = false, shockAge = Infinity): Frame {
     const p = Math.max(100, Math.floor(exact + random()));
     const vol = Math.round(
       (500 + s.cap * 8) *
-        (random() + 0.4) *
+        (random() + 0.4) * (1 + .38*Math.sin(Math.floor(t/12)*7.3) + .25*Math.cos(t/41)) *
         (1 + Math.abs(change) * 1350) *
         (1 + 0.55 * Math.cos((t / 4680) * 2 * Math.PI)),
     );

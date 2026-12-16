@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect,memo } from "react";
 import "@fontsource/orbitron/latin-900.css";
 import "./style.css";
 import { List, Plus, Radio } from "lucide-react";
@@ -14,7 +14,7 @@ import {Preview,Galaxy,Heatmap} from './Space'
 import Chart from "./Chart";
 import { Book, Ticket, Portfolio } from "./Trading";
 
-function Spark({ id, t, color }: { id: string; t: number; color: string }) {
+const Spark=memo(function Spark({ id, t, color }: { id: string; t: number; color: string }) {
   const points = Array.from(
     { length: 56 },
     (_, i) => tape[Math.floor((t * i) / 55)].quotes[id].p,
@@ -49,7 +49,7 @@ function Spark({ id, t, color }: { id: string; t: number; color: string }) {
       />
     </svg>
   );
-}
+},(a,b)=>a.id===b.id&&a.color===b.color&&Math.floor(a.t/4)===Math.floor(b.t/4))
 function Watch() {
   const { watch, symbol, frame } = useDesk();
   return (
@@ -84,7 +84,7 @@ function Watch() {
               <div>
                 <b>{id}</b>
                 <small>
-                  {s.name
+                  {({AMZN:"Amazon",META:"Meta",AMD:"AMD",GOOGL:"Alphabet"} as Record<string,string>)[id]??s.name
                     .replace(" Corporation", "")
                     .replace(", Inc.", "")
                     .replace(" Inc.", "")}

@@ -12,7 +12,7 @@ function Nodes({focus,labels,display}:Props){
  const reduced=useReducedMotion()
  const {theme,frame}=useDesk()
  const aspect=size.width/size.height
- const coords=useMemo(()=>stars.map(({x,y,z})=>new Vector3((x-.5)*2*aspect*(2-z)/2,(.5-y)*2*(2-z)/2,z)),[aspect])
+ const coords=useMemo(()=>stars.map(({x,y,z})=>new Vector3((x-.5)*2*aspect*(4-z)/4,(.5-y)*2*(4-z)/4,z)),[aspect])
  const colors=useMemo(()=>['up','down','accent'].map(n=>new Color(getComputedStyle(document.body).getPropertyValue('--'+n).trim())),[theme])
  const geometry=useMemo(()=>{
  const segments=coords.flatMap((v,i)=>[...v.toArray(),...coords[stars.findIndex(s=>s.sector===stars[i].sector)].toArray()])
@@ -23,11 +23,11 @@ function Nodes({focus,labels,display}:Props){
  const xyz=Array.from({length:9500},()=>[(random()-.5)*5,(random()-.5)*3,random()*1.6-.85]).flat()
  return new BufferGeometry().setAttribute('position',new Float32BufferAttribute(xyz,3))
  },[])
- const target=useRef(new Vector3(0,0,2))
+ const target=useRef(new Vector3(0,0,4))
  useEffect(()=>{
  const i=stars.findIndex(s=>s.id===focus)
- if(i<0)target.current.set(0,0,2)
- else target.current.copy(coords[i]).add(new Vector3(0,0,.61))
+ if(i<0)target.current.set(0,0,4)
+ else target.current.copy(coords[i]).add(new Vector3(0,0,1.24))
  invalidate()
  },[coords,focus,invalidate])
  useEffect(()=>{display(true)},[display])
@@ -41,13 +41,13 @@ function Nodes({focus,labels,display}:Props){
  const v=p.clone().project(camera)
  node.style.left=(v.x+1)*50+'%'
  node.style.top=(1-v.y)*50+'%'
- node.style.setProperty('--zoom',String(2/(pos.z-p.z)))
+ node.style.setProperty('--zoom',String(4/(pos.z-p.z)))
  })
  })
  return <>
  <points geometry={dust}><pointsMaterial size={.0022} transparent opacity={.52} blending={AdditiveBlending} color={colors[2]}/></points>
  <lineSegments geometry={geometry}><lineBasicMaterial transparent opacity={.42} color={colors[2]}/></lineSegments>
- {stars.map((s,i)=><mesh position={coords[i]} key={s.id} scale={2*s.r/size.height}>
+ {stars.map((s,i)=><mesh position={coords[i]} key={s.id} scale={(size.width<650?.65:1)*2*s.r/size.height}>
  <sphereGeometry args={[1,18,14]}/>
  <meshStandardMaterial color={move(s,frame.quotes[s.id].p)>=0?colors[0]:colors[1]} roughness={.3}/>
  </mesh>)}
@@ -55,5 +55,5 @@ function Nodes({focus,labels,display}:Props){
  </>
 }
 export default function Scene(props:Props){
- return <Canvas camera={{position:[0,0,2],fov:53.130102}} dpr={[1,1.5]} gl={{alpha:true,antialias:true}} frameloop="demand"><Nodes {...props}/></Canvas>
+ return <Canvas camera={{position:[0,0,4],fov:28.072487}} dpr={[1,1.5]} gl={{alpha:true,antialias:true}} frameloop="demand"><Nodes {...props}/></Canvas>
 }

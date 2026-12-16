@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect, useEffect } from "react";
+import { useMemo,useState, useRef, useLayoutEffect, useEffect } from "react";
 import {
   CandlestickSeries,
   HistogramSeries,
@@ -75,7 +75,7 @@ export default function Chart() {
   const [enabled, enable] = useState([true, true, false, true]),
     [version, redraw] = useState(0);
   const [hover, focus] = useState<number>();
-  const data = series(bars(tape, symbol, frame.t, interval));
+  const data = useMemo(()=>series(bars(tape,symbol,frame.t,interval)),[frame,symbol,interval]);
   const last = data[data.length - 1],
     bar = data.find((b) => b.time === hover) ?? last;
   const p = frame.quotes[symbol].p,
@@ -98,7 +98,7 @@ export default function Chart() {
     const chart = plot.current?.chart;
     if (chart) {
       const n = Math.min(
-        Math.ceil((el.current!.clientWidth - 70) / 6.2),
+        Math.ceil((el.current!.clientWidth - 70) / 6.85),
         tape.length / (12 * interval),
       );
       chart.timeScale().setVisibleLogicalRange({
@@ -130,7 +130,7 @@ export default function Chart() {
       },
       rightPriceScale: {
         borderColor: grid,
-        scaleMargins: { top: 0.13, bottom: 0.21 },
+        scaleMargins: { top: 0.19, bottom: 0.20 },
       },
       crosshair: {
         mode: 0,
@@ -157,7 +157,7 @@ export default function Chart() {
     });
     volume
       .priceScale()
-      .applyOptions({ scaleMargins: { top: 0.83, bottom: 0 } });
+      .applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
     const average = (color: string) =>
       chart.addSeries(LineSeries, {
         color,
@@ -298,7 +298,7 @@ export default function Chart() {
     window.addEventListener("keydown", exit);
     return () => window.removeEventListener("keydown", exit);
   }, []);
-  const today = bars(tape, symbol, frame.t, 390)[0];
+  const today = useMemo(()=>bars(tape,symbol,frame.t,390)[0],[frame,symbol]);
   return (
     <div className={"chart-inner " + (expanded ? "expanded" : "")}>
       <div className="instrument">
