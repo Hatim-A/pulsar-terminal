@@ -2,7 +2,14 @@
 
 ## Delivery
 
-The terminal, Galaxy and Heatmap run entirely in the browser. All twelve requested feature groups are implemented. The source includes a locked npm setup, tests, reproducible Chromium captures, a [recorded GIF](docs/demo.gif), [screenshots](README.md#screens) and deployment configs for Netlify and Vercel. No public deployment or remote repository was created.
+Terminal, Galaxy, Heatmap, Radar and Portfolio run entirely in the browser. All twelve requested feature groups are implemented. The source includes a locked npm setup, tests, reproducible Chromium captures, a [recorded GIF](docs/demo.gif), [screenshots](README.md#screens) and deployment configs for Netlify and Vercel. The source lives on the public [Hatim-A/pulsar-terminal](https://github.com/Hatim-A/pulsar-terminal) repository on main. The hosted review build is owner-only. No private site credentials or account configuration belong in the public source.
+
+## Interface upgrades
+
+- **Terminal.** Added an orbital startup sequence, sliding navigation indicator, animated price digits, a day-range marker, candle update beacon and order feedback. The depth curve can populate a limit ticket. Selecting a point never submits a trade.
+- **Radar.** A sweep advances 30 degrees per five-second exchange tick. Each sector has a fixed 60-degree wedge. Each node has a stable angle, market-cap sizing and a radius scaled to the largest absolute change in the chosen window. Sector averages are equally weighted. The breadth strip counts stocks in the selected sector or the full universe. Daily returns use the previous close. Short windows use it until enough intraday ticks exist.
+- **Portfolio.** Allocation follows marked positions and cash, including cash reserved by open orders. Buying power excludes reservations. The sampled equity curve looks up only the account state available at each observation. Total P&L is measured from the starting balance. The interval change is measured from its first mark. Amounts and percentages update on replay.
+- **Navigation.** Keys 4 and 5 open Radar and Portfolio. The galaxy moves its background with the camera and highlights the destination. Heatmap windows recalculate tile colors, ranks and traces. The replay overview shows the paused session for the terminal symbol. Desktop news markers jump directly to events. The small-screen scrubber omits the markers to keep touch controls usable.
 
 ## Decisions and boundaries
 
@@ -26,16 +33,24 @@ The three rounds below each covered 44 screenshots, including the main views, ov
 | 2 | Flat heatmap cells lacked context, the daily VWAP sat far from the latest candles and depth bars used a fixed denominator. Added price traces, made EMA 9 and SMA 20 the initial pair, kept VWAP selectable, and normalized book bars against visible liquidity. Prioritized fill prices and dollar P&L on phones. | [Desktop](docs/reviews/round2-desktop.jpg) · [Mobile](docs/reviews/round2-mobile.jpg) |
 | 3 | Trend drawing lacked preview feedback and quick second clicks could get lost. Short layouts and narrow headers needed more space. Added a pointer layer with a live guide, tightened small controls, kept the selected heatmap detail reachable, separated the 3D bundles, and suppressed flashes during replay. | [Desktop](docs/reviews/round3-desktop.jpg) · [Mobile](docs/reviews/round3-mobile.jpg) |
 
+### Follow-up reviews
+
+| Pass | Finding and change |
+| --- | --- |
+| 4 | A full-height digit roll could temporarily hide cents. Limited the movement to 12% of the digit height. The 320-pixel Radar test also found a quote label intercepting taps on nearby stocks. Moved the label away from the center on desktop and kept just the central readout on phones. |
+| 5 | The equity chart lacked a dollar scale. Added a left axis where there is room and retained pointer inspection at phone widths. Rechecked tapping a neighboring stock, switching to the order ticket and replaying an all-cash account. |
+| 6 | Reviewed all views and overlays with the new navigation. Restored charts in medium-width watchlists, wrapped long shortcut labels, and made Rising and Falling filter out stocks moving in the opposite direction. See the [desktop and mobile review](docs/reviews/upgrade.jpg). |
+
 ## Verification
 
-- Nine Vitest tests passed. Coverage includes deterministic regeneration, price aggregation, sector co-movement, multiple depth levels, limit price improvement, cash and share reservations, cancellation, bad inputs, weighted cost allocation, gain/loss reconciliation and a repeated transaction sequence.
+- Twelve Vitest tests passed. Coverage includes deterministic regeneration, price aggregation, sector co-movement, multiple depth levels, limit price improvement, cash and share reservations, cancellation, bad inputs, weighted cost allocation, gain/loss reconciliation, a repeated transaction sequence, historical equity boundaries, chart sampling and rolling returns.
 - TypeScript strict checks and the production Vite build passed. The initial bundle does not preload the Three.js renderer.
-- Chromium flows passed for a market buy, limit placement and cancellation, history, command search, a keyboard sale, time travel through the portfolio, rapid trend drawing, indicator toggles, drag/resize/save/reload, a price alert and the crash button.
+- Chromium flows passed for a market buy, limit placement and cancellation, history, command search, a keyboard sale, time travel through the portfolio, rapid trend drawing, indicator toggles, drag/resize/save/reload, a price alert, the crash button, news jumps, windowed heatmap rankings, sector filters, depth-to-ticket selection and portfolio allocation.
 - The reduced-motion sweep checked page width and ticket overflow at 320, 375, 768, 960, 1024, 1280 and 1920 pixels. The capture sweeps also covered 390×844, 1280×720, 1366×768 and 1440×920. These are emulated viewports. Physical iOS and Android devices, Safari and Firefox have not been separately verified.
-- The animated demo was decoded and visually spot-checked. It is a 960×614 GIF with 132 frames over 13.2 seconds.
+- The animated demo was decoded and visually spot-checked. It is a 960×614 GIF with 178 frames over 17.8 seconds.
 
 ## Remaining work and known issues
 
-The app is ready for a private demo. A public portfolio URL still requires a host and publication decision. Before a public showcase, check the target device's GPU and browser, especially WebGL context recovery. Narrow custom panel arrangements can require internal scrolling. A session ends at the close and requires a reload to restart. Broker connectivity and live data are deliberately outside the scope of this project.
+The app is ready for a private demo. A public demo URL would require a separate publishing decision. The GitHub repository includes the walkthrough and gallery for visitors without review-site access. Before a public showcase, check the target device's GPU and browser, especially WebGL context recovery. Narrow custom panel arrangements can require internal scrolling. A session ends at the close and requires a reload to restart. Broker connectivity and live data are deliberately outside the scope of this project.
 
 The hosted review build can optionally expose links in Settings by building with `VITE_DOWNLOADS=1` and placing `pulsar.zip` and `demo.gif` alongside `dist/index.html`. This packaging option is disabled for normal builds. Never include tokens or private configuration in a client-side bundle.
