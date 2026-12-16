@@ -58,6 +58,33 @@ export function summary(a: Account, f: Frame) {
   }
   return { total, open, pnl: open + a.realized };
 }
+// A preset only prepares the ticket. Placement rechecks prices and reservations.
+export function sizeFor(a: Account, r: Request, f: Frame, percent: number) {
+  if (!Number.isFinite(percent) || percent <= 0 || percent > 100) return 0;
+  const buy = r.side === "Buy";
+  let budget = Math.floor((available(a) * percent) / 100);
+  const cap = buy
+    ? 10000
+    : Math.min(10000, Math.floor((shares(a, r.symbol) * percent) / 100));
+  if (r.limit !== undefined) {
+    if (!Number.isSafeInteger(r.limit) || r.limit < 1 || r.limit > 1e8)
+      return 0;
+    return buy ? Math.min(cap, Math.floor(budget / r.limit)) : cap;
+  }
+  const book = depth(r.symbol, f.t, f.quotes[r.symbol].p);
+  let qty = 0;
+  for (const { size, p } of buy ? book.asks : book.bids) {
+    const take = Math.min(
+      cap - qty,
+      size,
+      buy ? Math.floor(budget / p) : Infinity,
+    );
+    qty += take;
+    budget -= take * p;
+    if (qty === cap || take < size) break;
+  }
+  return qty;
+}
 // Walk the displayed ladder. Each snapshot is independent and fills are all-or-none.
 export function execution(o: Request, f: Frame) {
   const book = depth(o.symbol, f.t, f.quotes[o.symbol].p);

@@ -23,7 +23,11 @@ export function Layout({ children }: { children: ReactNode[] }) {
   const [origin, pick] = useState(-1);
   const { order, widths, heights } = layout;
   const edit = useDesk((s) => s.editing),
+    focus = useDesk((s) => s.focusMode),
     limit = useDesk((s) => s.kind === "Limit");
+  const ticketHeight = limit
+    ? "clamp(327px, 42vh, 390px)"
+    : "clamp(291px, 37vh, 355px)";
   const container = useRef<HTMLElement>(null);
   function drag(e: PointerEvent, index: number) {
     e.preventDefault();
@@ -94,10 +98,18 @@ export function Layout({ children }: { children: ReactNode[] }) {
       )}
       <main
         ref={container}
-        className={"desk " + (edit ? "edit" : "")}
+        className={"desk " + (edit ? "edit" : focus ? "focus" : "")}
         style={{
+          gridTemplateRows:
+            focus && !edit
+              ? "minmax(0,1fr) calc(" +
+                ticketHeight +
+                " - var(--holdings) - var(--gap)) var(--holdings)"
+              : undefined,
           gridTemplateColumns:
-            left + "fr " + (100 - left - right) + "fr " + right + "fr",
+            focus && !edit
+              ? "minmax(0,1fr) clamp(273px,25vw,425px)"
+              : left + "fr " + (100 - left - right) + "fr " + right + "fr",
         }}
       >
         {[0, 1, 2].map((c) => {
@@ -112,9 +124,7 @@ export function Layout({ children }: { children: ReactNode[] }) {
                 gridTemplateRows:
                   "minmax(0,1fr) " +
                   (entry && heights[c] === 58
-                    ? limit
-                      ? "clamp(301px, 40vh, 348px)"
-                      : "clamp(265px, 33vh, 324px)"
+                    ? ticketHeight
                     : "clamp(185px, " + (100 - heights[c]) + "%, 75%)"),
               }}
             >

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ArrowRight,
   ArrowDown,
   ArrowUp,
   ChevronDown,
@@ -11,7 +14,14 @@ import {
   Box,
   ArrowLeftRight,
 } from "lucide-react";
-import { orderLabel, available, execution, shares, summary } from "./broker";
+import {
+  sizeFor,
+  orderLabel,
+  available,
+  execution,
+  shares,
+  summary,
+} from "./broker";
 import { depth, price, money, dir, pct, byId, time } from "./market";
 import { set, useDesk, select, submit, request, removeOrder } from "./store";
 import { Logo, Last } from "./Common";
@@ -200,7 +210,10 @@ export function Ticket() {
                   transition={{ type: "spring", stiffness: 440, damping: 32 }}
                 />
               )}
-              <span>{v}</span>
+              <span>
+                {v === "Buy" ? <ArrowUpRight /> : <ArrowDownRight />}
+                {v}
+              </span>
             </button>
           ))}
         </div>
@@ -270,6 +283,29 @@ export function Ticket() {
             </span>
           </label>
         )}
+        <div className="presets" role="group" aria-label="Size paper order">
+          {[10, 25, 50, 100].map((portion) => {
+            const amount = sizeFor(account, request(s), frame, portion);
+            return (
+              <button
+                type="button"
+                key={portion}
+                disabled={!amount || replay || closed}
+                title={
+                  portion +
+                  "% of " +
+                  (buy ? "buying power" : "available shares") +
+                  " · " +
+                  amount +
+                  " shares"
+                }
+                onClick={() => set({ qty: String(amount) })}
+              >
+                {portion === 100 ? "Max" : portion + "%"}
+              </button>
+            );
+          })}
+        </div>
         <div className="costs">
           <div>
             {buy ? "Buying power" : "Available shares"}
@@ -284,11 +320,16 @@ export function Ticket() {
           disabled={replay || closed}
           className={"trade " + (buy ? "" : "red")}
         >
-          {replay
-            ? "Replay · Read only"
-            : closed
-              ? "Market closed"
-              : side + " " + symbol}
+          {replay ? (
+            "Replay · Read only"
+          ) : closed ? (
+            "Market closed"
+          ) : (
+            <>
+              {side + " " + symbol}
+              <ArrowRight size={16} />
+            </>
+          )}
         </button>
       </form>
     </>

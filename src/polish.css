@@ -166,34 +166,34 @@ section:hover {
     0 0 18px #ffffff0c,
     0 0 0 4px #ffffff06;
 }
+.session-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.session-range > div:nth-child(3) {
+  text-align: right;
+}
 .day-range {
   position: relative;
-  height: 2px;
-  flex-shrink: 0;
-  background: linear-gradient(90deg, var(--down), transparent 47%, var(--up));
-  margin: 0 1px;
-  isolation: isolate;
-}
-.day-range:before {
-  position: absolute;
-  content: "";
-  background: var(--panel);
-  opacity: 0.72;
-  inset: 0;
+  margin-top: 18px;
+  width: clamp(42px, 10cqw, 102px);
+  height: 4px;
+  background: linear-gradient(90deg, var(--down), var(--border) 48%, var(--up));
+  border-radius: 10px;
 }
 .day-range i {
   position: absolute;
-  top: -1px;
+  top: 50%;
+  translate: -50% -50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   background: var(--ink);
-  width: 9px;
-  height: 3px;
-  border-radius: 4px;
-  box-shadow: 0 0 9px currentColor;
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 10px var(--ink);
   transition: left 0.75s;
-  transform: translateX(-50%);
-}
-.day-range + .toolbar {
-  border-top: 0;
 }
 .dial,
 .quote .dial {
@@ -467,11 +467,7 @@ section:hover {
     display: none;
   }
 }
-@media (max-width: 680px) {
-  .day-range {
-    height: 1px;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .watch .spark-line {
     stroke-dashoffset: 0;

@@ -51,7 +51,7 @@ try {
       return issue;
     });
     console.log(name, JSON.stringify(overflow));
-    if (overflow.page) errors.push([name, overflow]);
+    if (Object.keys(overflow).length) errors.push([name, overflow]);
   }
   for (const val of (
     process.env.WIDTHS || "1440,1280,390,960,320,1600,1024,1366,768"
@@ -74,6 +74,26 @@ try {
   }
   if (!process.env.BASIC) {
     await p.setViewportSize({ width: 1440, height: 920 });
+    await p.keyboard.press("f");
+    assert(await p.locator(".desk.focus .panel0").isHidden());
+    await snap("trading-focus");
+    const output = p.waitForEvent("download");
+    await click('[title="Save chart as PNG"]');
+    const exportFile = await output;
+    assert(exportFile.suggestedFilename().includes("NVDA-1m"));
+    await exportFile.saveAs(root + "/chart.png");
+    await click('[title="Focus mode (F)"]');
+    assert(await p.locator(".panel0").isVisible());
+    await click(".presets button:last-child");
+    const input = p.locator("input[aria-label=Quantity]");
+    assert(+(await input.inputValue()) > 400);
+    await click(".seg button:last-child");
+    await click(".presets button:nth-child(3)");
+    assert.equal(await input.inputValue(), "25");
+    await p.selectOption("select", "Limit");
+    await snap("limit");
+    await p.selectOption("select", "Market");
+    await click(".seg button:first-child");
     await click(".mask-button");
     assert((await p.locator(".eq-gain").textContent()).includes("••••"));
     await click(".mask-button");

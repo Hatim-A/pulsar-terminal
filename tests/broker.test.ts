@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   available,
+  sizeFor,
   cancel,
   emptyAccount,
   match,
@@ -151,4 +152,28 @@ it("exports open, canceled and filled orders without recognizing unfilled gains"
   expect(rows[3][6]).toBe("Open");
   expect(journal(cancel(open, 3, 4))).toContain("Limit,Canceled");
   expect(journal(linked)).not.toContain("Target,Filled");
+});
+
+it("sizes market orders across multiple levels using exact available cents", () => {
+  const f = at(10000);
+  const { asks } = depth("NVDA", f.t, 10000);
+  const budget = asks[0].size * asks[0].p + asks[1].p * 3 - 1;
+  const account = { ...emptyAccount(), cash: budget };
+  const qty = sizeFor(account, buy, f, 100);
+  expect(qty).toBe(asks[0].size + 2);
+  expect(available(place(account, { ...buy, qty }, f))).toBe(asks[1].p - 1);
+  expect(sizeFor({ ...account, cash: 2 * budget }, buy, f, 50)).toBe(qty);
+  expect(sizeFor({ ...account, cash: 99 }, buy, f, 100)).toBe(0);
+});
+it("uses conservative limit reservations and floors fractional shares", () => {
+  const f = at(10000);
+  const a = place(emptyAccount(), { ...buy, qty: 1000, limit: 9900 }, f);
+  expect(sizeFor(a, { ...buy, limit: 9800 }, f, 50)).toBe(5);
+  expect(sizeFor(a, { ...buy, limit: 0 }, f, 100)).toBe(0);
+  expect(sizeFor(a, { ...buy, limit: 1 }, f, 100)).toBe(10000);
+  const b = place(emptyAccount(), buy, f);
+  const c = place(b, { ...sell, qty: 3, limit: 11000 }, f);
+  expect(sizeFor(c, sell, f, 100)).toBe(7);
+  expect(sizeFor(c, sell, f, 50)).toBe(3);
+  expect(sizeFor(c, sell, f, 10)).toBe(0);
 });

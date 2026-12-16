@@ -738,7 +738,7 @@ td button {
   .stats {
     gap: 10px;
   }
-  .stats div:nth-child(2) {
+  .stats > div:nth-child(2) {
     display: none;
   }
   .toolbar {

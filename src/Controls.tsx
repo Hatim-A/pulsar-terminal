@@ -18,6 +18,10 @@ import {
   Play,
   Pause,
   X,
+  Focus,
+  Command,
+  ArrowDownRight,
+  ShieldCheck,
   Keyboard,
   Radio,
   PanelTop,
@@ -74,6 +78,7 @@ const views = [
 ] as const;
 const shortcuts = [
   ["⌘ / Ctrl K", "Command palette"],
+  ["F", "Toggle focused trading view"],
   ["B", "Buy ticket"],
   ["S", "Sell ticket"],
   ["M", "Market order type"],
@@ -83,6 +88,15 @@ const shortcuts = [
   ["1 – 6", "Terminal / Galaxy / Heatmap / Radar / Portfolio / Atlas"],
   ["Esc", "Close panel"],
 ];
+function toggleFocus() {
+  if (editable())
+    set({
+      view: "Terminal",
+      overlay: "",
+      editing: false,
+      focusMode: !get().focusMode,
+    });
+}
 function trade(buy: boolean) {
   set({ side: buy ? "Buy" : "Sell", overlay: "", view: "Terminal" });
   requestAnimationFrame(() => {
@@ -123,6 +137,7 @@ export function keys(e: KeyboardEvent) {
     return;
   if (k === "b" || k === "s") trade(k === "b");
   if (k === "r") replay();
+  if (k === "f" && s.view === "Terminal" && !s.editing) toggleFocus();
   if (k === "m" || k === "l")
     set({
       kind: k === "m" ? "Market" : "Limit",
@@ -139,19 +154,23 @@ export function Header() {
     sound,
     unread,
     editing,
+    focusMode,
     alarm,
     replay: back,
     closed,
   } = useDesk(
-    useShallow(({ view, sound, unread, editing, alarm, replay, frame }) => ({
-      editing,
-      view,
-      sound,
-      unread,
-      alarm,
-      replay,
-      closed: frame.t >= 4679,
-    })),
+    useShallow(
+      ({ view, sound, unread, editing, focusMode, alarm, replay, frame }) => ({
+        editing,
+        focusMode,
+        view,
+        sound,
+        unread,
+        alarm,
+        replay,
+        closed: frame.t >= 4679,
+      }),
+    ),
   );
   return (
     <>
@@ -188,9 +207,21 @@ export function Header() {
           <div className="rail-tools">
             {view === "Terminal" && (
               <button
+                title="Focus mode (F)"
+                disabled={editing}
+                className={focusMode ? "on" : ""}
+                aria-pressed={focusMode}
+                onClick={toggleFocus}
+              >
+                <Focus />
+                <span>Focus</span>
+              </button>
+            )}
+            {view === "Terminal" && (
+              <button
                 title={editing ? "Finish editing" : "Edit panel layout"}
                 className={"layoutBtn " + (editing ? "on" : "")}
-                onClick={() => set({ editing: !editing })}
+                onClick={() => set({ focusMode: false, editing: !editing })}
               >
                 <PanelTop />
                 <span>Layout</span>
@@ -396,6 +427,33 @@ const titles: Record<string, string> = {
   theme: "Appearance",
   exits: "Linked exits",
 };
+function ActionIcon({ title }: { title: string }) {
+  const Icon =
+    views.find(([name]) => name === title)?.[1] ??
+    (
+      {
+        Buy: ArrowUpRight,
+        Sell: ArrowDownRight,
+        Link: ShieldCheck,
+        Price: Bell,
+        Paper: Wallet,
+        Settings: Settings2,
+        Edit: PanelTop,
+        Focus,
+        Exit: Focus,
+        "Market news": Radio,
+        "Market crash": TriangleAlert,
+        "Toggle replay": RotateCcw,
+        "Toggle sound": Volume2,
+      } as Record<string, typeof Wallet>
+    )[
+      title.startsWith("Market") || title.startsWith("Toggle")
+        ? title
+        : title.split(" ")[0]
+    ] ??
+    Command;
+  return <Icon aria-hidden size={16} />;
+}
 export function Modal() {
   const s = useDesk(),
     { overlay, theme, watch, frame, alerts, messages, symbol, account } = s;
@@ -445,8 +503,23 @@ export function Modal() {
       ? [
           [
             "Edit layout",
-            () => set({ view: "Terminal", overlay: "", editing: true }),
+            () =>
+              set({
+                view: "Terminal",
+                overlay: "",
+                editing: true,
+                focusMode: false,
+              }),
           ] as [string, () => void],
+        ]
+      : []),
+    ...(editable()
+      ? [
+          [
+            s.focusMode ? "Exit focus mode" : "Focus mode",
+            toggleFocus,
+            "F",
+          ] as [string, () => void, string],
         ]
       : []),
     ["Market crash", crash],
@@ -518,16 +591,19 @@ export function Modal() {
               />
             </div>
             <div className="results">
+              {actions.length > 0 && <h4>Commands</h4>}
               {actions.map(([title, action, key], i) => (
                 <button
                   className={"result " + (cursor === i ? "highlight" : "")}
                   key={title}
                   onClick={action}
                 >
+                  <ActionIcon title={title} />
                   {title}
                   {key && <kbd className="ml-auto">{key}</kbd>}
                 </button>
               ))}
+              {actions.length > 0 && tickers.length > 0 && <h4>Stocks</h4>}
               {tickers.map(({ id, name }, i) => (
                 <div
                   key={id}

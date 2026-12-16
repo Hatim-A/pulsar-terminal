@@ -1,5 +1,6 @@
 import { useMemo, useState, useRef, useLayoutEffect, useEffect } from "react";
 import {
+  AreaSeries,
   CandlestickSeries,
   HistogramSeries,
   LineSeries,
@@ -12,6 +13,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import {
+  Camera,
   CandlestickChart,
   Activity,
   ChartSpline,
@@ -30,12 +32,14 @@ import {
 import { byId, dir, move, pct, price, bars, start, type Bar } from "./market";
 import { useDesk, tape, set, get } from "./store";
 import { Readout } from "./Motion";
+import { saveChart } from "./snapshot";
 import { Logo } from "./Common";
 
 type Point = { time: UTCTimestamp; value: number };
 type Plot = {
   chart: IChartApi;
   main: ISeriesApi<"Candlestick"> | ISeriesApi<"Line">;
+  fill: ISeriesApi<"Area">;
   volume: ISeriesApi<"Histogram">;
   ema: ISeriesApi<"Line">;
   vwap: ISeriesApi<"Line">;
@@ -132,7 +136,7 @@ export default function Chart() {
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: muted,
         fontSize: 11,
-        fontFamily: "JetBrains Mono Variable, monospace",
+        fontFamily: "Geist Mono, monospace",
       },
       grid: { vertLines: { color: grid }, horzLines: { color: grid } },
       timeScale: {
@@ -153,6 +157,15 @@ export default function Chart() {
         horzLine: { color: muted, labelBackgroundColor: "#36344e" },
       },
       handleScroll: { vertTouchDrag: false },
+    });
+    const fill = chart.addSeries(AreaSeries, {
+      lineVisible: false,
+      topColor: accent + (line ? "70" : "30"),
+      bottomColor: accent + "00",
+      lastValueVisible: false,
+      priceLineVisible: false,
+      crosshairMarkerVisible: false,
+      autoscaleInfoProvider: () => null,
     });
     const main = line
       ? chart.addSeries(LineSeries, { color: accent, lineWidth: 2 })
@@ -183,6 +196,7 @@ export default function Chart() {
       });
     plot.current = {
       chart,
+      fill,
       main,
       volume,
       ema: average(gold),
@@ -198,7 +212,7 @@ export default function Chart() {
   const prev = useRef<{ t: number; plot: Plot } | null>(null);
   useLayoutEffect(() => {
     const obj = plot.current!,
-      { main, volume, ema, vwap, sma } = obj;
+      { main, fill, volume, ema, vwap, sma } = obj;
     const fresh = prev.current?.plot !== obj;
     const full = fresh || prev.current?.t !== frame.t - 1;
     const [up, down] = colors();
@@ -210,9 +224,11 @@ export default function Chart() {
         color: (b.open <= b.close ? up : down) + "70",
       }));
     if (full) {
+      fill.setData(prices);
       main.setData(prices);
       volume.setData(vols);
     } else {
+      fill.update(prices[0]);
       main.update(prices[0]);
       volume.update(vols[0]);
     }
@@ -452,7 +468,7 @@ export default function Chart() {
         </button>
         <div className="quote">
           <strong className="num">
-            <Readout key={symbol} value={p} />
+            <Readout key={symbol} value={p} label={"$" + price(p)} />
           </strong>
           <span className={"num " + dir(change)}>
             {change >= 0 ? "+" : ""}
@@ -460,34 +476,38 @@ export default function Chart() {
           </span>
         </div>
         <div className="stats ml-auto">
-          {[
-            ["High", today.high.toFixed(2)],
-            ["Low", today.low.toFixed(2)],
-            ["Volume", (today.volume / 1e6).toFixed(1) + "M"],
-          ].map(([k, v]) => (
-            <div key={k}>
-              {k}
-              <span className="num">{v}</span>
+          <div
+            className="session-range"
+            title="Last trade relative to today’s low and high"
+          >
+            <div>
+              Low <span className="num">{today.low.toFixed(2)}</span>
             </div>
-          ))}
+            <div className="day-range">
+              <i
+                style={{
+                  left:
+                    Math.min(
+                      100,
+                      Math.max(
+                        0,
+                        ((p / 100 - today.low) /
+                          (today.high - today.low || 1)) *
+                          100,
+                      ),
+                    ) + "%",
+                }}
+              />
+            </div>
+            <div>
+              High <span className="num">{today.high.toFixed(2)}</span>
+            </div>
+          </div>
+          <div>
+            Volume
+            <span className="num">{(today.volume / 1e6).toFixed(1)}M</span>
+          </div>
         </div>
-      </div>
-      <div
-        className="day-range"
-        title="Position within the day’s trading range"
-      >
-        <i
-          style={{
-            left:
-              Math.min(
-                99,
-                Math.max(
-                  1,
-                  ((p / 100 - today.low) / (today.high - today.low || 1)) * 100,
-                ),
-              ) + "%",
-          }}
-        />
       </div>
       <div className="toolbar">
         {[1, 3, 5, 15, 30, 60].map((v) => (
@@ -532,7 +552,25 @@ export default function Chart() {
             </div>
           </>
         )}
-        <button className="ml-auto" title="Fit chart" onClick={reset}>
+        <button
+          className="ml-auto"
+          title="Save chart as PNG"
+          onClick={() => {
+            if (el.current && plot.current)
+              saveChart(
+                plot.current.chart.takeScreenshot(),
+                el.current,
+                symbol,
+                p,
+                frame.t,
+                interval,
+                get().replay,
+              );
+          }}
+        >
+          <Camera />
+        </button>
+        <button title="Fit chart" onClick={reset}>
           <RotateCcw />
         </button>
         <button title="Expand chart" onClick={() => expand(!expanded)}>
