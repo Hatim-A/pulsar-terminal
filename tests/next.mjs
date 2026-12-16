@@ -1,5 +1,6 @@
+import { gallery } from "./gallery.mjs";
 import { chromium } from "playwright-core";
-import { mkdirSync, copyFileSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const root = "captures/" + (process.argv[2] || "next");
 mkdirSync(root, { recursive: true });
@@ -41,7 +42,7 @@ try {
         width === 1440 &&
         ["exits", "protected", "atlas", "atlas-focus"].includes(name)
       )
-        copyFileSync(path, "docs/images/" + name + ".png");
+        gallery(name, path);
     };
     const click = (s) => p.locator(s).first().click();
     await p.goto(process.env.URL || "http://localhost:4173/");

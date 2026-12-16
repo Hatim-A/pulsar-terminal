@@ -6,7 +6,7 @@ A browser-based paper trading terminal for a single simulated US trading day. Th
 
 ## See it in motion
 
-Watch a paper fill, linked exits, a turn through 3D depth, a flight to Apple, the heatmap, sector radar, portfolio inspection, global news, replay and a simulated crash.
+Watch the list rank movers, enter Focus mode, then follow a paper fill, linked exits, a turn through 3D depth, a flight to Apple, the heatmap, sector radar, portfolio inspection, global news, replay and a simulated crash.
 
 ![Recorded walkthrough of all six views](docs/demo.gif)
 
@@ -26,6 +26,14 @@ npm test
 npm run build
 npm run preview -- --port 4173 --strictPort
 ```
+
+## Inside the terminal
+
+- **Workspace.** The navigation rail links all six views. Press **F** on desktop to give the chart more space alongside depth, the ticket and positions. Press it again to restore your layout. On a phone, scroll to reveal the panel shortcuts.
+- **Account and market.** Select the orbital equity card to inspect performance. The eye masks the card and footer totals. The breadth strip counts advancing and declining stocks and opens Radar. Each bar represents one stock, with height tied to the size of its move.
+- **Tracking.** Use the arrows above the watchlist to cycle through gainers, decliners and your saved sequence. The targeting ring in the galaxy preview follows the selected symbol. Click the preview to fly to it.
+- **Chart exports.** The camera button on wider charts saves a simulated PNG with the symbol, interval, exchange time, visible indicators and drawings. Turn off **Trades & orders** first to omit position and order markers.
+- **Order sizing.** **10%**, **25%**, **50%** and **Max** prepare a whole-share quantity from available buying power or unreserved shares. Market buys use the current asks. Limit buys use the entered price. Review the quantity before submitting. A later tick can change the amount that will fill.
 
 ## Try a session
 
@@ -52,32 +60,38 @@ Press **6** to open Atlas. Drag the globe, zoom with the controls, or choose a r
 
 ## Screens
 
+| Focus mode | Ranked watchlist |
+| --- | --- |
+| ![Expanded chart beside the order book and paper trading ticket](docs/images/focus.webp) | ![Watchlist sorted by daily performance](docs/images/leaders.webp) |
+| [Chart export](docs/images/chart.webp) | [Theme previews](docs/images/themes.webp) |
+
 | Atlas | Linked exits |
 | --- | --- |
-| ![Globe showing the route of a simulated chip contract report and its price reaction](docs/images/atlas-focus.png) | ![Linked stop and target preview for a paper holding](docs/images/exits.png) |
-| [Sector news](docs/images/atlas.png) | [Open exits on the chart](docs/images/protected.png) |
+| ![Globe showing the route of a simulated chip contract report and its price reaction](docs/images/atlas-focus.webp) | ![Linked stop and target preview for a paper holding](docs/images/exits.webp) |
+| [Sector news](docs/images/atlas.webp) | [Open exits on the chart](docs/images/protected.webp) |
 
 | Radar | Portfolio |
 | --- | --- |
-| ![Live sector sweep, market breadth and momentum leaders](docs/images/radar.png) | ![Historical equity and position weights](docs/images/portfolio.png) |
-| [Focus on energy](docs/images/sector.png) | [Inspect a holding and total P&L](docs/images/allocation.png) |
+| ![Live sector sweep, market breadth and momentum leaders](docs/images/radar.webp) | ![Historical equity and position weights](docs/images/portfolio.webp) |
+| [Focus on energy](docs/images/sector.webp) | [Inspect a holding and total P&L](docs/images/allocation.webp) |
 
 | Galaxy | Heatmap |
 | --- | --- |
-| ![Sector clusters around a procedural galaxy](docs/images/galaxy.png) | ![Six sectors with intraday sparklines](docs/images/heatmap.png) |
-| [Fly to AAPL](docs/images/flight.png) | [Daily return](docs/images/rank.png) · [Five-minute moves](docs/images/momentum.png) |
+| ![Sector clusters around a procedural galaxy](docs/images/galaxy.webp) | ![Six sectors with intraday sparklines](docs/images/heatmap.webp) |
+| [Fly to AAPL](docs/images/flight.webp) | [Daily return](docs/images/rank.webp) · [Five-minute moves](docs/images/momentum.webp) |
 
 | Replay | Crash |
 | --- | --- |
-| ![Replay with read-only order entry](docs/images/replay.png) | ![Simulated market crash and repriced positions](docs/images/crash.png) |
+| ![Replay with read-only order entry](docs/images/replay.webp) | ![Simulated market crash and repriced positions](docs/images/crash.webp) |
 
-[Depth](docs/images/depth.png) · [Paper fill](docs/images/trade.png) · [Layout editor](docs/images/layout.png) · [Command palette](docs/images/command.png) · [Solar](docs/images/Solar.png) · [Glacier](docs/images/Glacier.png) · [Phone terminal](docs/images/mobile.png) · [Phone galaxy](docs/images/mobile-galaxy.png) · [Phone radar](docs/images/mobile-radar.png) · [Phone portfolio](docs/images/mobile-portfolio.png)
+[Depth](docs/images/depth.webp) · [Paper fill](docs/images/trade.webp) · [Layout editor](docs/images/layout.webp) · [Command palette](docs/images/command.webp) · [Solar](docs/images/Solar.webp) · [Glacier](docs/images/Glacier.webp) · [Phone terminal](docs/images/mobile.png) · [Phone galaxy](docs/images/mobile-galaxy.webp) · [Phone radar](docs/images/mobile-radar.webp) · [Phone portfolio](docs/images/mobile-portfolio.webp)
 
 ## Keys
 
 | Key | Action |
 | --- | --- |
 | Ctrl / Cmd + K | Search commands and symbols. Use arrows and Enter to select |
+| F | Toggle Focus mode on the desktop terminal |
 | B / S | Focus the buy or sell ticket |
 | M / L | Choose market or limit |
 | Shift + Enter | Submit the current paper order from the terminal |
@@ -94,7 +108,8 @@ Letter shortcuts pause while typing into a field. The ticker stops on hover or k
 | [market.ts](src/market.ts) | Seeded five-second observations for 37 stocks, shared market and sector factors, company noise, volume, catalysts, OHLCV aggregation and synthetic depth |
 | [broker.ts](src/broker.ts) | Pure TypeScript matching, cash and share reservations, weighted cost basis, realized gains, unrealized mark-to-market and cancellation |
 | [store.ts](src/store.ts) | Zustand session, account snapshots, replay clock, alerts, sound and crash injection |
-| [Chart.tsx](src/Chart.tsx) | TradingView Lightweight Charts, indicator calculations, crosshair readouts and time/price drawings |
+| [Equity.tsx](src/Equity.tsx) and [orbit.css](src/orbit.css) | Account horizon, exchange session, breadth and responsive navigation |
+| [Chart.tsx](src/Chart.tsx) and [snapshot.ts](src/snapshot.ts) | TradingView Lightweight Charts, indicator calculations, crosshair readouts, time/price drawings and local PNG exports |
 | [Trading.tsx](src/Trading.tsx) and [Landscape.tsx](src/Landscape.tsx) | Price ladder, paper ticket, account tables and a projected 3D depth surface |
 | [Space.tsx](src/Space.tsx) and [Scene.tsx](src/Scene.tsx) | Procedural star field, Framer Motion tile transitions and lazy Three.js scene via React Three Fiber |
 | [analytics.ts](src/analytics.ts), [Radar.tsx](src/Radar.tsx) and [Performance.tsx](src/Performance.tsx) | Windowed returns, sector breadth, transaction-aware equity sampling and inspectable allocation weights |
@@ -114,10 +129,13 @@ npm run check:flows
 npm run check:ui
 npm run check:upgrade
 npm run check:next
+npm run check:orbit
 npm run demo
 ```
 
-The first command checks the paper account and interactions. The second writes desktop and mobile screenshots to `captures/review/`. The third checks the depth curve, Radar filters, ticket navigation and portfolio replay at four widths. The fourth checks linked exits, crash fills, mobile navigation, Atlas, event replay and CSV downloads. The last command recreates the README recording and its main screenshots using Bash and FFmpeg. The unit tests need only Node and npm.
+The first command checks the paper account and interactions. The second writes desktop and mobile screenshots to `captures/review/`. The third checks the depth curve, Radar filters, ticket navigation and portfolio replay at four widths. The fourth checks linked exits, crash fills, mobile navigation, Atlas, event replay and CSV downloads. The fifth checks layout fit, command focus, sorting, galaxy tracking, sizing, PNG export, equity masking, breadth and theme switching. The last command recreates the README recording and its main screenshots using Bash and FFmpeg. The unit tests need only Node and npm.
+
+The bundled orbital sunrise is generated offline. To regenerate it with Node and ImageMagick, run `node scripts/horizon.mjs`. The website uses a single local WebP texture and adjusts its hue for each theme.
 
 The map uses public-domain [Natural Earth](https://www.naturalearthdata.com/) land polygons distributed by [world-atlas](https://github.com/topojson/world-atlas) under its [license](public/world-atlas-LICENSE.txt). The repository includes compact land data. Run `npm run map` to regenerate it. The browser does not call a map provider.
 

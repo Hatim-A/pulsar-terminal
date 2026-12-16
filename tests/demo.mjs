@@ -1,5 +1,6 @@
+import { gallery } from "./gallery.mjs";
 import { chromium } from "playwright-core";
-import { mkdirSync, copyFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
@@ -20,7 +21,7 @@ try {
     await p.screenshot({ path: frames + "/" + name });
     files.push("file " + name + "\nduration " + duration / 100);
     if (label) {
-      copyFileSync(frames + "/" + name, "docs/images/" + label + ".png");
+      gallery(label, frames + "/" + name);
       console.log(label);
     }
   }
@@ -29,6 +30,15 @@ try {
   await p.locator(".boot").waitFor({ state: "hidden" });
   await p.evaluate(() => document.fonts.ready);
   await take(110, "terminal", 260);
+  await click(".watch-sort");
+  await p.mouse.move(1, 1);
+  await take(55, "leaders", 400);
+  await click(".watch-sort");
+  await click(".watch-sort");
+  await p.keyboard.press("f");
+  await take(95, "focus", 510);
+  await p.keyboard.press("f");
+  await p.waitForTimeout(480);
   await click(".trade");
   await take(95, "trade");
   await click(".exit-btn");

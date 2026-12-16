@@ -4,7 +4,14 @@
 
 Terminal, Galaxy, Heatmap, Radar, Portfolio and Atlas run entirely in the browser. All twelve requested feature groups are implemented. The source includes a locked npm setup, tests, reproducible Chromium captures, a [recorded GIF](docs/demo.gif), [screenshots](README.md#screens) and deployment configs for Netlify and Vercel. The source lives on the public [Hatim-A/pulsar-terminal](https://github.com/Hatim-A/pulsar-terminal) repository on main. The hosted review build is owner-only. No private site credentials or account configuration belong in the public source.
 
-## Latest changes
+## Workspace redesign
+
+- **Identity and navigation.** The new four-point orbital mark, Geist and Geist Mono carry across six views. I generated the horizon offline with seeded noise and atmospheric shading to keep the equity artwork inexpensive on phones. Switching themes or entering crash mode changes the color treatment. Desktop navigation moved to the left edge to separate views from trading actions. The phone layout keeps navigation along the top.
+- **Focus.** F or the Focus button hides the watchlist and galaxy on desktop. It gives the chart the remaining space and preserves the saved arrangement when toggled back. Layout editing exits Focus. Sorting, Focus and equity masking are temporary. Masking hides only the equity and P&L totals on the card and footer. The percentage, trading ticket, positions, reports and account dialog still expose financial information.
+- **Order sizes.** Percentages prepare an order without submitting it. Integer cents and whole shares are used throughout. Cash and shares committed to resting orders are excluded. Market estimates sweep the opposing levels. Limit buys budget at the entered price even when a better fill is possible. Every preset respects the 10,000-share cap. An unavailable size is disabled. The broker rechecks at submission, so a price increase can invalidate a Max buy.
+- **Exports and motion.** The chart camera exports the current trading surface as a simulated PNG, including visible indicators and trading annotations. Very narrow chart toolbars omit the camera. The watchlist animates rank and selection changes. The preview tracks the selected stock, and opening it flies to that symbol. Opening Galaxy from the rail still shows all sectors. The breadth strip links to Radar. Gallery images use lossless WebP to keep the downloadable project within hosting limits.
+
+## Earlier features
 
 - **Linked exits.** Existing long positions support paired sell orders. One reservation covers a stop-market exit and a take-profit limit. The stop triggers on the simulated last price at or below its level, then sweeps available bids. The target requires executable liquidity at or above its limit. A fill or cancellation removes the entire pair. Closing profit uses weighted basis. The preview compares the requested levels with the current price and excludes slippage. The default distances of 0.5% and 1% are demo settings.
 - **Chart.** Trade arrows use the candle containing the fill. Average cost and working levels follow the selected symbol and historical account. The annotations can fall outside a manually zoomed price range. The Indicators menu toggles the entire layer.
@@ -48,7 +55,7 @@ The three rounds below each covered 44 screenshots, including the main views, ov
 | 5 | The equity chart lacked a dollar scale. Added a left axis where there is room and retained pointer inspection at phone widths. Rechecked tapping a neighboring stock, switching to the order ticket and replaying an all-cash account. |
 | 6 | Reviewed all views and overlays with the new navigation. Restored charts in medium-width watchlists, wrapped long shortcut labels, and made Rising and Falling filter out stocks moving in the opposite direction. See the [desktop and mobile review](docs/reviews/upgrade.jpg). |
 
-### Latest review
+### Trading and navigation review
 
 | Pass | Finding and change |
 | --- | --- |
@@ -56,13 +63,22 @@ The three rounds below each covered 44 screenshots, including the main views, ov
 | 8 | Single-name reports left unused space in the stock panel. Added the pre-release price, volume, range and current position within that range. Kept model shocks separate from measured returns. |
 | 9 | On small screens, returning from the news wire or bottom panels took too much scrolling. Added report stepping, automatic recentering on the selected story and a compact panel navigator. |
 
+### Workspace review
+
+| Pass | Finding and change |
+| --- | --- |
+| 10 | The account and navigation were difficult to locate among equally bright panels. Added the rail, orbital card, coordinated themes and a market breadth strip. On phones the new card initially sat below the watchlist. Moved it above the chart. |
+| 11 | The daily range read as a panel divider. Placed it between the low and high, softened the chart fill and added export and Focus controls. Added budget presets and adjusted order entry for short screens. |
+| 12 | A short laptop display clipped the final visible row. Measured the watch area to fit whole rows and added a sort cycle. Linked the selected stock to a moving galaxy target. The palette could focus its close button. It now focuses the search input, covered by a keyboard-only test. |
+
 ## Verification
 
-- Nineteen Vitest tests passed. Coverage includes deterministic regeneration, price aggregation, sector co-movement, multiple depth levels, limit price improvement, cash and share reservations, cancellation, bad inputs, weighted cost allocation, gain/loss reconciliation, a repeated transaction sequence, historical equity boundaries, chart sampling, rolling returns, linked exits, gap fills, journal accounting and event window boundaries.
+- Twenty-one Vitest tests passed. Coverage includes deterministic regeneration, price aggregation, sector co-movement, multiple depth levels, budget presets, fractional-share rounding, limit price improvement, cash and share reservations, cancellation, bad inputs, weighted cost allocation, gain/loss reconciliation, a repeated transaction sequence, historical equity boundaries, chart sampling, rolling returns, linked exits, gap fills, journal accounting and event window boundaries.
 - TypeScript strict checks and the production Vite build passed. The initial bundle does not preload the Three.js renderer.
 - Chromium flows passed for a market buy, limit placement and cancellation, history, command search, a keyboard sale, time travel through the portfolio, rapid trend drawing, indicator toggles, drag/resize/save/reload, a price alert, the crash button, news jumps, windowed heatmap rankings, sector filters, depth-to-ticket selection, portfolio allocation, linked exits, news replay and CSV downloads.
+- The workspace checks also verified both watchlist rankings, flying to a selected stock, Focus mode, a simulated PNG download, market and limit ticket sizing, equity masking, the breadth link and theme switching.
 - The reduced-motion sweep checked page width and ticket overflow at 320, 375, 768, 960, 1024, 1280 and 1920 pixels. The capture sweeps also covered 390×844, 1280×720, 1366×768 and 1440×920. These are emulated viewports. Physical iOS and Android devices, Safari and Firefox have not been separately verified.
-- The animated demo was decoded and visually spot-checked. It is a 960×614 GIF with 227 frames over 22.7 seconds.
+- The animated demo was decoded and visually spot-checked. It is a 960×614 GIF with 242 frames over 24.2 seconds.
 
 ## Remaining work and known issues
 
