@@ -48,6 +48,7 @@ import {
   sectors,
 } from "./market";
 import { summary } from "./broker";
+import { Timeline } from "./Timeline";
 import { Logo } from "./Common";
 import { motion } from "framer-motion";
 
@@ -300,17 +301,7 @@ export function Footer() {
           </button>
           <strong>Replay</strong>
           <span className="num">{time(frame.t, true)}</span>
-          <input
-            type="range"
-            aria-label="Replay time"
-            min={0}
-            max={tape.length - 1}
-            value={frame.t}
-            onChange={(e) => {
-              set({ playing: false });
-              seek(+e.target.value);
-            }}
-          />
+          <Timeline tick={frame.t} />
           <button onClick={replay}>Exit replay</button>
         </div>
       )}

@@ -42,6 +42,8 @@ try {
       .textContent();
   assert.equal(await qty(), "20");
   await click(".replay");
+  await click(".news-pins button");
+  assert.equal(await p.locator(".playbar input").inputValue(), "182");
   await p.locator(".playbar input").fill("0");
   assert.equal(await p.locator("tbody tr").count(), 0);
   await p.locator(".playbar input").fill("1800");
@@ -100,6 +102,21 @@ try {
     if (width === 375)
       await p.screenshot({ path: "captures/small.png", fullPage: true });
   }
+  await key("3");
+  await click(".heat-window button:first-child");
+  await p.getByText("5m move", { exact: true }).click();
+  assert.equal(await p.locator(".ordered button").count(), 37);
+  await key("4");
+  assert.equal(await p.locator(".blip").count(), 37);
+  assert.equal(await p.locator(".scan").isVisible(), false);
+  await key("5");
+  assert.equal(await p.locator(".performance-table tbody tr").count(), 3);
+  await key("r");
+  await p.locator(".playbar input").fill("1100");
+  assert.equal(await p.locator(".performance-table tbody tr").count(), 1);
+  await click(".replay");
+  assert.equal(await p.locator(".performance-table tbody tr").count(), 3);
+  console.log("Heatmap windows, Radar, Portfolio and news jump passed");
   assert.deepEqual(errors, []);
   console.log("Alerts, crash and reduced motion flow passed");
 } finally {

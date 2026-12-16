@@ -50,6 +50,19 @@ try {
   await p.getByText("Daily move", { exact: true }).last().click();
   await take(20);
   await take(90, "rank", 550);
+  await click(".heat-window button:first-child");
+  await take(70, "momentum", 800);
+  await click("nav button:nth-child(4)");
+  await p.mouse.move(1, 1);
+  await take(120, "radar", 1100);
+  await click(".sector-list button:last-child");
+  await take(70, "sector", 900);
+  await click("nav button:nth-child(5)");
+  await p.mouse.move(1, 1);
+  await take(120, "portfolio", 1100);
+  await click(".allocation-list button:nth-child(2)");
+  await click(".equity-bar .compact-tabs button:last-child");
+  await take(75, "allocation", 880);
   await click("nav button:first-child");
   await click(".replay");
   for (const t of [1680, 1760, 1840, 1920, 2000, 2080, 2160, 2240, 2320]) {

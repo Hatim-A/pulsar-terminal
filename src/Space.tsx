@@ -18,7 +18,8 @@ import {
   byId,
   type Stock,
 } from "./market";
-import { useDesk, select, set } from "./store";
+import { momentum } from "./analytics";
+import { useDesk, select, set, tape } from "./store";
 import { Spark } from "./Spark";
 import { Logo } from "./Common";
 
@@ -186,9 +187,10 @@ export function Preview() {
     </button>
   );
 }
-function Info({ stock: s }: { stock: Stock }) {
+function Info({ stock: s, minutes = 0 }: { stock: Stock; minutes?: number }) {
   const p = useDesk((d) => d.frame.quotes[s.id].p);
-  const change = move(s, p);
+  const tick = useDesk((d) => d.frame.t);
+  const change = momentum(tape, s, tick, minutes);
   return (
     <div className="stock-info">
       <Logo id={s.id} size={34} />
@@ -237,7 +239,16 @@ export function Galaxy() {
           Reset view
         </button>
       </div>
-      <div className="universe" onClick={() => fly("")}>
+      <div
+        className={"universe" + (current ? " tracking" : "")}
+        onClick={() => fly("")}
+        style={
+          {
+            "--dx": current ? (0.5 - current.x) * 29 + "%" : "0%",
+            "--dy": current ? (0.5 - current.y) * 29 + "%" : "0%",
+          } as React.CSSProperties
+        }
+      >
         <Nebula />
         {canRender && (
           <Suspense>
@@ -278,7 +289,25 @@ export function Galaxy() {
                 style={{ left: s.x * 100 + "%", top: s.y * 100 + "%" }}
               >
                 <i style={{ width: s.r * 2, height: s.r * 2 }} />
-                <span>{s.id}</span>
+                <span>
+                  {s.id}
+                  {s.id === focus && <b className={dir(v)}>{pct(v)}</b>}
+                </span>
+                {s.id === focus && (
+                  <svg
+                    viewBox="-90 -90 180 180"
+                    className="reticle"
+                    aria-hidden="true"
+                  >
+                    <circle r="75" strokeWidth="6" strokeDasharray="1 4.89" />
+                    <circle
+                      r="65"
+                      strokeWidth="1.4"
+                      strokeDasharray="28 40.07"
+                    />
+                    <path d="M-90 0h26 M90 0h-26 M0 -90v26" strokeWidth="2" />
+                  </svg>
+                )}
               </button>
             );
           })}
@@ -318,6 +347,12 @@ export function Heatmap() {
   const { frame, symbol } = useDesk();
   const [mode, layout] = useState("Sector"),
     [active, pick] = useState(symbol);
+  const [minutes, period] = useState(0);
+  const scale = minutes === 5 ? 0.5 : minutes === 30 ? 1.5 : 4;
+  const returns = Object.fromEntries(
+    stocks.map((s) => [s.id, momentum(tape, s, frame.t, minutes)]),
+  );
+  const ranking = minutes ? minutes + "m move" : "Daily move";
   const reduced = useReducedMotion();
   const order =
     mode === "Sector"
@@ -327,7 +362,7 @@ export function Heatmap() {
           .sort((a, b) =>
             mode === "Market cap"
               ? b.cap - a.cap
-              : move(b, frame.quotes[b.id].p) - move(a, frame.quotes[a.id].p),
+              : returns[b.id] - returns[a.id],
           );
   const groups =
     mode === "Sector"
@@ -339,7 +374,17 @@ export function Heatmap() {
         <h2>
           <Grid2X2 /> Sector heatmap
         </h2>
-        <span>Daily move</span>
+        <div className="compact-tabs heat-window">
+          {[5, 30, 0].map((n) => (
+            <button
+              key={n}
+              className={minutes === n ? "chosen" : ""}
+              onClick={() => period(n)}
+            >
+              {n ? n + "m" : "Day"}
+            </button>
+          ))}
+        </div>
         <div className="ml-auto flex gap-1">
           {["Sector", "Market cap", "Daily move"].map((t) => (
             <button
@@ -347,7 +392,7 @@ export function Heatmap() {
               key={t}
               onClick={() => layout(t)}
             >
-              {t}
+              {t === "Daily move" ? ranking : t}
             </button>
           ))}
         </div>
@@ -360,21 +405,19 @@ export function Heatmap() {
                 {sectors[i]}
                 <span className="num">
                   {pct(
-                    group.reduce(
-                      (n, s) => n + move(s, frame.quotes[s.id].p),
-                      0,
-                    ) / group.length,
+                    group.reduce((n, s) => n + returns[s.id], 0) / group.length,
                   )}
                 </span>
               </h3>
             )}
             <div className="blocks">
               {group.map((s) => {
-                const v = move(s, frame.quotes[s.id].p);
+                const v = returns[s.id];
                 return (
                   <motion.button
                     key={s.id}
                     layoutId={s.id}
+                    title={s.name + " · " + ranking + " " + pct(v)}
                     transition={{
                       duration: reduced ? 0 : 0.42,
                       ease: [0.24, 0.8, 0.2, 1],
@@ -389,7 +432,7 @@ export function Heatmap() {
                         "color-mix(in srgb, var(--" +
                         dir(v) +
                         ") " +
-                        Math.min(65, 11 + Math.abs(v) * 14) +
+                        Math.min(65, 11 + (Math.abs(v) * 54) / scale) +
                         "%, var(--deep))",
                       flexGrow: Math.pow(s.cap, 0.55),
                     }}
@@ -397,6 +440,8 @@ export function Heatmap() {
                     <strong>{s.id}</strong>
                     <span className="num">{pct(v)}</span>
                     <Spark
+                      key={minutes}
+                      minutes={minutes}
                       id={s.id}
                       color={"var(--" + dir(v) + ")"}
                       t={frame.t}
@@ -410,11 +455,11 @@ export function Heatmap() {
       </div>
       <div className="map-bottom">
         <div className="scale">
-          <span>−4%</span>
+          <span>−{scale}%</span>
           <i />
-          <span>+4%</span>
+          <span>+{scale}%</span>
         </div>
-        <Info stock={byId[active]} />
+        <Info stock={byId[active]} minutes={minutes} />
       </div>
     </section>
   );

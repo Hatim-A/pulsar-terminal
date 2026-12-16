@@ -1,10 +1,21 @@
 import { memo } from "react";
 import { tape } from "./store";
 export const Spark = memo(
-  function Spark({ id, t, color }: { id: string; t: number; color: string }) {
+  function Spark({
+    id,
+    t,
+    color,
+    minutes = 0,
+  }: {
+    id: string;
+    t: number;
+    color: string;
+    minutes?: number;
+  }) {
+    const start = minutes ? Math.max(0, t - minutes * 12) : 0;
     const points = Array.from(
       { length: 56 },
-      (_, i) => tape[Math.floor((t * i) / 55)].quotes[id].p,
+      (_, i) => tape[start + Math.floor(((t - start) * i) / 55)].quotes[id].p,
     );
     const min = Math.min(...points),
       max = Math.max(...points);
@@ -48,5 +59,6 @@ export const Spark = memo(
   (a, b) =>
     a.id === b.id &&
     a.color === b.color &&
+    a.minutes === b.minutes &&
     Math.floor(a.t / 4) === Math.floor(b.t / 4),
 );
