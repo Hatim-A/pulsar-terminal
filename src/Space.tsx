@@ -3,6 +3,7 @@ import {ArrowUpRight,Orbit,Grid2X2,Maximize2,RotateCcw,ChevronRight} from 'lucid
 import {motion,useReducedMotion} from 'framer-motion'
 import {sectors,stocks,rng,pct,price,dir,move,byId,type Stock} from './market'
 import {useDesk,select,set} from './store'
+import {Spark} from './Spark'
 import {Logo} from './Common'
 
 const Scene=lazy(()=>import('./Scene'))
@@ -135,7 +136,8 @@ export function Heatmap(){
  {group.map(s=>{
  const v=move(s,frame.quotes[s.id].p)
  return <motion.button key={s.id} layoutId={s.id} transition={{duration:reduced?0:.42,ease:[.24,.8,.2,1]}} onClick={()=>pick(s.id)} onDoubleClick={()=>select(s.id)} className={'block '+dir(v)+(active===s.id?' picked':'')} style={{background:'color-mix(in srgb, var(--'+dir(v)+') '+Math.min(65,11+Math.abs(v)*14)+'%, var(--deep))',flexGrow:Math.pow(s.cap,.55)}}>
- <strong>{s.id}</strong><span className="num">{pct(v)}</span></motion.button>
+ <strong>{s.id}</strong><span className="num">{pct(v)}</span>
+ <Spark id={s.id} color={'var(--'+dir(v)+')'} t={frame.t}/></motion.button>
  })}
  </div></div>)}
  </div>

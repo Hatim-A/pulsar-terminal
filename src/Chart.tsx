@@ -66,13 +66,13 @@ export default function Chart() {
   const el = useRef<HTMLDivElement>(null),
     plot = useRef<Plot | null>(null);
   const symbol = useDesk((s) => s.symbol),
-    theme = useDesk((s) => s.theme),
+    theme = useDesk((s) => s.theme+Number(s.alarm)),
     frame = useDesk((s) => s.frame);
   const [interval, period] = useState(1),
     [line, toggle] = useState(false),
     [tool, activate] = useState(0),
     [menu, show] = useState(false);
-  const [enabled, enable] = useState([true, true, false, true]),
+  const [enabled, enable] = useState([true, false, true, true]),
     [version, redraw] = useState(0);
   const [hover, focus] = useState<number>();
   const data = useMemo(()=>series(bars(tape,symbol,frame.t,interval)),[frame,symbol,interval]);
@@ -171,8 +171,8 @@ export default function Chart() {
       main,
       volume,
       ema: average(gold),
-      vwap: average(accent),
-      sma: average(blue),
+      vwap: average(blue),
+      sma: average(accent),
     };
     chart.subscribeCrosshairMove((e) => focus(e.time as number | undefined));
     return () => {
@@ -273,9 +273,11 @@ export default function Chart() {
       redraw((x) => x + 1);
     };
     chart.subscribeClick(onClick);
+    chart.subscribeDblClick(onClick);
     return () => {
       if (plot.current?.chart === chart) {
         chart.unsubscribeClick(onClick);
+        chart.unsubscribeDblClick(onClick);
         cleanup.forEach((f) => f());
       }
     };
@@ -301,7 +303,7 @@ export default function Chart() {
   const today = useMemo(()=>bars(tape,symbol,frame.t,390)[0],[frame,symbol]);
   return (
     <div className={"chart-inner " + (expanded ? "expanded" : "")}>
-      <div className="instrument">
+      <div className="instrument">{expanded&&<span className="micro expandedSim">Simulated</span>}
         <button
           className="flex items-center gap-3"
           onClick={() => set({ overlay: "symbols" })}
@@ -350,7 +352,7 @@ export default function Chart() {
           <ChevronDown size={12} />
         </button>
         <i />
-        <button onClick={() => show(!menu)}>
+        <button title="Indicators" onClick={() => show(!menu)}>
           <Activity />
           <span>Indicators</span>
         </button>
@@ -437,7 +439,7 @@ export default function Chart() {
                     <span
                       key={name}
                       style={{
-                        color: ["var(--gold)", "var(--accent)", "var(--blue)"][
+                        color: ["var(--gold)", "var(--blue)", "var(--accent)"][
                           i
                         ],
                       }}

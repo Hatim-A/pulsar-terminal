@@ -1,3 +1,4 @@
+import {useShallow} from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
   Bell,
@@ -128,7 +129,7 @@ export function keys(e: KeyboardEvent) {
   if (k === "?") open("settings");
 }
 export function Header() {
-  const { view, sound, unread, alarm, replay: back, frame } = useDesk();
+  const { view, sound, unread, alarm, replay: back, closed } = useDesk(useShallow(({view,sound,unread,alarm,replay,frame})=>({view,sound,unread,alarm,replay,closed:frame.t>=4679})));
   return (
     <>
       <header>
@@ -168,7 +169,7 @@ export function Header() {
           </button>
           <button
             className="crash"
-            disabled={back || frame.t >= 4679}
+            disabled={back || closed&&!alarm}
             onClick={() => (alarm ? set({ alarm: false }) : crash())}
             title="Market crash"
           >
@@ -415,7 +416,7 @@ export function Modal() {
         className="sheet"
       >
         <div className="heading">
-          {titles[overlay]}
+          {titles[overlay]} <small className="micro">Simulated</small>
           <button className="icon ml-auto" title="Close" onClick={close}>
             <X />
           </button>

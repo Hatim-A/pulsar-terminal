@@ -15,10 +15,11 @@ import { depth, price, money, dir, move, pct, byId, time } from "./market";
 import { set, useDesk, select, submit, request, removeOrder } from "./store";
 import { Logo, Last } from "./Common";
 
+import {useShallow} from 'zustand/react/shallow'
 import {Landscape} from './Landscape'
 export function Book(){
  const [mode,toggle]=useState(false)
-  const { symbol, frame } = useDesk();
+  const { symbol, frame } = useDesk(useShallow(({symbol,frame})=>({symbol,frame})));
   const p = frame.quotes[symbol].p;
   const { bids, asks } = depth(symbol, frame.t, p);
   const [rows, count] = useState(5);
@@ -40,7 +41,7 @@ export function Book(){
           <button
             key={i}
             className="bookline num"
-            style={{ display: "var(--row" + i + ",grid)" }}
+            title={"Set limit at $"+price(p)}
             onClick={() =>
               set({
                 kind: "Limit",
@@ -49,7 +50,7 @@ export function Book(){
               })
             }
           >
-            <i style={{ width: Math.min(99, total / 112) + "%" }} />
+            <i style={{ width: Math.min(99, 92*total / Math.max(asks[rows-1].total,bids[rows-1].total)) + "%" }} />
             <span className={buy ? "up" : "down"}>{price(p)}</span>
             <span>{size.toLocaleString("en-US")}</span>
             <span>{total.toLocaleString("en-US")}</span>
@@ -85,13 +86,13 @@ export function Book(){
       </div>
       <div className="ratio num flex items-center gap-2">
         <span className="up">
-          {Math.round((bids[5].total / (asks[5].total + bids[5].total)) * 100)}%
+          {Math.round((bids[rows-1].total / (asks[rows-1].total + bids[rows-1].total)) * 100)}%
         </span>
-        <i style={{ flex: bids[5].total }} />
-        <i style={{ flex: asks[5].total }} />
+        <i style={{ flex: bids[rows-1].total }} />
+        <i style={{ flex: asks[rows-1].total }} />
         <span className="down">
           {100 -
-            Math.round((bids[5].total / (asks[5].total + bids[5].total)) * 100)}
+            Math.round((bids[rows-1].total / (asks[rows-1].total + bids[rows-1].total)) * 100)}
           %
         </span>
       </div>
@@ -231,7 +232,7 @@ export function Ticket() {
   );
 }
 export function Portfolio() {
-  const { tab, account: a, frame, replay } = useDesk();
+  const {tab,account:a,frame,replay}=useDesk(useShallow(({tab,account,frame,replay})=>({tab,account,frame,replay})));
   const { pnl } = summary(a, frame);
   const positions = Object.entries(a.positions).reverse();
   const rows = tab === 1 ? a.pending : a.history;
@@ -253,7 +254,7 @@ export function Portfolio() {
         </span>
       </div>
       <div className="tablewrap">
-        <table>
+        <table className={tab?"orders":"positions"}>
           <thead>
             <tr>
               {(tab

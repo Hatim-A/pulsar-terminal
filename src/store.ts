@@ -187,11 +187,13 @@ for (const o of get().account.history.slice().reverse()) {
   );
   snapshots.set(o.tick, previous);
 }
+document.documentElement.dataset.theme=get().theme
 useDesk.subscribe((s, old) => {
   if (!s.replay && s.account !== old.account)
     snapshots.set(s.frame.t, s.account);
   if (s.watch !== old.watch) localStorage.watch = JSON.stringify(s.watch);
-  if (s.theme !== old.theme) localStorage.theme = s.theme;
+  if(s.theme!==old.theme){localStorage.theme=s.theme;document.documentElement.dataset.theme=s.theme}
+  if(s.alarm!==old.alarm)document.body.classList.toggle('alarm',s.alarm)
 });
 export function seek(t: number, exit = false) {
   const end = tape.length - 1;
