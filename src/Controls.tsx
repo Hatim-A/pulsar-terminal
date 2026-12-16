@@ -1,6 +1,8 @@
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
+  Radar as RadarIcon,
+  Wallet,
   Bell,
   Search,
   Settings2,
@@ -60,6 +62,8 @@ const views = [
   ["Terminal", LayoutDashboard],
   ["Galaxy", Orbit],
   ["Heatmap", Grid2X2],
+  ["Radar", RadarIcon],
+  ["Portfolio", Wallet],
 ] as const;
 const shortcuts = [
   ["⌘ / Ctrl K", "Command palette"],
@@ -69,7 +73,7 @@ const shortcuts = [
   ["L", "Limit order type"],
   ["Shift Enter", "Submit paper order"],
   ["R", "Toggle replay"],
-  ["1 / 2 / 3", "Terminal / Galaxy / Heatmap"],
+  ["1 – 5", "Terminal / Galaxy / Heatmap / Radar / Portfolio"],
   ["Esc", "Close panel"],
 ];
 function trade(buy: boolean) {
@@ -118,7 +122,7 @@ export function keys(e: KeyboardEvent) {
       limit: (s.frame.quotes[s.symbol].p / 100).toFixed(2),
       view: "Terminal",
     });
-  if (["1", "2", "3"].includes(k)) navigate(views[Number(k) - 1][0]);
+  if (["1", "2", "3", "4", "5"].includes(k)) navigate(views[Number(k) - 1][0]);
   if (k === "?") open("settings");
 }
 export function Header() {

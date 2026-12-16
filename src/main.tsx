@@ -11,6 +11,9 @@ import { Layout } from "./Layout";
 import { Header, Footer, Modal, keys } from "./Controls";
 import { Notice } from "./Motion";
 import "./polish.css";
+import Performance from "./Performance";
+import Radar from "./Radar";
+import "./deck.css";
 import Boot from "./Boot";
 import { Preview, Galaxy, Heatmap } from "./Space";
 import Chart from "./Chart";
@@ -107,6 +110,10 @@ function App() {
         </Layout>
       ) : view === "Galaxy" ? (
         <Galaxy />
+      ) : view === "Radar" ? (
+        <Radar />
+      ) : view === "Portfolio" ? (
+        <Performance />
       ) : (
         <Heatmap />
       )}

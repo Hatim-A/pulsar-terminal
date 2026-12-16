@@ -12,7 +12,7 @@ import {
 } from "./broker";
 
 export const tape = generate();
-export type View = "Terminal" | "Galaxy" | "Heatmap";
+export type View = "Terminal" | "Galaxy" | "Heatmap" | "Radar" | "Portfolio";
 type Desk = {
   frame: Frame;
   account: Account;
@@ -182,7 +182,7 @@ function alertUser(text: string) {
   if (get().sound) tone();
 }
 // Only retain accounts at transaction boundaries. Market replay never places orders.
-const snapshots = new Map<number, Account>([
+export const snapshots = new Map<number, Account>([
   [0, emptyAccount()],
   [initialTick, get().account],
 ]);

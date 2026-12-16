@@ -221,7 +221,7 @@ section:hover {
 }
 @keyframes digits-up {
   from {
-    transform: translateY(80%);
+    transform: translateY(12%);
     color: var(--up);
   }
   to {
@@ -230,7 +230,7 @@ section:hover {
 }
 @keyframes digits-down {
   from {
-    transform: translateY(-80%);
+    transform: translateY(-12%);
     color: var(--down);
   }
   to {
