@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, lazy, Suspense } from "react";
+import { useEffect, useSyncExternalStore, lazy, Suspense } from "react";
 import "@fontsource/orbitron/latin-900.css";
 import "./style.css";
 import { List, Plus } from "lucide-react";
@@ -25,16 +25,25 @@ import { Spark } from "./Spark";
 import { useShallow } from "zustand/react/shallow";
 const Atlas = lazy(() => import("./Atlas"));
 import "./bridge.css";
-function Watch() {
+import "./orbit.css";
+import { Equity } from "./Equity";
+const mobileScreen = matchMedia("(max-width:959px)");
+function subscribeMobile(change: () => void) {
+  mobileScreen.addEventListener("change", change);
+  return () => mobileScreen.removeEventListener("change", change);
+}
+function Watch({ mobile }: { mobile: boolean }) {
   const { watch, symbol, frame } = useDesk(
     useShallow(({ watch, symbol, frame }) => ({ watch, symbol, frame })),
   );
   return (
     <>
+      {!mobile && <Equity />}
       <div className="heading">
         <List /> Watchlist
+        <span className="counter num">{watch.length}</span>
         <button
-          className="ml-auto"
+          className="ml-auto add-symbol"
           title="Edit watchlist"
           onClick={() => set({ overlay: "symbols" })}
         >
@@ -88,6 +97,10 @@ function Watch() {
   );
 }
 function App() {
+  const mobile = useSyncExternalStore(
+    subscribeMobile,
+    () => mobileScreen.matches,
+  );
   const { overlay, toast, view } = useDesk(
     useShallow(({ overlay, toast, view }) => ({ overlay, toast, view })),
   );
@@ -104,14 +117,17 @@ function App() {
       <Boot />
       <Header />
       {view === "Terminal" ? (
-        <Layout>
-          <Watch />
-          <Chart />
-          <Book />
-          <Preview />
-          <Portfolio />
-          <Ticket />
-        </Layout>
+        <>
+          {mobile && <Equity />}
+          <Layout>
+            <Watch mobile={mobile} />
+            <Chart />
+            <Book />
+            <Preview />
+            <Portfolio />
+            <Ticket />
+          </Layout>
+        </>
       ) : view === "Galaxy" ? (
         <Galaxy />
       ) : view === "Radar" ? (

@@ -1,6 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
+  Palette,
   Radar as RadarIcon,
   Globe2,
   Wallet,
@@ -54,6 +55,7 @@ import "./exits.css";
 import { Timeline } from "./Timeline";
 import { Logo } from "./Common";
 import { motion } from "framer-motion";
+import { Session, Breadth } from "./Equity";
 
 export const open = (overlay: string) =>
   set({ overlay, unread: overlay === "alerts" ? false : get().unread });
@@ -136,11 +138,13 @@ export function Header() {
     view,
     sound,
     unread,
+    editing,
     alarm,
     replay: back,
     closed,
   } = useDesk(
-    useShallow(({ view, sound, unread, alarm, replay, frame }) => ({
+    useShallow(({ view, sound, unread, editing, alarm, replay, frame }) => ({
+      editing,
       view,
       sound,
       unread,
@@ -156,32 +160,59 @@ export function Header() {
           <img src="./pulsar.svg" />
           PULSAR
         </button>
-        <nav>
-          {views.map(([name, Icon]) => (
-            <button
-              key={name}
-              className={view === name ? "current" : ""}
-              onClick={() => navigate(name)}
-            >
-              {view === name && (
-                <motion.i
-                  className="nav-track"
-                  layoutId="navigation"
-                  transition={{ type: "spring", stiffness: 410, damping: 34 }}
-                />
-              )}
-              <Icon />
-              {name}
+        <Session />
+        <div className="rail">
+          <nav aria-label="Views">
+            {views.map(([name, Icon]) => (
+              <button
+                key={name}
+                title={
+                  name + " · " + (views.findIndex(([v]) => v === name) + 1)
+                }
+                aria-current={view === name ? "page" : undefined}
+                className={view === name ? "current" : ""}
+                onClick={() => navigate(name)}
+              >
+                {view === name && (
+                  <motion.i
+                    className="nav-track"
+                    layoutId="navigation"
+                    transition={{ type: "spring", stiffness: 410, damping: 34 }}
+                  />
+                )}
+                <Icon />
+                {name}
+              </button>
+            ))}
+          </nav>
+          <div className="rail-tools">
+            {view === "Terminal" && (
+              <button
+                title={editing ? "Finish editing" : "Edit panel layout"}
+                className={"layoutBtn " + (editing ? "on" : "")}
+                onClick={() => set({ editing: !editing })}
+              >
+                <PanelTop />
+                <span>Layout</span>
+              </button>
+            )}
+            <button title="Switch theme" onClick={() => open("theme")}>
+              <Palette />
+              <span>Theme</span>
             </button>
-          ))}
-        </nav>
+            <button title="Keyboard shortcuts" onClick={() => open("settings")}>
+              <Keyboard />
+              <span>Keys</span>
+            </button>
+          </div>
+        </div>
         <button
           className="search"
           title="Command palette"
           onClick={() => open("command")}
         >
           <Search />
-          <span>Search or command</span>
+          <span>Search symbols or commands</span>
           <kbd>⌘ K</kbd>
         </button>
         <div className="actions">
@@ -224,6 +255,13 @@ export function Header() {
             onClick={() => open("settings")}
           >
             <Settings2 />
+          </button>
+          <button
+            className="profile"
+            title="Paper account overview"
+            onClick={() => open("account")}
+          >
+            <span />
           </button>
         </div>
       </header>
@@ -287,7 +325,7 @@ function Ticker() {
 }
 export function Footer() {
   const s = useDesk();
-  const { frame, account, alarm, replay: back, playing, view } = s;
+  const { frame, account, alarm, replay: back, playing, privateMode } = s;
   const { total, pnl } = summary(account, frame);
   const news = tape.slice(0, frame.t + 1).findLast((f) => f.news);
   return (
@@ -335,21 +373,15 @@ export function Footer() {
           title="Account"
           onClick={() => open("account")}
         >
-          Equity <strong className="num">${price(total)}</strong>{" "}
-          <span className={"num " + dir(pnl)}>{money(pnl)}</span>
+          Equity{" "}
+          <strong className="num">
+            ${privateMode ? "•••,•••.••" : price(total)}
+          </strong>{" "}
+          <span className={"num " + dir(pnl)}>
+            {privateMode ? "••••" : money(pnl)}
+          </span>
         </button>
-        {view === "Terminal" && (
-          <button
-            className="layoutBtn"
-            onClick={() => set({ editing: !s.editing })}
-          >
-            <PanelTop />
-            {s.editing ? "Finish editing" : "Layout"}
-          </button>
-        )}
-        <button title="Keyboard shortcuts" onClick={() => open("settings")}>
-          <Keyboard />
-        </button>
+        <Breadth />
       </footer>
     </>
   );
@@ -361,6 +393,7 @@ const titles: Record<string, string> = {
   news: "Market news",
   alerts: "Alerts",
   account: "Paper account",
+  theme: "Appearance",
   exits: "Linked exits",
 };
 export function Modal() {
@@ -538,6 +571,23 @@ export function Modal() {
           </>
         )}
         {overlay === "exits" && <Exits key={symbol} />}
+        {overlay === "theme" && (
+          <div className="lookbook">
+            {["Pulsar", "Glacier", "Solar"].map((t) => (
+              <button
+                className={theme === t ? "applied" : ""}
+                key={t}
+                data-look={t}
+                aria-pressed={theme === t}
+                onClick={() => set({ theme: t })}
+              >
+                <span />
+                <strong>{t}</strong>
+                <i />
+              </button>
+            ))}
+          </div>
+        )}
         {overlay === "settings" && (
           <div className="settings">
             <h4>Theme</h4>

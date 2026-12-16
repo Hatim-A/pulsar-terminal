@@ -4,7 +4,7 @@ import { set, useDesk, notify } from "./store";
 const defaults = {
   order: [0, 3, 1, 4, 2, 5],
   widths: [22, 23],
-  heights: [68, 70, 58],
+  heights: [74, 70, 58],
 };
 const labels = [
   "Watchlist",

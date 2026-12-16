@@ -1,0 +1,794 @@
+/* Pulsar workspace */
+@font-face {
+  font-family: Geist;
+  src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  font-family: Geist, Inter, sans-serif;
+  --mono: "Geist Mono", monospace;
+  --rail: 78px;
+  --top: 68px;
+  --pad: 15px;
+  --gap: 12px;
+  --shift: 0deg;
+  --corner: 13px;
+}
+:root[data-theme="Pulsar"] {
+  --base: #06070d;
+  --panel: #10111a;
+  --deep: #090a11;
+  --raised: #1c1d2c;
+  --tint: #2c2249;
+  --ink: #f3f3fc;
+  --muted: #a2a4ba;
+  --dim: #7e809b;
+  --accent: #bb9bff;
+  --primary: #9464ff;
+  --grid: #20212f;
+  --border: #2a2b3b;
+  --blue: #7cbdff;
+  --gold: #ffb958;
+  --up: #36e9b6;
+  --down: #ff617f;
+}
+:root[data-theme="Solar"] {
+  --shift: 150deg;
+}
+:root[data-theme="Glacier"] {
+  --shift: -66deg;
+}
+body.alarm {
+  --shift: 105deg;
+}
+#root {
+  position: relative;
+  background:
+    radial-gradient(
+      ellipse 74% 56% at 23% -12%,
+      color-mix(in srgb, var(--primary) 17%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 44% 77% at 60% 100%,
+      color-mix(in srgb, var(--primary) 4%, transparent),
+      transparent
+    );
+}
+button,
+input,
+select {
+  font-family: inherit;
+}
+td button {
+  font-family: Geist, Inter, sans-serif;
+}
+button {
+  touch-action: manipulation;
+}
+header {
+  background: var(--deep);
+  position: static;
+}
+header .brand {
+  position: relative;
+  gap: 10px;
+  font-size: 20px;
+  letter-spacing: 0.16em;
+}
+header .brand img {
+  width: 40px;
+  filter: drop-shadow(
+    0 0 7px color-mix(in srgb, var(--primary) 45%, transparent)
+  );
+}
+.exchange,
+.rail-tools,
+.actions .profile {
+  display: none;
+}
+.rail {
+  display: contents;
+}
+.counter {
+  color: var(--muted);
+  background: var(--raised);
+  font-size: 11px;
+  line-height: 18px;
+  padding-inline: 6px;
+  border-radius: 5px;
+}
+.actions button {
+  font-size: 13px;
+}
+.actions button:active,
+.rail button:active,
+.toolbar button:active,
+.trade:active,
+.watch button:active {
+  transform: scale(0.97);
+}
+.actions button:not(.profile) svg,
+.search svg {
+  stroke-width: 1.75;
+}
+.rail nav svg,
+.rail-tools svg {
+  stroke-width: 1.75;
+}
+.ticker {
+  background: color-mix(in srgb, var(--panel) 74%, var(--deep));
+}
+.strip button {
+  font-size: 12px;
+  gap: 9px;
+  padding-inline: 18px;
+}
+.strip button strong {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.strip button .num {
+  color: var(--muted);
+  font-weight: 500;
+}
+.strip button .num.up {
+  color: var(--up);
+}
+.strip button .num.down {
+  color: var(--down);
+}
+.sim.micro {
+  background: color-mix(in srgb, var(--tint) 56%, transparent);
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  gap: 10px;
+  padding-inline: 17px;
+}
+footer {
+  height: 35px;
+  font-size: 12px;
+  gap: 16px;
+  padding-inline: var(--pad);
+}
+footer .num {
+  font-size: 11px;
+}
+.breadth-link {
+  gap: 8px;
+  font-weight: 480;
+}
+.breadth-link svg:first-child {
+  color: var(--accent);
+}
+.breadth-link .ticks {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 15px;
+}
+.breadth-link i {
+  width: 2px;
+  background: currentColor;
+  transition:
+    height 0.65s,
+    color 0.4s;
+}
+.breadth-link b {
+  font-weight: 550;
+}
+@media (min-width: 960px) {
+  #root {
+    padding-left: var(--rail);
+  }
+  header {
+    height: var(--top);
+    gap: 24px;
+    padding: 0 20px 0 calc((var(--rail) - 40px) / 2);
+    margin-left: calc(-1 * var(--rail));
+  }
+  .rail {
+    position: absolute;
+    left: 0;
+    top: var(--top);
+    bottom: 0;
+    width: var(--rail);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 4%, var(--deep)),
+      var(--deep) 48%
+    );
+    border-right: 1px solid var(--border);
+    padding: 15px 8px;
+  }
+  .rail nav,
+  .rail-tools {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    height: auto;
+  }
+  .rail nav button,
+  .rail .rail-tools button {
+    height: clamp(52px, 7vh, 74px);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    gap: 7px;
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 520;
+    letter-spacing: 0;
+    border-radius: 10px;
+  }
+  .rail button:hover {
+    background: var(--raised);
+    color: var(--ink);
+  }
+  .rail nav button.current,
+  .rail .rail-tools button.on {
+    background: linear-gradient(
+      124deg,
+      color-mix(in srgb, var(--primary) 27%, var(--deep)),
+      color-mix(in srgb, var(--primary) 7%, var(--deep))
+    );
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--accent) 23%, transparent);
+  }
+  .rail nav svg,
+  .rail .rail-tools svg {
+    width: 21px;
+    height: 21px;
+  }
+  .rail nav .current svg {
+    filter: drop-shadow(
+      0 0 6px color-mix(in srgb, var(--primary) 70%, transparent)
+    );
+  }
+  .rail nav .nav-track {
+    left: -8px;
+    top: 18%;
+    width: 3px;
+    height: 64%;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+    box-shadow: 0 0 13px var(--primary);
+  }
+  .rail .rail-tools {
+    gap: 5px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .rail .rail-tools button {
+    height: 48px;
+    gap: 5px;
+  }
+  .rail .rail-tools svg {
+    width: 18px;
+    height: 18px;
+  }
+  .exchange {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 530;
+    padding-left: 22px;
+    border-left: 1px solid var(--border);
+    height: 26px;
+  }
+  .exchange i {
+    width: 6px;
+    height: 6px;
+    flex: none;
+    background: currentColor;
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, currentColor 11%, transparent),
+      0 0 12px color-mix(in srgb, currentColor 50%, transparent);
+    border-radius: 50%;
+  }
+  .exchange.in-replay {
+    color: var(--accent);
+  }
+  .exchange time {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+  header .search {
+    display: flex;
+    flex: 1;
+    max-width: 445px;
+    min-width: 110px;
+    width: auto;
+    margin-inline: auto;
+    gap: 10px;
+    padding: 0 10px 0 14px;
+    background: color-mix(in srgb, var(--panel) 80%, var(--raised));
+    border: 1px solid var(--border);
+    height: 37px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+  header .search span {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  header .search svg {
+    width: 17px;
+  }
+  header .search:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  header .search kbd {
+    display: block;
+    background: var(--raised);
+    font: 11px var(--mono);
+    padding: 2px 6px;
+  }
+  header .actions {
+    gap: 8px;
+  }
+  .actions .audio {
+    display: inline-flex;
+  }
+  .actions .replay,
+  .actions .crash {
+    height: 35px;
+    gap: 8px;
+    border-radius: 8px;
+    padding: 0 13px;
+  }
+  .actions .replay {
+    background: var(--panel);
+  }
+  .actions .replay.chosen {
+    background: var(--tint);
+  }
+  .actions .replay span,
+  .actions .crash span {
+    display: inline;
+  }
+  .actions .crash {
+    background: color-mix(in srgb, var(--down) 8%, var(--deep));
+    border-color: color-mix(in srgb, var(--down) 32%, var(--deep));
+  }
+  .actions .icon {
+    width: 32px;
+    height: 34px;
+    padding: 0;
+  }
+  .actions .icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .actions .profile {
+    margin-left: 4px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    padding: 2px;
+    display: block;
+    background: linear-gradient(
+      130deg,
+      var(--accent),
+      var(--border),
+      var(--accent)
+    );
+  }
+  .profile span {
+    height: 100%;
+    width: 100%;
+    border-radius: 50%;
+    display: block;
+    border: 2px solid var(--deep);
+    background: url("/horizon.webp") 78% center / cover;
+    filter: hue-rotate(var(--shift));
+  }
+  .ticker {
+    height: 37px;
+  }
+  .desk {
+    padding: var(--gap);
+  }
+}
+@media (max-width: 1340px) and (min-width: 960px) {
+  :root {
+    --rail: 70px;
+    --gap: 10px;
+    --pad: 12px;
+  }
+  header {
+    gap: 18px;
+    padding-right: 14px;
+  }
+  .exchange {
+    padding-left: 15px;
+  }
+  .exchange time {
+    display: none;
+  }
+  header .actions {
+    gap: 5px;
+  }
+  .actions .replay,
+  .actions .crash {
+    padding-inline: 10px;
+  }
+  .rail nav button,
+  .rail .rail-tools button {
+    font-size: 10px;
+  }
+}
+@media (min-width: 960px) and (max-width: 1130px) {
+  :root {
+    --rail: 62px;
+    --gap: 8px;
+    --pad: 10px;
+  }
+  .rail {
+    padding-inline: 5px;
+  }
+  .rail nav .nav-track {
+    left: -5px;
+  }
+  .exchange,
+  .actions .profile {
+    display: none;
+  }
+  .rail nav button {
+    font-size: 9.5px;
+  }
+  header .brand {
+    font-size: 17px;
+  }
+  .breadth-link > span:not(.ticks) {
+    display: none;
+  }
+  .actions .replay span,
+  .actions .crash span {
+    display: none;
+  }
+  .actions .replay,
+  .actions .crash {
+    padding: 0 8px;
+  }
+}
+@media (max-height: 800px) and (min-width: 960px) {
+  :root {
+    --top: 57px;
+    --gap: 9px;
+  }
+  .ticker,
+  footer {
+    height: 31px;
+  }
+  .rail nav {
+    gap: 4px;
+  }
+  .rail .rail-tools {
+    gap: 3px;
+  }
+  header .brand {
+    font-size: 18px;
+  }
+}
+@media (max-width: 959px) {
+  header .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  header .brand img {
+    width: 29px;
+  }
+  .sim.micro {
+    font-size: 9px;
+    padding-inline: 12px;
+  }
+  .strip button,
+  .strip button strong {
+    font-size: 11px;
+  }
+  .breadth-link {
+    display: none;
+  }
+  footer {
+    gap: 9px;
+    padding-inline: 10px;
+    font-size: 10px;
+  }
+  footer .num {
+    font-size: 10px;
+  }
+}
+@media (max-width: 369px) {
+  header .brand {
+    font-size: 13px;
+    letter-spacing: 0.11em;
+  }
+}
+/* An instrument-sized horizon, shaded by the active theme. */
+.equity-card {
+  position: relative;
+  flex: none;
+  height: clamp(110px, 14vh, 173px);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: var(--corner);
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: var(--gap);
+  background: var(--panel);
+  container-type: inline-size;
+}
+.equity-card:before,
+.equity-card:after {
+  content: "";
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+}
+.equity-card:before {
+  background: url("/horizon.webp") center right/100% 100% no-repeat;
+  filter: hue-rotate(var(--shift));
+  transition: transform 0.55s cubic-bezier(0.25, 0.72, 0.18, 1);
+}
+.equity-card:hover:before {
+  transform: scale(1.055);
+}
+.equity-card:after {
+  background:
+    linear-gradient(98deg, #0c0c1bc7 2%, #10102590 34%, transparent 80%),
+    linear-gradient(0deg, #0507135c, transparent);
+}
+.equity-info {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6%;
+  color: white;
+}
+.equity-info:hover {
+  color: white;
+}
+.eq-title {
+  font-weight: 510;
+  color: #d9d8eb;
+  font-size: 13px;
+  line-height: 20px;
+}
+.eq-open {
+  position: absolute;
+  top: 12px;
+  right: 13px;
+  width: 17px;
+  height: 17px;
+  color: #f1eaff;
+}
+.equity-info strong {
+  font-weight: 590;
+  letter-spacing: -0.06em;
+  font-size: clamp(21px, 9.2cqw, 35px);
+  text-shadow: 0 2px 19px #07071f;
+}
+.eq-gain,
+.eq-gain > .num {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.eq-gain {
+  font-size: 11px;
+  color: #cdcadb;
+}
+.eq-gain > .num {
+  font-size: 12px;
+  font-weight: 560;
+}
+.eq-gain .num span {
+  font-size: 11px;
+  border-radius: 5px;
+  padding: 2px 6px;
+  background: color-mix(in srgb, currentColor 16%, #080c17);
+}
+.mask-button {
+  position: absolute;
+  top: calc(50% - clamp(14px, 6.1cqw, 24px) - 22px);
+  left: calc(6% + 97px);
+  color: #ccc8e9;
+  padding: 3px;
+}
+.mask-button svg {
+  width: 15px;
+  height: 15px;
+}
+.panel0,
+.panel0:hover {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.panel0 .heading,
+.watch {
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.panel0 .heading {
+  border-radius: var(--corner) var(--corner) 0 0;
+}
+.watch {
+  border-top: 0;
+  border-radius: 0 0 var(--corner) var(--corner);
+}
+.watch button {
+  min-width: 0;
+}
+.watch > button {
+  min-height: 44px;
+}
+.watch > button.selected {
+  box-shadow: inset 3px 0 var(--accent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary) 25%, transparent),
+    color-mix(in srgb, var(--primary) 6%, transparent)
+  );
+}
+.watch .num + .num {
+  font-size: 11px;
+  letter-spacing: -0.025em;
+}
+.watch > button.selected .logo {
+  box-shadow: 0 0 12px #ffffff14;
+}
+@container (max-width:252px) {
+  .eq-open {
+    width: 15px;
+  }
+  .eq-title {
+    font-size: 12px;
+  }
+  .eq-gain {
+    gap: 4px;
+    font-size: 10px;
+  }
+  .eq-gain > .num {
+    font-size: 11px;
+  }
+  .mask-button {
+    left: calc(6% + 88px);
+    top: calc(50% - 37px);
+  }
+}
+@media (min-width: 960px) {
+  .watch > button {
+    min-height: clamp(40px, 4.75vh, 57px);
+  }
+  .panel0 .heading .add-symbol {
+    padding: 3px 5px;
+    border-radius: 5px;
+    color: var(--muted);
+  }
+  .add-symbol:hover {
+    background: var(--raised);
+  }
+}
+@media (max-height: 809px) and (min-width: 960px) {
+  .equity-card {
+    height: 105px;
+  }
+}
+@media (max-width: 959px) {
+  #root > .equity-card {
+    height: clamp(108px, 14dvh, 137px);
+    margin: 9px 10px 0;
+  }
+  .equity-card:before {
+    background-size: auto 136%;
+    background-position: right 27%;
+    mask-image: linear-gradient(to left, black 46%, transparent);
+  }
+  .equity-info {
+    padding-left: 18px;
+    gap: 2px;
+  }
+  .mask-button {
+    left: 113px;
+    top: calc(50% - clamp(14px, 5.7cqw, 22px) - 19px);
+  }
+  .equity-info strong {
+    font-size: clamp(24px, 7.5cqw, 30px);
+  }
+  .eq-title {
+    font-size: 12px;
+  }
+  .eq-open {
+    top: 14px;
+  }
+}
+@media (min-width: 960px) {
+  .panel0 {
+    container-type: size;
+  }
+}
+@container (max-height:370px) {
+  .equity-card {
+    height: 94px;
+  }
+}
+@container (max-height:226px) {
+  .equity-card {
+    display: none;
+  }
+}
+.lookbook {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 18px;
+  gap: 10px;
+}
+.lookbook button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  padding: 5px 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.lookbook button.applied {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.lookbook button > span {
+  width: 100%;
+  height: 77px;
+  border-radius: 5px;
+  background: url("/horizon.webp") right center/cover;
+}
+.lookbook strong {
+  padding-left: 6px;
+  font-size: 13px;
+}
+.lookbook button.applied i {
+  position: absolute;
+  bottom: 15px;
+  right: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  width: 7px;
+  height: 7px;
+}
+.lookbook [data-look="Solar"] > span {
+  filter: hue-rotate(150deg);
+}
+.lookbook [data-look="Glacier"] > span {
+  filter: hue-rotate(-66deg);
+}
