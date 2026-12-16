@@ -47,7 +47,7 @@ import {
   byId,
   sectors,
 } from "./market";
-import { summary } from "./broker";
+import { STARTING_CASH, summary } from "./broker";
 import { Timeline } from "./Timeline";
 import { Logo } from "./Common";
 import { motion } from "framer-motion";
@@ -668,7 +668,7 @@ export function Modal() {
         {overlay === "account" && (
           <div className="settings">
             {Object.entries({
-              "Starting cash": 10000000,
+              "Starting cash": STARTING_CASH,
               Cash: account.cash,
               Holdings: total - account.cash,
               Equity: total,

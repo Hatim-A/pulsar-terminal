@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { tape, select, useDesk, snapshots } from "./store";
 import { price, money, pct, dir, time, byId } from "./market";
-import { summary, available } from "./broker";
+import { STARTING_CASH, summary, available } from "./broker";
 import { perfSeries } from "./analytics";
 import { Logo, Last } from "./Common";
 import { Trace } from "./Trace";
@@ -145,7 +145,7 @@ export default function Performance() {
   const points =
     display === "Equity"
       ? curve
-      : curve.map((p) => ({ ...p, value: p.value - 10000000 }));
+      : curve.map((p) => ({ ...p, value: p.value - STARTING_CASH }));
   const first = curve[0].value;
   const rows = Object.entries(account.positions)
     .map(([id, pos]) => ({ id, ...pos, value: frame.quotes[id].p * pos.qty }))

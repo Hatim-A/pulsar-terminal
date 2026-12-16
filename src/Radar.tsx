@@ -224,7 +224,10 @@ export default function Radar() {
   const { rows } = useMemo(() => radarData(tape, frame.t, span), [frame, span]);
   const sense = rows.filter(({ s }) => focus === -1 || s.sector === focus);
   const list = sense
-    .slice()
+    .filter(
+      ({ value }) =>
+        order === "Movers" || (order === "Rising" ? value > 0 : value < 0),
+    )
     .sort((a, b) =>
       order === "Movers"
         ? Math.abs(b.value) - Math.abs(a.value)
@@ -281,6 +284,9 @@ export default function Radar() {
           ))}
         </div>
         <div className="rank-scroll">
+          {!list.length && (
+            <div className="no-data">No {order.toLowerCase()} stocks</div>
+          )}
           {list.map(({ s, value }, i) => (
             <motion.button
               layout="position"

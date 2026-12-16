@@ -765,11 +765,11 @@ td button {
     padding-inline: 6px;
   }
 }
-@container (max-width:281px) {
+@container (max-width:285px) {
   .watch > button {
     gap: 7px;
     padding: 0 10px;
-    grid-template-columns: auto 1fr 21% auto;
+    grid-template-columns: auto minmax(0, 1fr) 21% auto;
   }
   .watch .logo {
     width: 26px !important;
@@ -2250,16 +2250,13 @@ select.option {
   }
 }
 @container (max-width:285px) {
-  .watch .spark,
   .instrument .logo,
   .toolbar > button:nth-child(5),
   .toolbar > button:nth-child(2),
   .tabs small {
     display: none;
   }
-  .watch > button {
-    grid-template-columns: auto 1fr auto;
-  }
+
   .heading:not(.tabs) {
     font-size: 13px;
     gap: 6px;
@@ -2297,4 +2294,23 @@ select.option {
   .tape {
     scrollbar-width: none;
   }
+}
+
+@container (max-width:244px) {
+  .watch .spark {
+    display: none;
+  }
+  .watch > button {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+.watch > button > div:not(.text-right) {
+  min-width: 0;
+}
+.shortcut {
+  white-space: normal;
+}
+.shortcut kbd {
+  flex: none;
+  white-space: nowrap;
 }

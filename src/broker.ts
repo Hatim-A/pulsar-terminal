@@ -22,8 +22,9 @@ export type Account = {
   history: Entry[];
   next: number;
 };
+export const STARTING_CASH = 10_000_000;
 export const emptyAccount = (): Account => ({
-  cash: 10000000,
+  cash: STARTING_CASH,
   positions: {},
   pending: [],
   history: [],

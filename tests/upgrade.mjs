@@ -49,6 +49,11 @@ try {
     await page.locator(".ticket select").selectOption("Market");
     await menu("Radar");
     await snap("radar", 940);
+    await click(".rank-list .compact-tabs button:nth-child(2)");
+    assert.equal(await page.locator(".rank-scroll .down").count(), 0);
+    await click(".rank-list .compact-tabs button:nth-child(3)");
+    assert.equal(await page.locator(".rank-scroll .up").count(), 0);
+    await click(".rank-list .compact-tabs button:first-child");
     await page
       .getByRole("button", { name: "Inspect MSFT", exact: true })
       .click();
