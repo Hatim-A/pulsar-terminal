@@ -1,0 +1,70 @@
+import { chromium } from "playwright-core";
+import { mkdirSync, copyFileSync, writeFileSync } from "node:fs";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--enable-unsafe-swiftshader"],
+});
+const frames = "captures/movie";
+mkdirSync(frames, { recursive: true });
+mkdirSync("docs/images", { recursive: true });
+let index = 0;
+const files = [];
+try {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 920 } });
+  p.setDefaultTimeout(35000);
+  p.on("pageerror", console.error);
+  const click = (selector) => p.locator(selector).first().click();
+  async function take(duration = 20, label = "", delay = 0) {
+    const name = String(index++).padStart(3, "0") + ".png";
+    await p.waitForTimeout(delay);
+    await p.screenshot({ path: frames + "/" + name });
+    files.push("file " + name + "\nduration " + duration / 100);
+    if (label) {
+      copyFileSync(frames + "/" + name, "docs/images/" + label + ".png");
+      console.log(label);
+    }
+  }
+  await p.goto(process.env.URL || "http://localhost:4173/");
+  await p.locator(".trade").waitFor();
+  await p.locator(".boot").waitFor({ state: "hidden" });
+  await p.evaluate(() => document.fonts.ready);
+  await take(110, "terminal", 260);
+  await click(".trade");
+  await take(95, "trade");
+  await click(".depth-btn");
+  await take(55, "depth", 420);
+  for (const angle of [6, -9, -21, -35, -14, 2, 20]) {
+    await p.locator(".landscape input").fill(String(angle));
+    await take(13);
+  }
+  await click("nav button:nth-child(2)");
+  await p.locator(".universe div canvas").waitFor();
+  await p.mouse.move(0, 0);
+  await take(125, "galaxy", 650);
+  await click('[aria-label="Fly to AAPL"]');
+  for (let i = 0; i < 5; i++) await take(13);
+  await take(100, "flight", 800);
+  await click("nav button:nth-child(3)");
+  await p.mouse.move(0, 0);
+  await take(120, "heatmap", 600);
+  await p.getByText("Daily move", { exact: true }).last().click();
+  await take(20);
+  await take(90, "rank", 550);
+  await click("nav button:first-child");
+  await click(".replay");
+  for (const t of [1680, 1760, 1840, 1920, 2000, 2080, 2160, 2240, 2320]) {
+    await p.locator(".playbar input").fill(String(t));
+    await take(t === 2320 ? 80 : 16, t === 2320 ? "replay" : "", 80);
+  }
+  await click(".replay");
+  await take(58);
+  await click(".crash");
+  await p.mouse.move(0, 0);
+  await take(100, "crash", 490);
+  await take(44);
+  await click(".crash");
+  await take(68);
+  writeFileSync(frames + "/frames.txt", files.join("\n") + "\n");
+} finally {
+  await browser.close();
+}

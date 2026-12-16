@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useRef, useEffect } from "react";
 
+import { get } from "./store";
 import { price } from "./market";
 const colors: Record<string, string> = {
   NVDA: "#8dd500",
@@ -120,6 +121,7 @@ export function Last({ p }: { p: number }) {
   useEffect(() => {
     if (
       prev.current !== p &&
+      !get().replay &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       el.current?.animate(

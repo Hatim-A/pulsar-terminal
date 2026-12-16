@@ -233,7 +233,7 @@ export default function Chart() {
   }, [enabled, theme, symbol, interval, line]);
   const extend = tool
     ? 0
-    : drawings.some((d) => d.id === symbol && d.ray)
+    : drawings.some((d) => d.id === symbol && (d.ray || d.b))
       ? last.time
       : 0;
   useEffect(() => {
@@ -242,7 +242,10 @@ export default function Chart() {
     const layer = sketch.current!;
     const context = layer.querySelector("line")!;
     context.setAttribute("opacity", "0");
-    for (const { a, b, ray } of drawings.filter((l) => l.id === symbol)) {
+    for (const { a, b, ray } of drawings.filter(
+      (l) =>
+        l.id === symbol && (!l.b || Math.max(l.a.time, l.b.time) <= last.time),
+    )) {
       if (!b) {
         const mark = main.createPriceLine({
           price: a.value,

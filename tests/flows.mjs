@@ -96,6 +96,9 @@ try {
         document.querySelector(".ticket").clientHeight,
     }));
     console.log(width, issue);
+    assert.deepEqual(issue, { page: 0, ticket: 0 });
+    if (width === 375)
+      await p.screenshot({ path: "captures/small.png", fullPage: true });
   }
   assert.deepEqual(errors, []);
   console.log("Alerts, crash and reduced motion flow passed");

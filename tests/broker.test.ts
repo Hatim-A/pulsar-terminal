@@ -64,3 +64,26 @@ it("rejects invalid inputs", () => {
     expect(() => place(emptyAccount(), { ...buy, qty }, at(1))).toThrow();
   expect(() => place(emptyAccount(), { ...buy, limit: 0 }, at(1))).toThrow();
 });
+it("immediately fills a marketable limit at the better ask and conserves net worth", () => {
+  let a = place(emptyAccount(), { ...buy, limit: 18032 }, at(17999));
+  expect(a.positions.NVDA.cost).toBe(180000);
+  expect(a.pending).toHaveLength(0);
+  for (let i = 0; i < 120; i++) {
+    const f = at(17213 + ((i * 717) % 1500));
+    a = place(a, { ...(i % 3 === 0 ? sell : buy), qty: 1 + (i % 5) }, f);
+    expect(summary(a, f).total).toBe(10000000 + summary(a, f).pnl);
+  }
+});
+it("releases reserved cash on cancellation and keeps the original order intact", () => {
+  const a = place(emptyAccount(), { ...buy, limit: 2500 }, at(3000));
+  const b = cancel(a, 1, 10);
+  expect(available(b)).toBe(emptyAccount().cash);
+  expect(a.pending).toHaveLength(1);
+  expect(b.pending).toHaveLength(0);
+  expect(b.history[0]).toMatchObject({
+    status: "Canceled",
+    limit: 2500,
+    value: 0,
+    tick: 10,
+  });
+});
