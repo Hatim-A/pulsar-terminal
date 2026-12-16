@@ -1,11 +1,14 @@
 import { createRoot } from "react-dom/client";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import "@fontsource/orbitron/latin-900.css";
 import "./style.css";
 import { List, Plus, Radio } from "lucide-react";
-import { useDesk, advance, set, tape, select } from "./store";
+import { useDesk, start, set, tape, select } from "./store";
 import { dir, move, byId, pct, stocks, time } from "./market";
 import { Logo, Last } from "./Common";
+import { MotionConfig } from "framer-motion";
+import { Layout } from "./Layout";
+import { Header, Footer, Modal, keys } from "./Controls";
 import Chart from "./Chart";
 import { Book, Ticket, Portfolio } from "./Trading";
 
@@ -60,6 +63,11 @@ function Watch() {
         </button>
       </div>
       <div className="watch">
+        {!watch.length && (
+          <button onClick={() => set({ overlay: "symbols" })}>
+            Add stocks
+          </button>
+        )}
         {watch.map((id) => {
           const p = frame.quotes[id].p,
             s = byId[id],
@@ -116,58 +124,38 @@ function News() {
   );
 }
 function App() {
-  const { frame, toast, overlay } = useDesk();
+  const { theme, overlay, toast, alarm, view } = useDesk();
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.body.classList.toggle("alarm", alarm);
+  }, [theme, alarm]);
   useEffect(() => {
-    const id = setInterval(advance, 1600);
-    return () => clearInterval(id);
+    const stop = start();
+    window.addEventListener("keydown", keys);
+    return () => {
+      stop();
+      window.removeEventListener("keydown", keys);
+    };
   }, []);
   return (
-    <>
-      <header>
-        <div className="brand">
-          <img src="./pulsar.svg" />
-          PULSAR
-        </div>
-        <span className="micro">Simulated</span>
-      </header>
-      <main>
-        <section>
-          <Watch />
-        </section>
-        <section>
-          <Chart />
-        </section>
-        <section>
-          <Book />
-        </section>
-        <section>
-          <News />
-        </section>
-        <section>
-          <Portfolio />
-        </section>
-        <section>
-          <Ticket />
-        </section>
-      </main>
-      <footer>Simulated market · {time(frame.t, true)} ET</footer>
-      {overlay && (
-        <div className="back" onClick={() => set({ overlay: "" })}>
-          <div className="modal">
-            {stocks.map((s) => (
-              <button key={s.id} className="p-3" onClick={() => select(s.id)}>
-                {s.id}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+    <MotionConfig reducedMotion="user">
+      <Header />
+      <Layout>
+        <Watch />
+        <Chart />
+        <Book />
+        <News />
+        <Portfolio />
+        <Ticket />
+      </Layout>
+      <Footer />
+      {overlay && <Modal key={overlay} />}
       {toast && (
         <div role="status" className="toast">
           {toast}
         </div>
       )}
-    </>
+    </MotionConfig>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

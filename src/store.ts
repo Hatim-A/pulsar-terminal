@@ -5,13 +5,14 @@ import {
   match,
   cancel,
   starter,
+  emptyAccount,
   type Account,
   type Request,
   type Side,
 } from "./broker";
 
 export const tape = generate();
-type View = "Terminal" | "Galaxy" | "Heatmap";
+export type View = "Terminal" | "Galaxy" | "Heatmap";
 type Desk = {
   frame: Frame;
   account: Account;
@@ -28,6 +29,13 @@ type Desk = {
   overlay: string;
   replay: boolean;
   crash: number;
+  alarm: boolean;
+  sound: boolean;
+  playing: boolean;
+  editing: boolean;
+  alerts: { symbol: string; threshold: number; above: boolean }[];
+  messages: string[];
+  unread: boolean;
 };
 export const useDesk = create<Desk>(() => ({
   frame: tape[initialTick],
@@ -40,11 +48,20 @@ export const useDesk = create<Desk>(() => ({
   tab: 0,
   toast: "",
   view: "Terminal",
-  theme: "Pulsar",
-  watch: stocks.slice(0, 8).map((s) => s.id),
+  theme: localStorage.theme || "Pulsar",
+  watch: localStorage.watch
+    ? JSON.parse(localStorage.watch)
+    : stocks.slice(0, 8).map((s) => s.id),
   overlay: "",
   replay: false,
   crash: -1,
+  alarm: false,
+  sound: false,
+  playing: false,
+  editing: false,
+  alerts: [],
+  messages: [],
+  unread: false,
 }));
 export const set = useDesk.setState,
   get = useDesk.getState;
@@ -56,20 +73,41 @@ export function notify(toast: string) {
 }
 export function select(symbol: string) {
   set({ symbol, limit: "", overlay: "", view: "Terminal" });
+  if (window.innerWidth < 900)
+    requestAnimationFrame(() =>
+      document.querySelector(".instrument")?.scrollIntoView({ block: "start" }),
+    );
 }
-export function advance() {
+export function advance(force = false) {
   const s = get();
   if (s.replay || s.frame.t >= 4679) return;
   const frame = step(
     s.frame,
-    false,
+    force,
     s.crash < 0 ? Infinity : s.frame.t - s.crash,
   );
   tape.push(frame);
   const account = match(s.account, frame);
-  set({ frame, account });
+  const fired = s.alerts.filter((a) =>
+    a.above
+      ? frame.quotes[a.symbol].p >= a.threshold
+      : frame.quotes[a.symbol].p <= a.threshold,
+  );
+  set({
+    frame,
+    account,
+    crash: force ? frame.t : s.crash,
+    alarm: force || s.alarm,
+    alerts: fired.length
+      ? s.alerts.filter((a) => !fired.includes(a))
+      : s.alerts,
+  });
+  if (frame.news) alertUser(frame.news.headline);
+  fired.forEach((a) =>
+    alertUser(a.symbol + " reached $" + (a.threshold / 100).toFixed(2)),
+  );
   if (account !== s.account)
-    notify("Limit order filled · " + account.history[0].symbol);
+    alertUser("Limit order filled · " + account.history[0].symbol);
 }
 export function request(s: Desk): Request {
   return {
@@ -102,4 +140,90 @@ export function submit() {
 export function removeOrder(id: number) {
   const s = get();
   if (!s.replay) set({ account: cancel(s.account, id, s.frame.t) });
+}
+
+let audio: AudioContext | undefined;
+export function toggleSound() {
+  if (!get().sound) {
+    audio ??= new AudioContext();
+    void audio.resume();
+    tone();
+  }
+  set({ sound: !get().sound });
+}
+function tone() {
+  if (!audio) return;
+  const o = audio.createOscillator(),
+    g = audio.createGain(),
+    t = audio.currentTime;
+  o.type = "sine";
+  o.frequency.setValueAtTime(620, t);
+  o.frequency.setValueAtTime(830, t + 0.1);
+  g.gain.setValueAtTime(0.035, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+  o.connect(g).connect(audio.destination);
+  o.start();
+  o.stop(t + 0.4);
+}
+function alertUser(text: string) {
+  set({
+    messages: [text, ...get().messages].slice(0, 30),
+    unread: get().overlay !== "alerts",
+  });
+  notify(text);
+  if (get().sound) tone();
+}
+// Only retain accounts at transaction boundaries. Market replay never places orders.
+const snapshots = new Map<number, Account>([
+  [0, emptyAccount()],
+  [initialTick, get().account],
+]);
+let previous = emptyAccount();
+for (const o of get().account.history.slice().reverse()) {
+  previous = place(
+    previous,
+    { symbol: o.symbol, side: o.side, qty: o.qty },
+    tape[o.tick],
+  );
+  snapshots.set(o.tick, previous);
+}
+useDesk.subscribe((s, old) => {
+  if (!s.replay && s.account !== old.account)
+    snapshots.set(s.frame.t, s.account);
+  if (s.watch !== old.watch) localStorage.watch = JSON.stringify(s.watch);
+  if (s.theme !== old.theme) localStorage.theme = s.theme;
+});
+export function seek(t: number, exit = false) {
+  const end = tape.length - 1;
+  const tick = Math.max(0, Math.min(end, Math.floor(t)));
+  let at = tick;
+  while (!snapshots.has(at)) at--;
+  set({
+    replay: !exit,
+    frame: tape[tick],
+    account: snapshots.get(at)!,
+    playing: !exit && tick < end && get().playing,
+    overlay: "",
+  });
+}
+export function replay() {
+  if (get().replay) seek(tape.length - 1, true);
+  else seek(tape.length - 1);
+}
+let last = 0;
+export function crash() {
+  if (get().replay || get().frame.t >= 4679 || Date.now() - last < 1000) return;
+  last = Date.now();
+  set({ overlay: "" });
+  advance(true);
+}
+export function start() {
+  const id = setInterval(() => {
+    if (get().playing) seek(get().frame.t + 6);
+  }, 150);
+  const clock = setInterval(() => advance(), 1600);
+  return () => {
+    clearInterval(id);
+    clearInterval(clock);
+  };
 }

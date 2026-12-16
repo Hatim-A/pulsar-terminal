@@ -101,12 +101,10 @@ export default function Chart() {
         Math.ceil((el.current!.clientWidth - 70) / 6.2),
         tape.length / (12 * interval),
       );
-      chart
-        .timeScale()
-        .setVisibleLogicalRange({
-          from: Math.max(0, Math.floor(get().frame.t / (12 * interval)) - n),
-          to: Math.floor(get().frame.t / (12 * interval)) + 5,
-        });
+      chart.timeScale().setVisibleLogicalRange({
+        from: Math.max(0, Math.floor(get().frame.t / (12 * interval)) - n),
+        to: Math.floor(get().frame.t / (12 * interval)) + 5,
+      });
       chart.priceScale("right").applyOptions({ autoScale: true });
     }
   };
