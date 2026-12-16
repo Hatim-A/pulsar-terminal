@@ -87,3 +87,51 @@ it("releases reserved cash on cancellation and keeps the original order intact",
     tick: 10,
   });
 });
+
+import { protect, orderLabel } from "../src/broker";
+const held = () => place(emptyAccount(), buy, at(9999));
+it("reserves a linked exit only once and releases the pair on cancel", () => {
+  const before = held(),
+    a = protect(before, "NVDA", 7, 9900, 10300, at(10000));
+  expect(shares(a, "NVDA")).toBe(3);
+  expect(shares(before, "NVDA")).toBe(10);
+  expect(() => place(a, { ...sell, qty: 4 }, at(10000))).toThrow(/shares/);
+  expect(() => protect(a, "NVDA", 4, 9900, 10300, at(10000))).toThrow(/shares/);
+  const canceled = cancel(a, a.pending[0].id, 3);
+  expect(shares(canceled, "NVDA")).toBe(10);
+  expect(match(canceled, at(8900))).toBe(canceled);
+});
+it("sells at the available bid after a gap below the stop and cancels the target", () => {
+  const a = protect(held(), "NVDA", 7, 9900, 10300, at(10000));
+  const b = match(a, at(9600));
+  expect(b.pending).toHaveLength(0);
+  expect(b.realized).toBe((9599 - 10000) * 7);
+  expect(orderLabel(b.history[0])).toBe("Stop");
+  expect(match(b, at(10500))).toBe(b);
+  expect(summary(b, at(9600)).total).toBe(
+    emptyAccount().cash + b.realized - 3 * 400,
+  );
+});
+it("honors a target limit until the full bid is executable and fills once", () => {
+  const a = protect(held(), "NVDA", 10, 9900, 10300, at(10000));
+  expect(match(a, at(10300))).toBe(a);
+  const b = match(a, at(10310));
+  expect(b.realized).toBe(3090);
+  expect(orderLabel(b.history[0])).toBe("Target");
+  expect(match(b, at(9000))).toBe(b);
+  expect(b.positions.NVDA).toBeUndefined();
+});
+it("rejects invalid price pairs, fractional quantities and uncovered exits", () => {
+  for (const [qty, stop, target] of [
+    [1, 0, 10500],
+    [2, 10000, 10300],
+    [2, 9900, 10000],
+    [2, 9900, Infinity],
+    [0.2, 9700, 10300],
+    [11, 9700, 10300],
+  ]) {
+    expect(() =>
+      protect(held(), "NVDA", qty, stop, target, at(10000)),
+    ).toThrow();
+  }
+});

@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { generate, step, stocks, initialTick, type Frame } from "./market";
 import {
   place,
+  protect,
+  orderLabel,
   match,
   cancel,
   starter,
@@ -114,8 +116,12 @@ export function advance(force = false) {
   fired.forEach((a) =>
     alertUser(a.symbol + " reached $" + (a.threshold / 100).toFixed(2)),
   );
-  if (account !== s.account)
-    alertUser("Limit order filled · " + account.history[0].symbol);
+  for (const o of account.history.slice(
+    0,
+    account.history.length - s.account.history.length,
+  )) {
+    alertUser(orderLabel(o) + " filled · " + o.qty + " " + o.symbol);
+  }
 }
 export function request(s: Desk): Request {
   return {
@@ -239,4 +245,12 @@ export function start() {
     clearInterval(id);
     clearInterval(clock);
   };
+}
+
+export function linkExit(qty: number, stop: number, target: number) {
+  const s = get();
+  if (s.replay || s.frame.t >= 4679) throw Error("Trading paused");
+  const account = protect(s.account, s.symbol, qty, stop, target, s.frame);
+  set({ account, tab: 1, overlay: "" });
+  notify("Linked exit open · " + qty + " " + s.symbol);
 }

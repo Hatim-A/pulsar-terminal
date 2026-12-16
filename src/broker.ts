@@ -7,7 +7,12 @@ export type Request = {
   qty: number;
   limit?: number;
 };
-export type Order = Request & { id: number; tick: number };
+export type Order = Request & {
+  id: number;
+  tick: number;
+  stop?: number;
+  triggered?: boolean;
+};
 export type Entry = Order & {
   status: "Filled" | "Canceled";
   value: number;
@@ -124,6 +129,20 @@ export function place(a: Account, r: Request, f: Frame): Account {
 }
 export function match(a: Account, f: Frame) {
   for (const o of a.pending) {
+    if (
+      o.stop !== undefined &&
+      (o.triggered || f.quotes[o.symbol].p <= o.stop)
+    ) {
+      const trigger = { ...o, triggered: true };
+      const value = execution({ ...trigger, limit: undefined }, f);
+      if (value) a = record(a, trigger, f.t, value);
+      else if (!o.triggered)
+        a = {
+          ...a,
+          pending: a.pending.map((p) => (p.id === o.id ? trigger : p)),
+        };
+      continue;
+    }
     const value = execution(o, f);
     if (value) a = record(a, o, f.t, value);
   }
@@ -147,4 +166,46 @@ export function starter(frames: Frame[]) {
       ),
     emptyAccount(),
   );
+}
+
+// A linked exit reserves the shares once. Both legs share a single order ID.
+export function protect(
+  a: Account,
+  symbol: string,
+  qty: number,
+  stop: number,
+  target: number,
+  f: Frame,
+): Account {
+  const mark = f.quotes[symbol]?.p;
+  if (!byId[symbol] || !mark) throw Error("Choose an instrument");
+  if (
+    !Number.isSafeInteger(qty) ||
+    qty < 1 ||
+    qty > 10000 ||
+    qty > shares(a, symbol)
+  )
+    throw Error("Check available shares");
+  if (!Number.isSafeInteger(stop) || stop < 1 || stop >= mark)
+    throw Error("Stop must be below the current price");
+  if (!Number.isSafeInteger(target) || target <= mark || target > 1e8)
+    throw Error("Target must be above the current price");
+  const order: Order = {
+    id: a.next,
+    tick: f.t,
+    symbol,
+    side: "Sell",
+    qty,
+    stop,
+    limit: target,
+  };
+  return { ...a, pending: [...a.pending, order], next: a.next + 1 };
+}
+export function orderLabel(o: Order) {
+  if (o.stop !== undefined) {
+    if (o.triggered) return "Stop";
+    if ("value" in o && o.value) return "Target";
+    return "Linked exit";
+  }
+  return o.limit ? "Limit" : "Market";
 }
