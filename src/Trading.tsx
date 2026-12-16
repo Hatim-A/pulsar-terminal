@@ -1,0 +1,351 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  Minus,
+  Plus,
+  X,
+  Layers,
+  Wallet,
+  ArrowLeftRight,
+} from "lucide-react";
+import { available, execution, shares, summary } from "./broker";
+import { depth, price, money, dir, move, pct, byId, time } from "./market";
+import { set, useDesk, select, submit, request, removeOrder } from "./store";
+import { Logo, Last } from "./Common";
+
+export function Book() {
+  const { symbol, frame } = useDesk();
+  const p = frame.quotes[symbol].p;
+  const { bids, asks } = depth(symbol, frame.t, p);
+  const [rows, count] = useState(5);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const ro = new ResizeObserver(([e]) =>
+      count(
+        Math.max(3, Math.min(12, Math.floor((e.contentRect.height - 42) / 42))),
+      ),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  function levels(list: typeof bids, buy = false) {
+    return (
+      <div className={"levels " + (buy ? "bids" : "asks")}>
+        {list.slice(0, rows).map(({ p, size, total }, i) => (
+          <button
+            key={i}
+            className="bookline num"
+            style={{ display: "var(--row" + i + ",grid)" }}
+            onClick={() =>
+              set({
+                kind: "Limit",
+                limit: (p / 100).toFixed(2),
+                side: buy ? "Buy" : "Sell",
+              })
+            }
+          >
+            <i style={{ width: Math.min(99, total / 112) + "%" }} />
+            <span className={buy ? "up" : "down"}>{price(p)}</span>
+            <span>{size.toLocaleString("en-US")}</span>
+            <span>{total.toLocaleString("en-US")}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+  const up = p >= byId[symbol].base;
+  return (
+    <>
+      <div className="heading">
+        <Layers />
+        Order book<span className="ml-auto micro">{symbol} / USD</span>
+      </div>
+      <div className="bookline labels">
+        <span>Price (USD)</span>
+        <span>Size</span>
+        <span>Total</span>
+      </div>
+      <div ref={ref} className="ladder">
+        {levels(asks)}
+        <div className="spread flex items-center justify-between">
+          <b className={"num flex items-center gap-1 " + (up ? "up" : "down")}>
+            {price(p)}
+            {up ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
+          </b>
+          <span>
+            Spread <strong className="num">$0.02</strong>
+          </span>
+        </div>
+        {levels(bids, true)}
+      </div>
+      <div className="ratio num flex items-center gap-2">
+        <span className="up">
+          {Math.round((bids[5].total / (asks[5].total + bids[5].total)) * 100)}%
+        </span>
+        <i style={{ flex: bids[5].total }} />
+        <i style={{ flex: asks[5].total }} />
+        <span className="down">
+          {100 -
+            Math.round((bids[5].total / (asks[5].total + bids[5].total)) * 100)}
+          %
+        </span>
+      </div>
+    </>
+  );
+}
+export function Ticket() {
+  const s = useDesk();
+  const { symbol, kind, side, qty, limit, account, frame, replay } = s;
+  const buy = side === "Buy",
+    power = available(account),
+    p = frame.quotes[symbol].p;
+  const value =
+    kind === "Limit"
+      ? Number(qty) * Number(limit) * 100
+      : execution(request(s), frame);
+  const step = (n: number) =>
+    set({
+      qty: String(
+        Math.min(10000, Math.max(1, Math.floor(Number(qty) || 0) + n)),
+      ),
+    });
+  const closed = frame.t === 4679;
+  return (
+    <>
+      <div className="heading">
+        <ArrowLeftRight />
+        Order entry<span className="ml-auto micro paper">Paper</span>
+      </div>
+      <form
+        className="ticket"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div className="seg flex">
+          {(["Buy", "Sell"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={v === side ? (buy ? "buy" : "sell") : ""}
+              onClick={() => set({ side: v })}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-3">
+          <label className="flex-1">
+            Order type
+            <div className="field">
+              <select
+                aria-label="Order type"
+                value={kind}
+                onChange={(e) =>
+                  set({
+                    kind: e.target.value as typeof kind,
+                    limit: (p / 100).toFixed(2),
+                  })
+                }
+              >
+                <option>Market</option>
+                <option>Limit</option>
+              </select>
+              <ChevronDown size={14} />
+            </div>
+          </label>
+          <label className="flex-1">
+            Quantity
+            <div className="field">
+              <button
+                type="button"
+                aria-label="Decrease"
+                onClick={() => step(-1)}
+              >
+                <Minus />
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={10000}
+                step={1}
+                required
+                aria-label="Quantity"
+                value={qty}
+                onChange={(e) => set({ qty: e.target.value })}
+              />
+              <button
+                type="button"
+                aria-label="Increase"
+                onClick={() => step(1)}
+              >
+                <Plus />
+              </button>
+            </div>
+          </label>
+        </div>
+        {kind === "Limit" && (
+          <label className="flex items-center justify-between">
+            Limit price ($)
+            <span className="field w-1/2">
+              <input
+                aria-label="Limit price"
+                type="number"
+                step=".01"
+                min=".01"
+                value={limit}
+                required
+                onChange={(e) => set({ limit: e.target.value })}
+              />
+            </span>
+          </label>
+        )}
+        <div className="costs">
+          <div>
+            {buy ? "Buying power" : "Available shares"}
+            <span>{buy ? "$" + price(power) : shares(account, symbol)}</span>
+          </div>
+          <div>
+            Est. total
+            <span>{value ? "$" + price(Math.round(value)) : "—"}</span>
+          </div>
+        </div>
+        <button
+          disabled={replay || closed}
+          className={"trade " + (buy ? "" : "red")}
+        >
+          {replay
+            ? "Replay · Read only"
+            : closed
+              ? "Market closed"
+              : side + " " + symbol}
+        </button>
+      </form>
+    </>
+  );
+}
+export function Portfolio() {
+  const { tab, account: a, frame, replay } = useDesk();
+  const { pnl } = summary(a, frame);
+  const positions = Object.entries(a.positions).reverse();
+  const rows = tab === 1 ? a.pending : a.history;
+  return (
+    <>
+      <div className="heading tabs">
+        {["Positions", "Open orders", "History"].map((t, i) => (
+          <button
+            key={t}
+            className={tab === i ? "active" : ""}
+            onClick={() => set({ tab: i })}
+          >
+            {t}{" "}
+            {i < 2 && <small>{i ? a.pending.length : positions.length}</small>}
+          </button>
+        ))}
+        <span className="ml-auto text-xs muted flex items-center gap-2">
+          Total P&L <b className={"num " + dir(pnl)}>{money(pnl)}</b>
+        </span>
+      </div>
+      <div className="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              {(tab
+                ? [
+                    "Symbol",
+                    "Side",
+                    "Qty",
+                    "Type",
+                    tab === 1 ? "Limit" : "Avg. fill",
+                    "Time",
+                    tab === 1 ? "" : "Status",
+                  ]
+                : [
+                    "Symbol",
+                    "Qty",
+                    "Avg. price",
+                    "Last price",
+                    "Mkt. value",
+                    "P&L ($)",
+                    "P&L (%)",
+                  ]
+              ).map((field) => (
+                <th key={field}>{field}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {tab === 0
+              ? positions.map(([id, { qty, cost }]) => {
+                  const p = frame.quotes[id].p,
+                    v = qty * p,
+                    pl = v - cost;
+                  return (
+                    <tr key={id}>
+                      <td>
+                        <button onClick={() => select(id)}>
+                          <Logo id={id} size={21} />
+                          {id}
+                        </button>
+                      </td>
+                      <td>{qty}</td>
+                      <td>{price(cost / qty)}</td>
+                      <td>
+                        <Last p={p} />
+                      </td>
+                      <td>{price(v)}</td>
+                      <td className={dir(pl)}>{money(pl)}</td>
+                      <td className={dir(pl)}>{pct((pl / cost) * 100)}</td>
+                    </tr>
+                  );
+                })
+              : rows.map((o) => (
+                  <tr key={o.id}>
+                    <td>
+                      <button onClick={() => select(o.symbol)}>
+                        <Logo id={o.symbol} size={21} />
+                        {o.symbol}
+                      </button>
+                    </td>
+                    <td className={o.side === "Buy" ? "up" : "down"}>
+                      {o.side}
+                    </td>
+                    <td>{o.qty}</td>
+                    <td>{o.limit ? "Limit" : "Market"}</td>
+                    <td>
+                      {"value" in o
+                        ? o.value
+                          ? price(Number(o.value) / o.qty)
+                          : "—"
+                        : price(o.limit!)}
+                    </td>
+                    <td>{time(o.tick, true)}</td>
+                    <td>
+                      {"status" in o ? (
+                        String(o.status)
+                      ) : (
+                        <button
+                          disabled={replay}
+                          onClick={() => removeOrder(o.id)}
+                        >
+                          Cancel <X size={12} />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+          </tbody>
+        </table>
+        {!(tab ? rows : positions).length && (
+          <div className="muted text-center p-5 text-sm">
+            No {["positions", "open orders", "order history"][tab]}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

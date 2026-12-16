@@ -1,0 +1,462 @@
+import { useState, useRef, useLayoutEffect, useEffect } from "react";
+import {
+  CandlestickSeries,
+  HistogramSeries,
+  LineSeries,
+  ColorType,
+  createChart,
+  LineStyle,
+  type IChartApi,
+  type ISeriesApi,
+  type UTCTimestamp,
+} from "lightweight-charts";
+import {
+  CandlestickChart,
+  Activity,
+  ChartSpline,
+  ChevronDown,
+  Crosshair,
+  Minus,
+  TrendingUp,
+  Trash2,
+  Maximize,
+  Minimize,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  MoveRight,
+} from "lucide-react";
+import { byId, dir, move, pct, price, bars, type Bar } from "./market";
+import { useDesk, tape, set, get } from "./store";
+import { Logo } from "./Common";
+
+type Point = { time: UTCTimestamp; value: number };
+type Plot = {
+  chart: IChartApi;
+  main: ISeriesApi<"Candlestick"> | ISeriesApi<"Line">;
+  volume: ISeriesApi<"Histogram">;
+  ema: ISeriesApi<"Line">;
+  vwap: ISeriesApi<"Line">;
+  sma: ISeriesApi<"Line">;
+};
+type Line = { id: string; a: Point; b?: Point; ray?: boolean };
+let drawings: Line[] = [];
+const tools = [Crosshair, TrendingUp, Minus, MoveRight, Trash2];
+const indicators = ["EMA 9", "VWAP", "SMA 20", "Volume"];
+function series(data: Bar[]) {
+  let ema = data[0].close,
+    sv = 0,
+    pv = 0,
+    ma = 0;
+  return data.map((b, i) => {
+    ema = 0.2 * b.close + 0.8 * ema;
+    sv += b.volume;
+    pv += ((b.high + b.low + b.close) / 3) * b.volume;
+    ma += b.close - (data[i - 20]?.close ?? 0);
+    return {
+      ...b,
+      time: b.time as UTCTimestamp,
+      ema,
+      vwap: pv / sv,
+      sma: ma / Math.min(i + 1, 20),
+    };
+  });
+}
+export default function Chart() {
+  const el = useRef<HTMLDivElement>(null),
+    plot = useRef<Plot | null>(null);
+  const symbol = useDesk((s) => s.symbol),
+    theme = useDesk((s) => s.theme),
+    frame = useDesk((s) => s.frame);
+  const [interval, period] = useState(1),
+    [line, toggle] = useState(false),
+    [tool, activate] = useState(0),
+    [menu, show] = useState(false);
+  const [enabled, enable] = useState([true, true, false, true]),
+    [version, redraw] = useState(0);
+  const [hover, focus] = useState<number>();
+  const data = series(bars(tape, symbol, frame.t, interval));
+  const last = data[data.length - 1],
+    bar = data.find((b) => b.time === hover) ?? last;
+  const p = frame.quotes[symbol].p,
+    s = byId[symbol],
+    change = move(s, p);
+  const colors = () => {
+    const css = getComputedStyle(el.current!);
+    return [
+      "--up",
+      "--down",
+      "--accent",
+      "--gold",
+      "--blue",
+      "--muted",
+      "--grid",
+    ].map((key) => css.getPropertyValue(key).trim());
+  };
+  const status = useRef<HTMLSpanElement>(null);
+  const reset = () => {
+    const chart = plot.current?.chart;
+    if (chart) {
+      const n = Math.min(
+        Math.ceil((el.current!.clientWidth - 70) / 6.2),
+        tape.length / (12 * interval),
+      );
+      chart
+        .timeScale()
+        .setVisibleLogicalRange({
+          from: Math.max(0, Math.floor(get().frame.t / (12 * interval)) - n),
+          to: Math.floor(get().frame.t / (12 * interval)) + 5,
+        });
+      chart.priceScale("right").applyOptions({ autoScale: true });
+    }
+  };
+  useLayoutEffect(() => {
+    const node = el.current!,
+      [up, down, accent, gold, blue, muted, grid] = colors();
+    const chart = createChart(node, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: "transparent" },
+        textColor: muted,
+        fontSize: 11,
+        fontFamily: "JetBrains Mono Variable, monospace",
+      },
+      grid: { vertLines: { color: grid }, horzLines: { color: grid } },
+      timeScale: {
+        timeVisible: true,
+        secondsVisible: false,
+        borderColor: grid,
+        barSpacing: 6,
+        rightOffset: 5,
+        minBarSpacing: 2,
+      },
+      rightPriceScale: {
+        borderColor: grid,
+        scaleMargins: { top: 0.13, bottom: 0.21 },
+      },
+      crosshair: {
+        mode: 0,
+        vertLine: { color: muted, labelBackgroundColor: "#36344e" },
+        horzLine: { color: muted, labelBackgroundColor: "#36344e" },
+      },
+      handleScroll: { vertTouchDrag: false },
+    });
+    const main = line
+      ? chart.addSeries(LineSeries, { color: accent, lineWidth: 2 })
+      : chart.addSeries(CandlestickSeries, {
+          upColor: up,
+          downColor: down,
+          wickUpColor: up,
+          wickDownColor: down,
+          borderVisible: false,
+          priceLineStyle: LineStyle.Dashed,
+        });
+    const volume = chart.addSeries(HistogramSeries, {
+      priceScaleId: "volume",
+      priceFormat: { type: "volume" },
+      priceLineVisible: false,
+      lastValueVisible: false,
+    });
+    volume
+      .priceScale()
+      .applyOptions({ scaleMargins: { top: 0.83, bottom: 0 } });
+    const average = (color: string) =>
+      chart.addSeries(LineSeries, {
+        color,
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+    plot.current = {
+      chart,
+      main,
+      volume,
+      ema: average(gold),
+      vwap: average(accent),
+      sma: average(blue),
+    };
+    chart.subscribeCrosshairMove((e) => focus(e.time as number | undefined));
+    return () => {
+      chart.remove();
+      plot.current = null;
+    };
+  }, [theme, symbol, line, interval]);
+  const prev = useRef<{ t: number; plot: Plot } | null>(null);
+  useLayoutEffect(() => {
+    const obj = plot.current!,
+      { main, volume, ema, vwap, sma } = obj;
+    const fresh = prev.current?.plot !== obj;
+    const full = fresh || prev.current?.t !== frame.t - 1;
+    const [up, down] = colors();
+    const items = full ? data : [last];
+    const prices = items.map((b) => ({ ...b, value: b.close })),
+      vols = items.map((b) => ({
+        time: b.time,
+        value: b.volume,
+        color: (b.open <= b.close ? up : down) + "70",
+      }));
+    if (full) {
+      main.setData(prices);
+      volume.setData(vols);
+    } else {
+      main.update(prices[0]);
+      volume.update(vols[0]);
+    }
+    [ema, vwap, sma].forEach((l, i) => {
+      const points = items.map((b) => ({
+        time: b.time,
+        value: [b.ema, b.vwap, b.sma][i],
+      }));
+      if (full) l.setData(points);
+      else l.update(points[0]);
+    });
+    if (fresh || (!get().replay && full)) reset();
+    if (get().replay) obj.chart.timeScale().scrollToPosition(5, false);
+    prev.current = { t: frame.t, plot: obj };
+  }, [theme, symbol, line, interval, frame]);
+  useLayoutEffect(() => {
+    const { ema, vwap, sma, volume } = plot.current!;
+    [ema, vwap, sma, volume].forEach((s, i) =>
+      s.applyOptions({ visible: enabled[i] }),
+    );
+  }, [enabled, theme, symbol, interval, line]);
+  useEffect(() => {
+    const { chart, main } = plot.current!;
+    const cleanup: (() => void)[] = [];
+    for (const { a, b, ray } of drawings.filter((l) => l.id === symbol)) {
+      if (!b) {
+        const mark = main.createPriceLine({
+          price: a.value,
+          color: colors()[4],
+          lineWidth: 2,
+          lineStyle: LineStyle.Dashed,
+        });
+        cleanup.push(() => main.removePriceLine(mark));
+      } else {
+        const l = chart.addSeries(LineSeries, {
+          color: colors()[4],
+          lineWidth: 2,
+          lastValueVisible: false,
+          priceLineVisible: false,
+          crosshairMarkerVisible: false,
+          autoscaleInfoProvider: () => null,
+        });
+        const points = [a, b].sort((x, y) => x.time - y.time);
+        if (ray) {
+          const [x, y] = points;
+          const end = last.time;
+          if (end > y.time)
+            points.push({
+              time: end,
+              value:
+                x.value +
+                ((end - x.time) * (y.value - x.value)) / (y.time - x.time),
+            });
+        }
+        l.setData(points);
+        cleanup.push(() => chart.removeSeries(l));
+      }
+    }
+    let first: Point | undefined;
+    const onClick: Parameters<typeof chart.subscribeClick>[0] = (e) => {
+      if (!tool || !e.time || !e.point) return;
+      const a = {
+        time: e.time as UTCTimestamp,
+        value: Number(main.coordinateToPrice(e.point.y)),
+      };
+      if (tool === 2) drawings.push({ id: symbol, a });
+      else if (!first || first.time === a.time) {
+        first = a;
+        status.current!.textContent = "Choose second point";
+        return;
+      } else drawings.push({ id: symbol, a: first, b: a, ray: tool === 3 });
+      activate(0);
+      redraw((x) => x + 1);
+    };
+    chart.subscribeClick(onClick);
+    return () => {
+      if (plot.current?.chart === chart) {
+        chart.unsubscribeClick(onClick);
+        cleanup.forEach((f) => f());
+      }
+    };
+  }, [tool, theme, version, symbol, interval, line]);
+  const zoom = (factor: number) => {
+    const t = plot.current!.chart.timeScale();
+    t.applyOptions({
+      barSpacing: Math.min(42, Math.max(2, t.options().barSpacing * factor)),
+    });
+  };
+  const [expanded, expand] = useState(false);
+  useEffect(() => {
+    const exit = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        expand(false);
+        activate(0);
+        show(false);
+      }
+    };
+    window.addEventListener("keydown", exit);
+    return () => window.removeEventListener("keydown", exit);
+  }, []);
+  const today = bars(tape, symbol, frame.t, 390)[0];
+  return (
+    <div className={"chart-inner " + (expanded ? "expanded" : "")}>
+      <div className="instrument">
+        <button
+          className="flex items-center gap-3"
+          onClick={() => set({ overlay: "symbols" })}
+        >
+          <Logo id={symbol} size={38} />
+          <div className="text-left">
+            <b>
+              {symbol} <ChevronDown size={15} />
+            </b>
+            <small>{s.name}</small>
+          </div>
+        </button>
+        <div className="quote">
+          <strong className="num">{price(p)}</strong>
+          <span className={"num " + dir(change)}>
+            {change >= 0 ? "+" : ""}
+            {price(p - s.base)} ({pct(change)})
+          </span>
+        </div>
+        <div className="stats ml-auto">
+          {[
+            ["High", today.high.toFixed(2)],
+            ["Low", today.low.toFixed(2)],
+            ["Volume", (today.volume / 1e6).toFixed(1) + "M"],
+          ].map(([k, v]) => (
+            <div key={k}>
+              {k}
+              <span className="num">{v}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="toolbar">
+        {[1, 3, 5, 15, 30, 60].map((v) => (
+          <button
+            key={v}
+            className={interval === v ? "chosen" : ""}
+            onClick={() => period(v)}
+          >
+            {v === 60 ? "1h" : v + "m"}
+          </button>
+        ))}
+        <i />
+        <button title="Toggle chart type" onClick={() => toggle(!line)}>
+          {line ? <ChartSpline /> : <CandlestickChart />}
+          <ChevronDown size={12} />
+        </button>
+        <i />
+        <button onClick={() => show(!menu)}>
+          <Activity />
+          <span>Indicators</span>
+        </button>
+        {menu && (
+          <>
+            <button
+              className="dismiss"
+              aria-label="Close indicators"
+              onClick={() => show(false)}
+            />
+            <div className="popup">
+              {indicators.map((ind, i) => (
+                <label key={ind}>
+                  <input
+                    type="checkbox"
+                    checked={enabled[i]}
+                    onChange={() =>
+                      enable(enabled.map((v, j) => (j === i ? !v : v)))
+                    }
+                  />
+                  {ind}
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+        <button className="ml-auto" title="Fit chart" onClick={reset}>
+          <RotateCcw />
+        </button>
+        <button title="Expand chart" onClick={() => expand(!expanded)}>
+          {expanded ? <Minimize /> : <Maximize />}
+        </button>
+      </div>
+      <div className="flex min-h-0 grow">
+        <div className="tools">
+          {tools.map((Icon, i) => (
+            <button
+              title={
+                [
+                  "Crosshair",
+                  "Trend line",
+                  "Horizontal level",
+                  "Trend ray",
+                  "Clear drawings",
+                ][i]
+              }
+              key={i}
+              className={i === tool ? "chosen" : ""}
+              onClick={() => {
+                if (i === 4) {
+                  drawings = drawings.filter((d) => d.id !== symbol);
+                  redraw((v) => v + 1);
+                  activate(0);
+                } else activate(i);
+              }}
+            >
+              <Icon />
+            </button>
+          ))}
+          <button className="mt-auto" title="Zoom in" onClick={() => zoom(1.3)}>
+            <ZoomIn />
+          </button>
+          <button title="Zoom out" onClick={() => zoom(0.75)}>
+            <ZoomOut />
+          </button>
+        </div>
+        <div className="relative min-w-0 flex-1">
+          <div ref={el} className="absolute inset-0" />
+          <div className="legend num">
+            <div>
+              {["O", "H", "L", "C"].map((v, i) => (
+                <span key={v}>
+                  {v}{" "}
+                  <b className={dir(bar.close - bar.open)}>
+                    {[bar.open, bar.high, bar.low, bar.close][i].toFixed(2)}
+                  </b>
+                </span>
+              ))}
+            </div>
+            <div>
+              {indicators.slice(0, 3).map(
+                (name, i) =>
+                  enabled[i] && (
+                    <span
+                      key={name}
+                      style={{
+                        color: ["var(--gold)", "var(--accent)", "var(--blue)"][
+                          i
+                        ],
+                      }}
+                    >
+                      {name} {[bar.ema, bar.vwap, bar.sma][i].toFixed(2)}
+                    </span>
+                  ),
+              )}
+            </div>
+            {!!tool && (
+              <span className="hint" ref={status}>
+                {tool === 2 ? "Choose price" : "Choose first point"}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

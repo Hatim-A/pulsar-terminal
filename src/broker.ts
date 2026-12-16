@@ -1,0 +1,149 @@
+import { byId, depth, type Frame } from "./market";
+
+export type Side = "Buy" | "Sell";
+export type Request = {
+  symbol: string;
+  side: Side;
+  qty: number;
+  limit?: number;
+};
+export type Order = Request & { id: number; tick: number };
+export type Entry = Order & {
+  status: "Filled" | "Canceled";
+  value: number;
+  profit: number;
+};
+type Position = { qty: number; cost: number };
+export type Account = {
+  cash: number;
+  positions: Record<string, Position>;
+  realized: number;
+  pending: Order[];
+  history: Entry[];
+  next: number;
+};
+export const emptyAccount = (): Account => ({
+  cash: 10000000,
+  positions: {},
+  pending: [],
+  history: [],
+  next: 1,
+  realized: 0,
+});
+export function available(a: Account) {
+  return a.pending.reduce(
+    (c, o) => c - (o.side === "Buy" ? o.qty * o.limit! : 0),
+    a.cash,
+  );
+}
+export function shares(a: Account, symbol: string) {
+  return a.pending.reduce(
+    (q, o) => q - (o.side === "Sell" && o.symbol === symbol ? o.qty : 0),
+    a.positions[symbol]?.qty ?? 0,
+  );
+}
+export function summary(a: Account, f: Frame) {
+  let total = a.cash,
+    open = 0;
+  for (const [id, { cost, qty }] of Object.entries(a.positions)) {
+    const value = qty * f.quotes[id].p;
+    total += value;
+    open += value - cost;
+  }
+  return { total, open, pnl: open + a.realized };
+}
+// Walk the displayed ladder. Each snapshot is independent and fills are all-or-none.
+export function execution(o: Request, f: Frame) {
+  const book = depth(o.symbol, f.t, f.quotes[o.symbol].p);
+  const buy = o.side === "Buy";
+  let remaining = o.qty,
+    value = 0;
+  for (const l of buy ? book.asks : book.bids) {
+    if (o.limit !== undefined && (buy ? l.p > o.limit : l.p < o.limit)) break;
+    const take = Math.min(remaining, l.size);
+    value += take * l.p;
+    remaining -= take;
+    if (!remaining) return value;
+  }
+  return 0;
+}
+function record(a: Account, o: Order, tick: number, value = 0): Account {
+  const positions = { ...a.positions };
+  const { symbol, qty, side } = o;
+  const old = positions[symbol] ?? { qty: 0, cost: 0 };
+  let profit = 0,
+    cash = a.cash;
+  if (value && side === "Buy") {
+    positions[symbol] = { qty: old.qty + qty, cost: old.cost + value };
+    cash -= value;
+  } else if (value) {
+    const basis = Math.round((old.cost * qty) / old.qty);
+    profit = value - basis;
+    cash += value;
+    if (qty === old.qty) delete positions[symbol];
+    else positions[symbol] = { qty: old.qty - qty, cost: old.cost - basis };
+  }
+  const entry: Entry = {
+    ...o,
+    tick,
+    value,
+    profit,
+    status: value ? "Filled" : "Canceled",
+  };
+  return {
+    ...a,
+    cash,
+    positions,
+    realized: a.realized + profit,
+    pending: a.pending.filter((x) => x.id !== o.id),
+    history: [entry, ...a.history],
+  };
+}
+export function place(a: Account, r: Request, f: Frame): Account {
+  if (!Object.hasOwn(byId, r.symbol) || !["Buy", "Sell"].includes(r.side))
+    throw Error("Unknown instrument or side");
+  if (!Number.isSafeInteger(r.qty) || r.qty < 1 || r.qty > 10000)
+    throw Error("Enter 1 to 10,000 whole shares");
+  if (
+    r.limit !== undefined &&
+    (!Number.isSafeInteger(r.limit) || r.limit < 1 || r.limit > 1e8)
+  )
+    throw Error("Enter a valid limit price");
+  const o = { ...r, id: a.next, tick: f.t };
+  const value = execution(o, f);
+  if (!value && !o.limit) throw Error("Insufficient depth for a full fill");
+  if (o.side === "Buy" && (value || o.limit! * o.qty) > available(a))
+    throw Error("Insufficient buying power");
+  if (o.side === "Sell" && o.qty > shares(a, o.symbol))
+    throw Error("Not enough available shares");
+  const next = { ...a, next: a.next + 1 };
+  return value
+    ? record(next, o, f.t, value)
+    : { ...next, pending: [...a.pending, o] };
+}
+export function match(a: Account, f: Frame) {
+  for (const o of a.pending) {
+    const value = execution(o, f);
+    if (value) a = record(a, o, f.t, value);
+  }
+  return a;
+}
+export function cancel(a: Account, id: number, tick: number) {
+  const o = a.pending.find((o) => o.id === id);
+  return o ? record(a, o, tick) : a;
+}
+export function starter(frames: Frame[]) {
+  return [
+    ["AAPL", 25, 1050],
+    ["MSFT", 12, 1620],
+    ["NVDA", 50, 2300],
+  ].reduce<Account>(
+    (a, [symbol, qty, t]) =>
+      place(
+        a,
+        { symbol: String(symbol), qty: Number(qty), side: "Buy" },
+        frames[Number(t)],
+      ),
+    emptyAccount(),
+  );
+}

@@ -1,0 +1,66 @@
+import { expect, it } from "vitest";
+import {
+  available,
+  cancel,
+  emptyAccount,
+  match,
+  place,
+  shares,
+  summary,
+  execution,
+  type Request,
+} from "../src/broker";
+import { depth } from "../src/market";
+const at = (p: number) => ({ t: 1, quotes: { NVDA: { p, v: 100 } } });
+const buy: Request = { symbol: "NVDA", qty: 10, side: "Buy" };
+const sell: Request = { ...buy, side: "Sell" };
+it("pays the ask and hits the bid across depth levels", () => {
+  const f = at(10000);
+  const { asks, bids } = depth("NVDA", 1, 10000);
+  expect(execution({ ...buy, qty: asks[0].size + 1 }, f)).toEqual(
+    asks[0].p * asks[0].size + asks[1].p,
+  );
+  expect(execution(sell, f)).toBe(10 * bids[0].p);
+  expect(execution({ ...buy, limit: 10001, qty: asks[0].size + 1 }, f)).toBe(0);
+});
+it("reserves pending cash, prevents double spending, fills at a better price", () => {
+  const a = place(
+    emptyAccount(),
+    { ...buy, qty: 1000, limit: 9900 },
+    at(10000),
+  );
+  expect(available(a)).toBe(100000);
+  expect(() => place(a, buy, at(10000))).toThrow(/buying power/);
+  expect(match(a, at(9900))).toBe(a);
+  const b = match(a, at(9890));
+  expect(b.pending).toHaveLength(0);
+  expect(b.positions.NVDA.cost).toBeLessThan(9900000);
+  expect(available(b)).toBe(b.cash);
+});
+it("reserves shares and releases on cancellation", () => {
+  let a = place(emptyAccount(), buy, at(1000));
+  a = place(a, { ...sell, limit: 1500 }, at(1200));
+  expect(shares(a, "NVDA")).toBe(0);
+  expect(() => place(a, sell, at(1200))).toThrow(/shares/);
+  expect(shares(cancel(a, 2, 4), "NVDA")).toBe(10);
+  expect(match(a, at(1501)).realized).toBe(4990);
+});
+it("accounts for weighted basis, partial exits, residual cents and realized losses", () => {
+  const a = place(
+    place(emptyAccount(), buy, at(999)),
+    { ...buy, qty: 5 },
+    at(1100),
+  );
+  const b = place(a, { ...sell, qty: 4 }, at(1201));
+  expect(b.realized).toBe(4800 - Math.round((15505 * 4) / 15));
+  expect(summary(b, at(1100)).pnl).toBe(4800 + 12100 - 15505);
+  const c = place(b, { ...sell, qty: 11 }, at(901));
+  expect(c.realized).toBe(-805);
+  expect(summary(c, at(1))).toEqual({ total: 9999195, open: 0, pnl: -805 });
+  expect(c.positions).toEqual({});
+});
+it("rejects invalid inputs", () => {
+  for (const qty of [NaN, 0, -1, 10001, 1.5])
+    expect(() => place(emptyAccount(), { ...buy, qty }, at(1))).toThrow();
+  expect(() => place(emptyAccount(), { ...buy, limit: 0 }, at(1))).toThrow();
+});
