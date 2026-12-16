@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import "@fontsource/orbitron/latin-900.css";
 import "./style.css";
 import { List, Plus } from "lucide-react";
@@ -22,6 +22,8 @@ import { Book, Ticket, Portfolio } from "./Trading";
 
 import { Spark } from "./Spark";
 import { useShallow } from "zustand/react/shallow";
+const Atlas = lazy(() => import("./Atlas"));
+import "./bridge.css";
 function Watch() {
   const { watch, symbol, frame } = useDesk(
     useShallow(({ watch, symbol, frame }) => ({ watch, symbol, frame })),
@@ -113,6 +115,16 @@ function App() {
         <Galaxy />
       ) : view === "Radar" ? (
         <Radar />
+      ) : view === "Atlas" ? (
+        <Suspense
+          fallback={
+            <section className="space">
+              <div className="no-data">Loading map…</div>
+            </section>
+          }
+        >
+          <Atlas />
+        </Suspense>
       ) : view === "Portfolio" ? (
         <Performance />
       ) : (

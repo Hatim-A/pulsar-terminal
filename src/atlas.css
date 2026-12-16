@@ -1,0 +1,429 @@
+.atlas {
+  grid-template-columns: clamp(236px, 22vw, 392px) minmax(0, 1fr) clamp(
+      255px,
+      23vw,
+      409px
+    );
+}
+.atlas .heading small {
+  font-weight: 450;
+}
+.wire .compact-tabs {
+  margin: 12px;
+}
+.wire .compact-tabs button {
+  padding-inline: 4px;
+}
+.dispatches,
+.affected-scroll {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.dispatches button,
+.affected-scroll button {
+  width: 100%;
+  display: flex;
+  border-bottom: 1px solid var(--grid);
+  padding: 14px var(--pad);
+  text-align: left;
+  gap: 7px;
+  transition: background 0.2s;
+}
+.dispatches button {
+  flex-direction: column;
+  gap: 6px;
+}
+.dispatches button:hover,
+.affected-scroll button:hover {
+  background: var(--raised);
+}
+.dispatches button.picked {
+  background: linear-gradient(90deg, var(--tint), transparent);
+  box-shadow: inset 2px 0 var(--accent);
+}
+.dispatches button div,
+.dateline > div,
+.globe-caption,
+.globe-caption > span,
+.earth-meta,
+.follow,
+.dispatches small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dispatches button div,
+.globe-caption,
+.earth-meta {
+  justify-content: space-between;
+}
+.dispatches button div {
+  width: 100%;
+  font-size: 11px;
+}
+.dispatches button strong {
+  font-size: 13px;
+  line-height: 1.42;
+  font-weight: 570;
+}
+.dispatches small {
+  font-size: 11px;
+  gap: 6px;
+}
+.dispatches small i {
+  height: 3px;
+  width: 3px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+.dispatches small svg {
+  width: 12px;
+  height: 12px;
+}
+.atlas .globe {
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    color-mix(in srgb, var(--primary) 17%, #060813),
+    #070815 71%
+  );
+}
+.globe .heading {
+  background: var(--panel);
+}
+.globe:before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  z-index: -1;
+  background-image:
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid) 1px, transparent 1px);
+  background-size: 52px 52px;
+  opacity: 0.42;
+  mask-image: radial-gradient(ellipse, black, transparent 84%);
+}
+.earth-meta,
+.globe-caption {
+  margin: 14px 18px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.earth-meta {
+  font-family: var(--mono);
+  letter-spacing: 0.08em;
+}
+.earth-meta > span {
+  color: var(--accent);
+}
+.globe-caption {
+  margin-top: 0;
+}
+.globe-caption svg {
+  width: 14px;
+  height: 14px;
+}
+.globe-caption i,
+.follow i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.globe-caption i.down {
+  margin-left: 6px;
+}
+.follow {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.follow.on {
+  color: var(--up);
+}
+.earth {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.earth canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.earth canvas:active {
+  cursor: grabbing;
+}
+.earth-pins button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  height: 17px;
+  width: 17px;
+  border: 1px solid currentColor;
+}
+.earth-pins button:before {
+  position: absolute;
+  content: "";
+  inset: -6px;
+  border-radius: 50%;
+}
+.earth-pins button.hot {
+  width: 26px;
+  height: 26px;
+  outline: 1px dashed currentColor;
+  outline-offset: 4px;
+  z-index: 1;
+}
+.earth-pins button.hot:before {
+  border: 1px solid currentColor;
+  animation: acquired 0.94s ease-out both;
+  pointer-events: none;
+}
+@keyframes acquired {
+  from {
+    transform: scale(2.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+.earth-pins button span {
+  position: absolute;
+  bottom: calc(100% + 11px);
+  left: 50%;
+  transform: translateX(-50%);
+  font: 12px var(--mono);
+  border: 1px solid currentColor;
+  background: var(--deep);
+  padding: 4px 9px;
+  border-radius: 5px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px #03061477;
+}
+.earth-tools {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #090a17bc;
+  color: var(--muted);
+}
+.earth-tools button {
+  height: 32px;
+  width: 32px;
+  display: grid;
+  place-items: center;
+}
+.earth-tools button:hover {
+  background: var(--raised);
+}
+.earth-tools button + button {
+  border-top: 1px solid var(--border);
+}
+.dateline {
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  background: linear-gradient(
+    119deg,
+    color-mix(in srgb, var(--primary) 12%, var(--panel)),
+    var(--panel)
+  );
+  border-radius: 9px;
+  margin: 16px;
+  animation: enter-panel 0.35s both;
+}
+.dateline > div {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dateline > div svg,
+.dateline b {
+  color: var(--accent);
+}
+.dateline b {
+  font-weight: 600;
+}
+.dateline > div svg {
+  width: 15px;
+  height: 15px;
+}
+.dateline h2 {
+  margin: 9px 0;
+  font-size: clamp(16px, 3cqw, 23px);
+  font-weight: 610;
+  letter-spacing: -0.025em;
+  line-height: 1.34;
+}
+.atlas-panels {
+  display: grid;
+  grid-template-rows: minmax(255px, 1.14fr) minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+  min-width: 0;
+}
+.reaction-inner {
+  padding: var(--pad);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  animation: enter-panel 0.34s both;
+}
+.reaction-inner b {
+  font-size: clamp(24px, 9cqw, 36px);
+  font-weight: 550;
+  letter-spacing: -0.05em;
+}
+.event-plot {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex: 1;
+  margin: 12px 0 5px;
+  min-height: 45px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--primary) 6%, transparent)
+  );
+}
+.event-plot > i {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed var(--accent);
+  pointer-events: none;
+  z-index: -1;
+}
+.event-plot > i:before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  top: 0;
+  left: -3px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+.reaction .enter-market {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.affected-scroll button {
+  align-items: center;
+  padding-block: 13px;
+  font-size: 13px;
+  gap: 10px;
+}
+.affected-scroll small {
+  margin-top: 3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.affected-scroll button div {
+  min-width: 0;
+}
+.affected-scroll button div.num,
+.affected-scroll svg,
+.affected-scroll button > .logo {
+  flex-shrink: 0;
+}
+.affected-scroll b {
+  font-weight: 500;
+}
+.affected-scroll svg {
+  color: var(--muted);
+}
+@media (max-height: 790px) and (min-width: 960px) {
+  .reaction-inner {
+    padding-block: 10px;
+  }
+  .dateline {
+    padding: 11px 14px;
+    margin: 12px;
+  }
+  .dateline h2 {
+    margin: 6px 0;
+  }
+  .reaction .enter-market {
+    margin-top: 8px;
+  }
+  .dispatches button {
+    padding-block: 11px;
+  }
+}
+@media (max-width: 959px) {
+  .atlas {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 620px 610px;
+  }
+  .globe {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+}
+@media (max-width: 680px) {
+  .atlas {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 528px 418px;
+  }
+  .globe {
+    min-height: calc(100vw + 234px);
+  }
+  .earth-meta,
+  .globe-caption {
+    font-size: 10px;
+    margin-inline: 11px;
+  }
+  .globe-caption {
+    margin-top: 0;
+  }
+  .earth-tools {
+    right: 7px;
+    bottom: 6px;
+  }
+  .earth-tools button {
+    height: 29px;
+    width: 29px;
+  }
+  .earth-pins button:not(.hot) {
+    width: 13px;
+    height: 13px;
+  }
+  .dateline {
+    padding: 12px;
+    margin: 10px;
+  }
+  .dateline > div {
+    font-size: 10px;
+  }
+  .atlas-panels {
+    grid-row: 2;
+  }
+  .wire {
+    grid-row: 3;
+  }
+  .dateline h2 {
+    font-size: 16px;
+  }
+}

@@ -14,7 +14,8 @@ import {
 } from "./broker";
 
 export const tape = generate();
-export type View = "Terminal" | "Galaxy" | "Heatmap" | "Radar" | "Portfolio";
+export type View =
+  "Terminal" | "Galaxy" | "Heatmap" | "Radar" | "Portfolio" | "Atlas";
 type Desk = {
   frame: Frame;
   account: Account;

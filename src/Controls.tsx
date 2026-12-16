@@ -2,6 +2,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
   Radar as RadarIcon,
+  Globe2,
   Wallet,
   Bell,
   Search,
@@ -67,6 +68,7 @@ const views = [
   ["Heatmap", Grid2X2],
   ["Radar", RadarIcon],
   ["Portfolio", Wallet],
+  ["Atlas", Globe2],
 ] as const;
 const shortcuts = [
   ["⌘ / Ctrl K", "Command palette"],
@@ -76,7 +78,7 @@ const shortcuts = [
   ["L", "Limit order type"],
   ["Shift Enter", "Submit paper order"],
   ["R", "Toggle replay"],
-  ["1 – 5", "Terminal / Galaxy / Heatmap / Radar / Portfolio"],
+  ["1 – 6", "Terminal / Galaxy / Heatmap / Radar / Portfolio / Atlas"],
   ["Esc", "Close panel"],
 ];
 function trade(buy: boolean) {
@@ -125,7 +127,8 @@ export function keys(e: KeyboardEvent) {
       limit: (s.frame.quotes[s.symbol].p / 100).toFixed(2),
       view: "Terminal",
     });
-  if (["1", "2", "3", "4", "5"].includes(k)) navigate(views[Number(k) - 1][0]);
+  if (["1", "2", "3", "4", "5", "6"].includes(k))
+    navigate(views[Number(k) - 1][0]);
   if (k === "?") open("settings");
 }
 export function Header() {
@@ -675,6 +678,13 @@ export function Modal() {
                 </div>
               ))}
             <p>Simulated events · All times ET</p>
+            <button
+              className="option open-atlas"
+              onClick={() => navigate("Atlas")}
+            >
+              <Globe2 />
+              Explore in Atlas
+            </button>
           </div>
         )}
         {overlay === "account" && (

@@ -1,0 +1,89 @@
+import { chromium } from "playwright-core";
+import { mkdirSync, copyFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const root = "captures/" + (process.argv[2] || "next");
+mkdirSync(root, { recursive: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--enable-unsafe-swiftshader"],
+});
+const errors = [];
+try {
+  for (const width of (process.env.WIDTHS || "1440,390,960,320")
+    .split(",")
+    .map(Number)) {
+    const height = width === 1440 ? 920 : width < 680 ? 844 : 768;
+    const p = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width < 680,
+    });
+    p.setDefaultTimeout(20000);
+    p.on("pageerror", (e) => {
+      console.error(e);
+      errors.push(e.message);
+    });
+    const snap = async (name, delay = 430) => {
+      await p.mouse.move(0, 0);
+      await p.waitForTimeout(delay);
+      const path = root + "/" + width + "-" + name + ".png";
+      await p.screenshot({
+        path,
+        fullPage: width < 960 && !(await p.locator("dialog").count()),
+      });
+      const overflow = await p.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      if (overflow > 0)
+        errors.push(width + " " + name + " overflow " + overflow);
+      console.log(width, name);
+      if (
+        process.env.GALLERY &&
+        width === 1440 &&
+        ["exits", "protected", "atlas", "atlas-focus"].includes(name)
+      )
+        copyFileSync(path, "docs/images/" + name + ".png");
+    };
+    const click = (s) => p.locator(s).first().click();
+    await p.goto(process.env.URL || "http://localhost:4173/");
+    await p.locator(".trade").waitFor();
+    await p.locator(".boot").waitFor({ state: "hidden" });
+    await snap("terminal");
+    await click(".exit-btn");
+    await p.getByLabel("Exit quantity").fill("10");
+    await snap("exits");
+    await click(".exit-form [type=submit]");
+    await p
+      .getByText("Linked exit", { exact: true })
+      .waitFor({ state: "attached" });
+    await snap("protected", 900);
+    await click(".orders tbody td:last-child button");
+    await p.getByText("No open orders").waitFor();
+    await click(".exit-btn");
+    await p.getByLabel("Exit quantity").fill("10");
+    await click(".exit-form [type=submit]");
+    await click(".crash");
+    await click(".tabs button:nth-child(3)");
+    assert.equal(
+      await p
+        .locator(".orders tbody tr:first-child td:nth-child(4)")
+        .textContent(),
+      "Stop",
+    );
+    await click(".crash");
+    if (!process.env.EXITS_ONLY) {
+      await click("nav button:last-child");
+      await p.locator(".earth canvas").waitFor();
+      await snap("atlas", 1200);
+      await click('[data-event="2395"]');
+      await snap("atlas-focus", 1260);
+      await click(".event-replay");
+      assert.equal(await p.locator(".playbar input").inputValue(), "2395");
+      assert.match(await p.locator(".instrument b").textContent(), /NVDA/);
+      await click(".replay");
+    }
+    await p.close();
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}
