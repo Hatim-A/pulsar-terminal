@@ -1,6 +1,8 @@
 import { useState, useMemo } from "react";
 import {
   Globe2,
+  ChevronLeft,
+  ChevronRight,
   Radio,
   RotateCcw,
   ArrowUpRight,
@@ -22,10 +24,18 @@ export default function Atlas() {
   const events = useMemo(() => wire(tape, frame.t), [frame]);
   const [pin, pick] = useState<number | null>(null);
   const [filter, sort] = useState(0);
-  const current = events.find((e) => e.tick === pin) ?? events[0];
+
   const filtered = events.filter(
     (e) => !filter || Math.sign(e.shock) === filter,
   );
+  const pool = filtered.length ? filtered : events;
+  const current = pool.find((e) => e.tick === pin) ?? pool[0];
+  const index = pool.indexOf(current);
+  function changeReport(tick: number) {
+    pick(tick);
+    if (window.innerWidth < 960)
+      document.querySelector(".globe")?.scrollIntoView({ block: "start" });
+  }
   if (!current)
     return (
       <section className="space">
@@ -64,7 +74,13 @@ export default function Atlas() {
             <button
               key={v}
               className={filter === v ? "chosen" : ""}
-              onClick={() => sort(v)}
+              onClick={() => {
+                sort(v);
+                pick(null);
+              }}
+              disabled={
+                v !== 0 && !events.some((e) => Math.sign(e.shock) === v)
+              }
             >
               {["All", "Positive", "Negative"][i]}
             </button>
@@ -77,7 +93,7 @@ export default function Atlas() {
                 key={e.tick}
                 data-event={e.tick}
                 className={e.tick === current.tick ? "picked" : ""}
-                onClick={() => pick(e.tick)}
+                onClick={() => changeReport(e.tick)}
               >
                 <div>
                   <time>{time(e.tick, true)}</time>
@@ -101,8 +117,24 @@ export default function Atlas() {
         <div className="heading">
           <Globe2 />
           Market atlas
+          <div className="event-step ml-auto">
+            <button
+              aria-label="Older report"
+              disabled={index >= pool.length - 1}
+              onClick={() => pick(pool[index + 1].tick)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              aria-label="Newer report"
+              disabled={index === 0}
+              onClick={() => pick(pool[index - 1].tick)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
           <button
-            className={"follow ml-auto " + (pin === null ? "on" : "")}
+            className={"follow " + (pin === null ? "on" : "")}
             onClick={() => pick(null)}
           >
             <i />
@@ -113,7 +145,7 @@ export default function Atlas() {
           <span>GLOBAL WIRE</span>
           <time>{time(frame.t, true)} ET</time>
         </div>
-        <Earth events={events} selected={current} pick={pick} />
+        <Earth events={pool} selected={current} pick={pick} />
         <div className="globe-caption">
           <span>
             <Move />
@@ -213,9 +245,60 @@ export default function Atlas() {
                 <ArrowUpRight size={14} />
               </button>
             ))}
+            {rows.length === 1 && (
+              <WindowStats
+                symbol={rows[0].s.id}
+                tick={current.tick}
+                end={end}
+              />
+            )}
           </div>
         </section>
       </div>
     </main>
+  );
+}
+
+function WindowStats({
+  symbol,
+  tick,
+  end,
+}: {
+  symbol: string;
+  tick: number;
+  end: number;
+}) {
+  const initial = tape[tick - 1].quotes[symbol];
+  const range = tape.slice(tick, end + 1).map((f) => f.quotes[symbol].p);
+  const last = tape[end].quotes[symbol];
+  const lo = Math.min(...range),
+    hi = Math.max(...range);
+  return (
+    <div className="event-stats">
+      <div>
+        <small>Before release</small>
+        <span className="num">${price(initial.p)}</span>
+      </div>
+      <div>
+        <small>Shares traded</small>
+        <span className="num">
+          {(last.v - initial.v).toLocaleString("en-US")}
+        </span>
+      </div>
+      <div className="event-range">
+        <small>Range since release</small>
+        <i>
+          <i
+            style={{
+              left: (hi === lo ? 50 : (100 * (last.p - lo)) / (hi - lo)) + "%",
+            }}
+          />
+        </i>
+        <div className="num flex justify-between">
+          <span>${price(lo)}</span>
+          <span>${price(hi)}</span>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -89,6 +89,7 @@ export function rng(seed: number) {
 export type News = {
   tick: number;
   headline: string;
+  crash?: boolean;
   sector?: number;
   id?: string;
   shock: number;
@@ -212,6 +213,7 @@ export function step(prev?: Frame, crash = false, shockAge = Infinity): Frame {
         tick: t,
         headline: "Liquidity shock triggers a market-wide selloff",
         shock: -0.064,
+        crash: true,
       }
     : catalysts.find((n) => n.tick === t);
   const quotes: Frame["quotes"] = {};

@@ -7,6 +7,7 @@ import { useDesk, start, set, select } from "./store";
 import { dir, move, byId, pct } from "./market";
 import { Logo, Last } from "./Common";
 import { MotionConfig } from "framer-motion";
+import { MobileNav } from "./MobileNav";
 import { Layout } from "./Layout";
 import { Header, Footer, Modal, keys } from "./Controls";
 import { Notice } from "./Motion";
@@ -130,6 +131,7 @@ function App() {
       ) : (
         <Heatmap />
       )}
+      {view === "Terminal" && <MobileNav />}
       <Footer />
       {overlay && <Modal key={overlay} />}
       <Notice message={toast} />

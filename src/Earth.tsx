@@ -225,7 +225,7 @@ export default function Earth({
           label.hidden = z < 0.02 || x < 2 || x > w - 2 || y < 2 || y > h - 2;
           label.style.left = x + "px";
           label.style.top = y + "px";
-          label.style.setProperty("--flip", x > w * 0.7 ? "-100%" : "0%");
+          label.style.setProperty("--offset", clamp(x, 48, w - 48) - x + "px");
         }
         if (active && path.length) {
           ctx.save();

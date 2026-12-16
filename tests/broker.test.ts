@@ -135,3 +135,20 @@ it("rejects invalid price pairs, fractional quantities and uncovered exits", () 
     ).toThrow();
   }
 });
+
+import { journal } from "../src/journal";
+it("exports open, canceled and filled orders without recognizing unfilled gains", () => {
+  const linked = protect(held(), "NVDA", 5, 9500, 10100, at(10000));
+  const sold = match(linked, at(10200));
+  const open = place(sold, { ...buy, limit: 9800 }, at(10200));
+  const rows = journal(open)
+    .trim()
+    .split("\r\n")
+    .map((row) => row.split(","));
+  expect(rows.every((r) => r.length === 13)).toBe(true);
+  expect(rows[2].slice(-3)).toEqual(["101.990000", "509.95", "9.95"]);
+  expect(rows[3].slice(-3)).toEqual(["", "", ""]);
+  expect(rows[3][6]).toBe("Open");
+  expect(journal(cancel(open, 3, 4))).toContain("Limit,Canceled");
+  expect(journal(linked)).not.toContain("Target,Filled");
+});

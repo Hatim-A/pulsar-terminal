@@ -4,6 +4,7 @@ import {
   ChartNoAxesCombined,
   ChartPie,
   ClipboardList,
+  Download,
   Wallet,
   ArrowUpRight,
   Activity,
@@ -11,6 +12,7 @@ import {
 import { tape, select, useDesk, snapshots } from "./store";
 import { price, money, pct, dir, time, byId } from "./market";
 import { STARTING_CASH, summary, available } from "./broker";
+import { saveJournal } from "./journal";
 import { perfSeries } from "./analytics";
 import { Logo, Last } from "./Common";
 import { Trace } from "./Trace";
@@ -295,6 +297,15 @@ export default function Performance() {
           <ClipboardList />
           Activity{" "}
           <small className="ml-auto">{account.history.length} events</small>
+          <button
+            className="export-csv"
+            onClick={() => saveJournal(account, frame.t)}
+            title="Export simulated orders"
+            aria-label="Download trade journal"
+          >
+            <Download />
+            CSV
+          </button>
         </div>
         <div className="ledger-items">
           {account.history.length ? (

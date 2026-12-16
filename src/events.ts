@@ -23,7 +23,7 @@ const desks: Record<number, [string, number, number]> = {
   4424: ["Boston", -71.06, 42.36],
 };
 export function report(news: News) {
-  const location = news.shock === -0.064 ? undefined : desks[news.tick];
+  const location = news.crash ? undefined : desks[news.tick];
   const [city, lon, lat] = location ?? [
     exchange.city,
     exchange.lon,
