@@ -1,0 +1,143 @@
+import {useState,useEffect,useRef,lazy,Suspense,memo} from 'react'
+import {ArrowUpRight,Orbit,Grid2X2,Maximize2,RotateCcw,ChevronRight} from 'lucide-react'
+import {motion,useReducedMotion} from 'framer-motion'
+import {sectors,stocks,rng,pct,price,dir,move,byId,type Stock} from './market'
+import {useDesk,select,set} from './store'
+import {Logo} from './Common'
+
+const Scene=lazy(()=>import('./Scene'))
+const centers=[[.23,.34],[.5,.22],[.78,.36],[.75,.7],[.46,.78],[.18,.7]]
+export const stars=stocks.map((s,i)=>{
+ const group=stocks.filter(o=>o.sector===s.sector),j=group.indexOf(s)
+ const a=(j-1)*Math.PI*2/(group.length-1)+s.sector*.48
+ const [x,y]=centers[s.sector]
+ return {...s,x:x+(j?Math.cos(a)*.104:0),y:y+(j?Math.sin(a)*.104:0),z:Math.sin(i*17)*.09,first:j===0,r:3+Math.sqrt(s.cap)*.169}
+})
+// Procedural star field. Composite the dust once, independently of quote updates.
+export const Nebula=memo(function Nebula({mini=false}:{mini?:boolean}){
+ const el=useRef<HTMLCanvasElement>(null)
+ const theme=useDesk(s=>s.theme),alarm=useDesk(s=>s.alarm)
+ useEffect(()=>{
+ const ctx=el.current!.getContext('2d')!,random=rng(418)
+ const w=mini?800:1900,h=mini?480:1100
+ const accent=getComputedStyle(document.body).getPropertyValue('--primary').trim()
+ const haze=alarm?'#ed2048':theme==='Solar'?'#ef5624':theme==='Glacier'?'#117edb':'#4831f2'
+ ctx.canvas.width=w;ctx.canvas.height=h
+ ctx.scale(w/900,h/530)
+ ctx.translate(450,265)
+ ctx.globalCompositeOperation='lighter'
+ const cloud=(x:number,y:number,r:number,c:string,alpha:number)=>{
+ const g=ctx.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,c);g.addColorStop(1,c+'00')
+ ctx.fillStyle=g;ctx.globalAlpha=alpha;ctx.fillRect(x-r,y-r,2*r,2*r)
+ }
+ ctx.rotate(-.32)
+ for(let i=0;i<3600;i++){
+ const x=random()*1200-600,y=random()*900-450
+ ctx.fillStyle=i%3?'#a9a8ff':'white';ctx.globalAlpha=random()*.76
+ ctx.fillRect(x,y,1,1)
+ if(i%37===0)cloud(x,y,random()*5+1,'#d3eaff',random()*.86)
+ }
+ ctx.save()
+ ctx.scale(1,.42)
+ cloud(0,0,530,haze,.28)
+ for(let i=0;i<4;i++){
+ ctx.strokeStyle=accent;ctx.lineWidth=1.3;ctx.globalAlpha=.58
+ ctx.beginPath();ctx.arc(0,0,133+i*111,0,Math.PI*2);ctx.stroke()
+ }
+ for(let i=0;i<60000;i++){
+ const distance=random()**1.24*550,angle=distance*.011+(i%3)*Math.PI*2/3+random()**2*1.3
+ const jitter=distance*.145+14
+ const x=distance*Math.cos(angle)+(random()-.5)*jitter
+ const y=distance*Math.sin(angle)+(random()-.5)*jitter*2.4
+ const alpha=(1-distance/560)**.78
+ if(i%115===0)cloud(x,y,random()*75+18,i%2?haze:accent,.068*alpha)
+ ctx.fillStyle=i%5?accent:'#eeeaff'
+ ctx.globalAlpha=(random()*.6+.05)*alpha
+ const k=random()**4*2+.4
+ ctx.fillRect(x,y,k,k*2)
+ }
+ cloud(0,0,170,haze,.56);cloud(0,0,94,accent,.94);cloud(0,0,53,'#ffe9ff',.96)
+ ctx.restore()
+ cloud(0,0,36,'#ffffff',.67)
+ },[theme,alarm,mini])
+ return <canvas className="nebula" ref={el}/>
+})
+export function Preview(){
+ const {frame}=useDesk()
+ return <button className="preview" title="Open market galaxy" onClick={()=>set({view:'Galaxy'})}>
+ <Nebula mini/>
+ <div className="heading"><Orbit/>Market galaxy<ArrowUpRight className="ml-auto"/></div>
+ <svg className="mini-stars" viewBox="0 0 350 218" preserveAspectRatio="none">
+ {stars.map((s,i)=>{
+ const c=centers[s.sector]
+ const x=350*(s.x-.5)*1.04+175,y=(s.y-.5)*164+114
+ return <g key={s.id}><line x1={x} y1={y} x2={350*(c[0]-.5)*1.04+175} y2={(c[1]-.5)*164+114} stroke="var(--accent)" opacity=".36" strokeWidth=".7"/>
+ <circle cx={x} cy={y} r={s.r*.3} className={dir(move(s,frame.quotes[s.id].p))} fill="currentColor" style={{filter:'drop-shadow(0 0 4px currentColor)'}}/>
+ </g>
+ })}
+ </svg>
+ <div className="space-foot">37 stocks <i/> 6 sectors <ChevronRight className="ml-auto" size={14}/></div>
+ </button>
+}
+function Info({stock:s}:{stock:Stock}){
+ const p=useDesk(d=>d.frame.quotes[s.id].p)
+ const change=move(s,p)
+ return <div className="stock-info"><Logo id={s.id} size={34}/><div><strong>{s.id}</strong><small>{s.name}</small></div>
+ <div><b className="num">${price(p)}</b><small className={'num '+dir(change)}>{pct(change)}</small></div>
+ <div><strong>${s.cap}B</strong><small>{sectors[s.sector]}</small></div>
+ <button className="option chosen" onClick={()=>select(s.id)}>Trade {s.id}<ArrowUpRight size={16}/></button></div>
+}
+function WebGL(){
+ try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}
+}
+export function Galaxy(){
+ const {symbol,frame}=useDesk()
+ const [focus,fly]=useState(''),[canRender]=useState(WebGL)
+ const current=stars.find(s=>s.id===focus)
+ const [ready,display]=useState(false)
+ const labels=useRef<HTMLDivElement>(null)
+ const reduced=useReducedMotion()
+ return <section className="space">
+ <div className="map-top"><h2><Orbit/> Market galaxy</h2><span>Size by market cap · Color by daily move</span>
+ <button className="option ml-auto" onClick={()=>fly('')}><RotateCcw size={14}/>Reset view</button></div>
+ <div className="universe" onClick={()=>fly('')}>
+ <Nebula/>
+ {canRender&&<Suspense><Scene focus={focus} labels={labels} display={display}/></Suspense>}
+ <div className={'constellation '+(!ready?'fallback':'')} ref={labels}>
+ {stars.map(s=>{
+ const v=move(s,frame.quotes[s.id].p)
+ return <button key={s.id} className={'star '+dir(v)+(s.id===focus?' focused':'')} aria-label={'Fly to '+s.id} title={s.name+' · '+pct(v)} onClick={e=>{e.stopPropagation();fly(s.id)}} style={{left:s.x*100+'%',top:s.y*100+'%'}}>
+ <i style={{width:s.r*2,height:s.r*2}}/><span>{s.id}</span>
+ </button>
+ })}
+ {centers.map(([x,y],i)=><small className="sector-tag" style={{left:x*100+'%',top:(y-.188)*100+'%',opacity:focus?0:1}} key={i}>{sectors[i]}</small>)}
+ </div>
+ </div>
+ <div className="map-bottom">
+ <select className="option" value={focus} aria-label="Fly to stock" onChange={e=>fly(e.target.value)}><option value="">All sectors</option>{stars.map(s=><option key={s.id}>{s.id}</option>)}</select>
+ <Info stock={current??byId[symbol]}/></div>
+ </section>
+}
+export function Heatmap(){
+ const {frame,symbol}=useDesk()
+ const [mode,layout]=useState('Sector'),[active,pick]=useState(symbol)
+ const reduced=useReducedMotion()
+ const order=mode==='Sector'?stocks.slice().sort((a,b)=>a.sector-b.sector||b.cap-a.cap):stocks.slice().sort((a,b)=>mode==='Market cap'?b.cap-a.cap:move(b,frame.quotes[b.id].p)-move(a,frame.quotes[a.id].p))
+ const groups=mode==='Sector'?sectors.map((_,i)=>order.filter(s=>s.sector===i)):[order]
+ return <section className="space heat">
+ <div className="map-top"><h2><Grid2X2/> Sector heatmap</h2><span>Daily move</span>
+ <div className="ml-auto flex gap-1">{['Sector','Market cap','Daily move'].map(t=><button className={'option '+(mode===t?'chosen':'')} key={t} onClick={()=>layout(t)}>{t}</button>)}</div></div>
+ <div className={'tiles '+(mode==='Sector'?'':'ordered')}>
+ {groups.map((group,i)=><div className="sector" key={mode==='Sector'?sectors[i]:'rank'}>
+ {mode==='Sector'&&<h3>{sectors[i]}<span className="num">{pct(group.reduce((n,s)=>n+move(s,frame.quotes[s.id].p),0)/group.length)}</span></h3>}
+ <div className="blocks">
+ {group.map(s=>{
+ const v=move(s,frame.quotes[s.id].p)
+ return <motion.button key={s.id} layoutId={s.id} transition={{duration:reduced?0:.42,ease:[.24,.8,.2,1]}} onClick={()=>pick(s.id)} onDoubleClick={()=>select(s.id)} className={'block '+dir(v)+(active===s.id?' picked':'')} style={{background:'color-mix(in srgb, var(--'+dir(v)+') '+Math.min(65,11+Math.abs(v)*14)+'%, var(--deep))',flexGrow:Math.pow(s.cap,.55)}}>
+ <strong>{s.id}</strong><span className="num">{pct(v)}</span></motion.button>
+ })}
+ </div></div>)}
+ </div>
+ <div className="map-bottom"><div className="scale"><span>−4%</span><i/><span>+4%</span></div><Info stock={byId[active]}/></div></section>
+}

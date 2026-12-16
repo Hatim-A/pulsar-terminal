@@ -7,7 +7,7 @@ import {
   Plus,
   X,
   Layers,
-  Wallet,
+  Box,
   ArrowLeftRight,
 } from "lucide-react";
 import { available, execution, shares, summary } from "./broker";
@@ -15,14 +15,16 @@ import { depth, price, money, dir, move, pct, byId, time } from "./market";
 import { set, useDesk, select, submit, request, removeOrder } from "./store";
 import { Logo, Last } from "./Common";
 
-export function Book() {
+import {Landscape} from './Landscape'
+export function Book(){
+ const [mode,toggle]=useState(false)
   const { symbol, frame } = useDesk();
   const p = frame.quotes[symbol].p;
   const { bids, asks } = depth(symbol, frame.t, p);
   const [rows, count] = useState(5);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = ref.current!;
+    const el = ref.current!;if(!el)return
     const ro = new ResizeObserver(([e]) =>
       count(
         Math.max(3, Math.min(12, Math.floor((e.contentRect.height - 42) / 42))),
@@ -30,7 +32,7 @@ export function Book() {
     );
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [mode]);
   function levels(list: typeof bids, buy = false) {
     return (
       <div className={"levels " + (buy ? "bids" : "asks")}>
@@ -61,9 +63,9 @@ export function Book() {
     <>
       <div className="heading">
         <Layers />
-        Order book<span className="ml-auto micro">{symbol} / USD</span>
+        Order book<button className={'ml-auto depth-btn '+(mode?'chosen':'')} onClick={()=>toggle(!mode)}><Box/>3D Depth</button>
       </div>
-      <div className="bookline labels">
+      {mode?<Landscape/>:<><div className="bookline labels">
         <span>Price (USD)</span>
         <span>Size</span>
         <span>Total</span>
@@ -93,7 +95,7 @@ export function Book() {
           %
         </span>
       </div>
-    </>
+    </>} </>
   );
 }
 export function Ticket() {

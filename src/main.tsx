@@ -9,6 +9,8 @@ import { Logo, Last } from "./Common";
 import { MotionConfig } from "framer-motion";
 import { Layout } from "./Layout";
 import { Header, Footer, Modal, keys } from "./Controls";
+import Boot from './Boot'
+import {Preview,Galaxy,Heatmap} from './Space'
 import Chart from "./Chart";
 import { Book, Ticket, Portfolio } from "./Trading";
 
@@ -100,31 +102,9 @@ function Watch() {
     </>
   );
 }
-function News() {
-  const t = useDesk((s) => s.frame.t);
-  return (
-    <>
-      <div className="heading">
-        <Radio />
-        Market news
-      </div>
-      <div className="news">
-        {tape
-          .slice(0, t + 1)
-          .filter((x) => x.news)
-          .reverse()
-          .map((f) => (
-            <div key={f.t}>
-              <time>{time(f.t)}</time>
-              {f.news?.headline}
-            </div>
-          ))}
-      </div>
-    </>
-  );
-}
 function App() {
   const { theme, overlay, toast, alarm, view } = useDesk();
+  document.documentElement.dataset.theme = theme;
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.body.classList.toggle("alarm", alarm);
@@ -139,15 +119,15 @@ function App() {
   }, []);
   return (
     <MotionConfig reducedMotion="user">
-      <Header />
-      <Layout>
+      <Boot/><Header />
+      {view==="Terminal"?<Layout>
         <Watch />
         <Chart />
         <Book />
-        <News />
+        <Preview />
         <Portfolio />
         <Ticket />
-      </Layout>
+      </Layout>:view==="Galaxy"?<Galaxy/>:<Heatmap/>}
       <Footer />
       {overlay && <Modal key={overlay} />}
       {toast && (
