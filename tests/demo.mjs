@@ -31,6 +31,13 @@ try {
   await take(110, "terminal", 260);
   await click(".trade");
   await take(95, "trade");
+  await click(".exit-btn");
+  await p.getByLabel("Exit quantity").fill("10");
+  await take(115, "exits", 770);
+  await click(".exit-form [type=submit]");
+  await p.mouse.move(1, 1);
+  await take(115, "protected", 550);
+  await click(".tabs button:first-child");
   await click(".depth-btn");
   await take(55, "depth", 420);
   for (const angle of [6, -9, -21, -35, -14, 2, 20]) {
@@ -63,6 +70,16 @@ try {
   await click(".allocation-list button:nth-child(2)");
   await click(".equity-bar .compact-tabs button:last-child");
   await take(75, "allocation", 880);
+  await click("nav button:nth-child(6)");
+  await p.locator(".earth canvas").waitFor();
+  await click('[data-event="2890"]');
+  await p.mouse.move(1, 1);
+  await take(110, "atlas", 1150);
+  await click('[data-event="2395"]');
+  await p.mouse.move(1, 1);
+  await take(16);
+  await take(16);
+  await take(115, "atlas-focus", 1100);
   await click("nav button:first-child");
   await click(".replay");
   for (const t of [1680, 1760, 1840, 1920, 2000, 2080, 2160, 2240, 2320]) {

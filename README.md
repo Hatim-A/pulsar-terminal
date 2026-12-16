@@ -6,9 +6,9 @@ A browser-based paper trading terminal for a single simulated US trading day. Th
 
 ## See it in motion
 
-The recording follows a paper fill through 3D depth, a flight to Apple, the heatmap, sector radar, portfolio inspection, replay and a simulated market crash.
+Watch a paper fill, linked exits, a turn through 3D depth, a flight to Apple, the heatmap, sector radar, portfolio inspection, global news, replay and a simulated crash.
 
-![Recorded walkthrough of all five views](docs/demo.gif)
+![Recorded walkthrough of all six views](docs/demo.gif)
 
 ## Run locally
 
@@ -30,7 +30,7 @@ npm run preview -- --port 4173 --strictPort
 ## Try a session
 
 1. **Pick a symbol.** Click a watchlist row or the chart title. Use the stars in the instrument picker to customize the list. Click a timeframe to aggregate the same five-second observations into different candles.
-2. **Mark a level.** Choose a horizontal level in the left toolbar, then click a candle. Trend lines and rays take two distinct times. Use the trash icon to clear drawings for the selected instrument. The Indicators menu controls EMA 9, SMA 20, VWAP and volume.
+2. **Mark a level.** Choose a horizontal level in the left toolbar, then click a candle. Trend lines and rays take two distinct times. Use the trash icon to clear drawings for the selected instrument. The Indicators menu controls EMA 9, SMA 20, VWAP, volume and trade overlays. To declutter the chart, turn off Trades & orders.
 3. **Trade the simulation.** Enter a whole-share quantity and choose Buy or Sell. Market orders walk the opposite side of the book. Click a price row to prefill a limit order. A nonmarketable limit reserves funds or shares until filled or canceled. Check Positions, Open orders and History, then click Equity in the footer for realized and unrealized P&L.
 4. **Inspect liquidity.** Move along the stepped depth curve to inspect cumulative size. Select a point to set the side and price of a limit order. Click 3D Depth and rotate the perspective view. Height represents resting shares. Distance from the center represents price levels and the receding axis represents time.
 5. **Explore the market.** Select Galaxy, click a node and use Trade to bring it into the terminal. Color follows daily return, size follows market cap and clusters group sectors. The Heatmap animates between sector groups and rankings by market cap or return. Switch between 5 minutes, 30 minutes and the day to change the ranking, tile colors and price traces together.
@@ -40,7 +40,22 @@ npm run preview -- --port 4173 --strictPort
 9. **Go back.** Replay pauses the simulation and lets you scrub or play through elapsed time. Positions, quotes, order status and history reflect the selected instant. The miniature chart traces the selected terminal stock across the paused session. On desktop, use the diamonds below the curve to jump to news events. Trading is disabled. Exit replay restores the session.
 10. **Make it yours.** On desktop, click Layout, drag panels to swap them and drag dividers to resize. Save layout persists the arrangement. Settings offers Pulsar, Solar and Glacier themes. Sound defaults to off. The first-load intro can be skipped.
 
+### Test a linked exit
+
+1. Start with the seeded NVDA position. Select **Exits** in Order entry or the shield beside the holding. Choose 10 shares and review the two levels. The projected dollar changes use the current mark. Realized P&L uses the position’s cost basis.
+2. Choose **Link paper exits**. The pair reserves 10 shares. The chart shows the stop and target if they are within the visible price range. You can cancel the pair from Open orders to release the shares.
+3. With the pair still open, press **Market crash**. A stop that triggers sells into the available bids, so a gap can move the fill below the chosen stop. Check History and the Portfolio ledger. **CSV** downloads the simulated journal for the displayed point in time.
+
+### Investigate an event
+
+Press **6** to open Atlas. Drag the globe, zoom with the controls, or choose a report from the wire. Arcs connect fictional reporting locations to New York. The reaction chart measures the affected stocks from the last quote before release. The diamond marks the event. The window grows to five minutes as observations arrive. Choose **Replay on** to rewind the terminal to that report. On phones, use the arrows above the map to switch reports and the floating terminal controls to jump between panels.
+
 ## Screens
+
+| Atlas | Linked exits |
+| --- | --- |
+| ![Globe showing the route of a simulated chip contract report and its price reaction](docs/images/atlas-focus.png) | ![Linked stop and target preview for a paper holding](docs/images/exits.png) |
+| [Sector news](docs/images/atlas.png) | [Open exits on the chart](docs/images/protected.png) |
 
 | Radar | Portfolio |
 | --- | --- |
@@ -66,7 +81,7 @@ npm run preview -- --port 4173 --strictPort
 | B / S | Focus the buy or sell ticket |
 | M / L | Choose market or limit |
 | Shift + Enter | Submit the current paper order from the terminal |
-| 1 / 2 / 3 / 4 / 5 | Terminal, Galaxy, Heatmap, Radar, Portfolio |
+| 1 / 2 / 3 / 4 / 5 / 6 | Terminal, Galaxy, Heatmap, Radar, Portfolio, Atlas |
 | R | Enter or exit replay |
 | ? / Esc | Open settings or dismiss the active overlay |
 
@@ -84,6 +99,8 @@ Letter shortcuts pause while typing into a field. The ticker stops on hover or k
 | [Space.tsx](src/Space.tsx) and [Scene.tsx](src/Scene.tsx) | Procedural star field, Framer Motion tile transitions and lazy Three.js scene via React Three Fiber |
 | [analytics.ts](src/analytics.ts), [Radar.tsx](src/Radar.tsx) and [Performance.tsx](src/Performance.tsx) | Windowed returns, sector breadth, transaction-aware equity sampling and inspectable allocation weights |
 | [Motion.tsx](src/Motion.tsx), [Trace.tsx](src/Trace.tsx) and [Timeline.tsx](src/Timeline.tsx) | Quote changes, cumulative depth, SVG traces, event markers and replay controls |
+| [Exits.tsx](src/Exits.tsx) and [journal.ts](src/journal.ts) | Linked sell exits, reward and risk preview, CSV journal of open orders, fills and cancellations |
+| [Atlas.tsx](src/Atlas.tsx), [Earth.tsx](src/Earth.tsx) and [events.ts](src/events.ts) | Interactive globe, news filters, price reaction measurement and event replay |
 | [Layout.tsx](src/Layout.tsx), [Controls.tsx](src/Controls.tsx) and [style.css](src/style.css) | React panels, layout persistence, keyboard commands, dialogs, Tailwind utilities, responsive rules and theme variables |
 
 The exchange clock advances five simulated seconds every 1.6 real seconds. Replay plays 30 simulated seconds every 150 ms. A browser may throttle timers in a background tab. Live quote updates use the chart's incremental series API. The galaxy renders on demand, CSS animates the ticker, and sparklines sample less frequently than the ledger. All fonts are bundled.
@@ -96,10 +113,13 @@ With the production preview running on port 4173, use another shell. The scripts
 npm run check:flows
 npm run check:ui
 npm run check:upgrade
+npm run check:next
 npm run demo
 ```
 
-The first command checks the paper account and interactions. The second writes desktop and mobile screenshots to `captures/review/`. The third checks the depth curve, Radar filters, ticket navigation and portfolio replay at four widths. The last command recreates the README recording and its main screenshots using Bash and FFmpeg. The unit tests need only Node and npm.
+The first command checks the paper account and interactions. The second writes desktop and mobile screenshots to `captures/review/`. The third checks the depth curve, Radar filters, ticket navigation and portfolio replay at four widths. The fourth checks linked exits, crash fills, mobile navigation, Atlas, event replay and CSV downloads. The last command recreates the README recording and its main screenshots using Bash and FFmpeg. The unit tests need only Node and npm.
+
+The map uses public-domain [Natural Earth](https://www.naturalearthdata.com/) land polygons distributed by [world-atlas](https://github.com/topojson/world-atlas) under its [license](public/world-atlas-LICENSE.txt). The repository includes compact land data. Run `npm run map` to regenerate it. The browser does not call a map provider.
 
 ## Deploy
 

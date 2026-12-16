@@ -2,7 +2,14 @@
 
 ## Delivery
 
-Terminal, Galaxy, Heatmap, Radar and Portfolio run entirely in the browser. All twelve requested feature groups are implemented. The source includes a locked npm setup, tests, reproducible Chromium captures, a [recorded GIF](docs/demo.gif), [screenshots](README.md#screens) and deployment configs for Netlify and Vercel. The source lives on the public [Hatim-A/pulsar-terminal](https://github.com/Hatim-A/pulsar-terminal) repository on main. The hosted review build is owner-only. No private site credentials or account configuration belong in the public source.
+Terminal, Galaxy, Heatmap, Radar, Portfolio and Atlas run entirely in the browser. All twelve requested feature groups are implemented. The source includes a locked npm setup, tests, reproducible Chromium captures, a [recorded GIF](docs/demo.gif), [screenshots](README.md#screens) and deployment configs for Netlify and Vercel. The source lives on the public [Hatim-A/pulsar-terminal](https://github.com/Hatim-A/pulsar-terminal) repository on main. The hosted review build is owner-only. No private site credentials or account configuration belong in the public source.
+
+## Latest changes
+
+- **Linked exits.** Existing long positions support paired sell orders. One reservation covers a stop-market exit and a take-profit limit. The stop triggers on the simulated last price at or below its level, then sweeps available bids. The target requires executable liquidity at or above its limit. A fill or cancellation removes the entire pair. Closing profit uses weighted basis. The preview compares the requested levels with the current price and excludes slippage. The default distances of 0.5% and 1% are demo settings.
+- **Chart.** Trade arrows use the candle containing the fill. Average cost and working levels follow the selected symbol and historical account. The annotations can fall outside a manually zoomed price range. The Indicators menu toggles the entire layer.
+- **Atlas.** The globe is an orthographic projection of a spherical point cloud rendered on Canvas. Geographical data is bundled in a lazy chunk. It redraws for flight, resize, news, zoom, theme changes and drag. The arc shows the fictional news route to New York. The wire labels the model shock separately from the observed move. The reaction is the equal-weight return from the pre-event tick through at most five minutes. Every sample is bounded by the current replay time. Geographic markers can overlap at continental scale. The wire and report arrows remain available for precise selection.
+- **Journal and phones.** Portfolio exports a local CSV for the current snapshot with one row per completed or outstanding order. Filled and canceled rows show their final event time. Open orders use placement time. Cash and trade values are in simulated USD. On mobile, the terminal exposes panel shortcuts after scrolling. All preferences and transactions stay in the browser.
 
 ## Interface upgrades
 
@@ -41,13 +48,21 @@ The three rounds below each covered 44 screenshots, including the main views, ov
 | 5 | The equity chart lacked a dollar scale. Added a left axis where there is room and retained pointer inspection at phone widths. Rechecked tapping a neighboring stock, switching to the order ticket and replaying an all-cash account. |
 | 6 | Reviewed all views and overlays with the new navigation. Restored charts in medium-width watchlists, wrapped long shortcut labels, and made Rising and Falling filter out stocks moving in the opposite direction. See the [desktop and mobile review](docs/reviews/upgrade.jpg). |
 
+### Latest review
+
+| Pass | Finding and change |
+| --- | --- |
+| 7 | A dialog icon rule reduced the price preview to a tiny square. Gave the preview an explicit area, added a browser assertion and checked the risk and reward labels against the selected share count. |
+| 8 | Single-name reports left unused space in the stock panel. Added the pre-release price, volume, range and current position within that range. Kept model shocks separate from measured returns. |
+| 9 | On small screens, returning from the news wire or bottom panels took too much scrolling. Added report stepping, automatic recentering on the selected story and a compact panel navigator. |
+
 ## Verification
 
-- Twelve Vitest tests passed. Coverage includes deterministic regeneration, price aggregation, sector co-movement, multiple depth levels, limit price improvement, cash and share reservations, cancellation, bad inputs, weighted cost allocation, gain/loss reconciliation, a repeated transaction sequence, historical equity boundaries, chart sampling and rolling returns.
+- Nineteen Vitest tests passed. Coverage includes deterministic regeneration, price aggregation, sector co-movement, multiple depth levels, limit price improvement, cash and share reservations, cancellation, bad inputs, weighted cost allocation, gain/loss reconciliation, a repeated transaction sequence, historical equity boundaries, chart sampling, rolling returns, linked exits, gap fills, journal accounting and event window boundaries.
 - TypeScript strict checks and the production Vite build passed. The initial bundle does not preload the Three.js renderer.
-- Chromium flows passed for a market buy, limit placement and cancellation, history, command search, a keyboard sale, time travel through the portfolio, rapid trend drawing, indicator toggles, drag/resize/save/reload, a price alert, the crash button, news jumps, windowed heatmap rankings, sector filters, depth-to-ticket selection and portfolio allocation.
+- Chromium flows passed for a market buy, limit placement and cancellation, history, command search, a keyboard sale, time travel through the portfolio, rapid trend drawing, indicator toggles, drag/resize/save/reload, a price alert, the crash button, news jumps, windowed heatmap rankings, sector filters, depth-to-ticket selection, portfolio allocation, linked exits, news replay and CSV downloads.
 - The reduced-motion sweep checked page width and ticket overflow at 320, 375, 768, 960, 1024, 1280 and 1920 pixels. The capture sweeps also covered 390×844, 1280×720, 1366×768 and 1440×920. These are emulated viewports. Physical iOS and Android devices, Safari and Firefox have not been separately verified.
-- The animated demo was decoded and visually spot-checked. It is a 960×614 GIF with 178 frames over 17.8 seconds.
+- The animated demo was decoded and visually spot-checked. It is a 960×614 GIF with 227 frames over 22.7 seconds.
 
 ## Remaining work and known issues
 
