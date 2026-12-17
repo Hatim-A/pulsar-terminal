@@ -50,6 +50,12 @@ try {
   await p.waitForTimeout(480);
   await click(".trade");
   await take(95, "trade");
+  await click(".tabs button:nth-child(3)");
+  await click(".open-fill");
+  await p.mouse.move(0, 0);
+  await take(135, "receipt", 720);
+  await click('[title="Close"]');
+  await click(".tabs button:first-child");
   await click(".exit-btn");
   await p.getByLabel("Exit quantity").fill("10");
   await take(115, "exits", 770);
@@ -68,6 +74,13 @@ try {
   await p.mouse.move(1, 1);
   await take(120, "liquidity", 470);
   await click('[title="Close depth"]');
+  await click("nav button:nth-child(7)");
+  await p.locator(".flow-field canvas").waitFor();
+  await p.mouse.move(0, 0);
+  await take(135, "flow", 500);
+  await click(".flow-field canvas");
+  await p.mouse.move(0, 0);
+  await take(90, "", 330);
   await click("nav button:nth-child(2)");
   await p.locator(".universe div canvas").waitFor();
   await p.mouse.move(0, 0);

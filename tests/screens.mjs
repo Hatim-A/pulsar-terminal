@@ -105,6 +105,9 @@ try {
     await snap("replay");
     assert(await p.locator(".trade").isDisabled());
     await title("Replay");
+    await click("nav button:nth-child(7)");
+    await p.locator(".flow-field canvas").waitFor();
+    await snap("flow", 500);
     await click("nav button:nth-child(2)");
     await p.locator(".star").first().waitFor();
     await p
