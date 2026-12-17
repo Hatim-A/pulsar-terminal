@@ -17,7 +17,7 @@ try {
       viewport: { width, height },
       hasTouch: type === "mobile",
     });
-    p.setDefaultTimeout(14000);
+    p.setDefaultTimeout(35000);
     p.on("pageerror", (e) => {
       errors.push(e);
       console.error(e);
@@ -44,10 +44,18 @@ try {
     const click = (selector) => p.locator(selector).first().click();
     const title = (name) => click('[title="' + name + '"]');
     const esc = () => p.keyboard.press("Escape");
+    // Capture the intro at the same point even on a busy software renderer.
+    const origin = new Date("2025-09-16T13:30:00Z");
+    await p.clock.install({ time: origin });
+    await p.clock.pauseAt(new Date(+origin + 60000));
     await p.goto(process.env.URL || "http://localhost:4173/");
     await p.locator(".trade").waitFor();
     await p.evaluate(() => document.fonts.ready);
-    if (await p.locator(".boot").count()) await snap("boot", 0);
+    await p.clock.runFor(860);
+    assert(await p.locator(".boot").isVisible());
+    await snap("boot", 0);
+    await p.clock.resume();
+    await p.keyboard.press("Escape");
     await p.locator(".boot").waitFor({ state: "hidden" });
     await snap("terminal", 300);
 

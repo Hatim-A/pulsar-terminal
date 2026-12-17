@@ -30,6 +30,15 @@ try {
   await p.locator(".boot").waitFor({ state: "hidden" });
   await p.evaluate(() => document.fonts.ready);
   await take(110, "terminal", 260);
+  await click(".benchmarks button:nth-child(2)");
+  await p.mouse.move(1, 1);
+  await take(130, "compare", 700);
+  await click('[title="Close comparison"]');
+  await click('[title="Pick a price"]');
+  await p.locator(".price-surface").click({ position: { x: 318, y: 142 } });
+  await p.mouse.move(1, 1);
+  await take(100, "price-actions", 320);
+  await click('[title="Close price actions"]');
   await click(".watch-sort");
   await p.mouse.move(1, 1);
   await take(55, "leaders", 400);
@@ -54,6 +63,11 @@ try {
     await p.locator(".landscape input").fill(String(angle));
     await take(13);
   }
+  await click('[title="Expand depth"]');
+  await click(".depth-lab canvas");
+  await p.mouse.move(1, 1);
+  await take(120, "liquidity", 470);
+  await click('[title="Close depth"]');
   await click("nav button:nth-child(2)");
   await p.locator(".universe div canvas").waitFor();
   await p.mouse.move(0, 0);
@@ -64,6 +78,9 @@ try {
   await click("nav button:nth-child(3)");
   await p.mouse.move(0, 0);
   await take(120, "heatmap", 600);
+  await p.getByText("Market cap", { exact: true }).last().click();
+  await p.mouse.move(1, 1);
+  await take(120, "mosaic", 740);
   await p.getByText("Daily move", { exact: true }).last().click();
   await take(20);
   await take(90, "rank", 550);
