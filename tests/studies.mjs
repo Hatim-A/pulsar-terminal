@@ -116,8 +116,13 @@ try {
     await click(".depth-bar button:first-child");
     await click(".depth-lab canvas");
     await p.locator('.depth-lab [title="Clear selection"]').waitFor();
-    await click('[title="Earlier snapshot"]');
-    await snap("depth-probe");
+    const earlier = p.locator('[title="Earlier snapshot"]');
+    if (await earlier.isDisabled()) await click('[title="Later snapshot"]');
+    await earlier.click();
+    const timestamp = p.locator(".depth-lab .depth-inspect time");
+    const locked = await timestamp.textContent();
+    await snap("depth-probe", 1750);
+    assert.equal(await timestamp.textContent(), locked);
     await key("Escape");
     await p.locator(".depth-lab").waitFor({ state: "hidden" });
     await click("nav button:nth-child(2)");

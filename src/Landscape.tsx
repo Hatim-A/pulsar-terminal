@@ -104,18 +104,28 @@ function Surface({ symbol }: { symbol: string }) {
   const [wide, expand] = useState(false),
     [yaw, turn] = useState(16),
     [span, windowSize] = useState(120);
-  const [pinned, pin] = useState<Cursor>(),
+  const [pinned, setPin] = useState<Cursor>(),
     [hover, focus] = useState<Cursor>();
   const [hits, measure] = useState<Hit[]>([]);
   const dialog = useRef<HTMLDialogElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
+  // A pinned book remains inspectable while the simulated exchange advances.
+  const [heldAt, hold] = useState<number>();
+  const end = replay ? frame.t : (heldAt ?? frame.t);
+  function pin(next?: Cursor) {
+    setPin(next);
+    hold(next ? end : undefined);
+  }
+  useLayoutEffect(() => {
+    clear();
+  }, [replay]);
   const rows = useMemo(
     () =>
-      Array.from({ length: Math.min(frame.t + 1, span / 5 + 1) }, (_, i) => {
-        const tick = frame.t - i;
+      Array.from({ length: Math.min(end + 1, span / 5 + 1) }, (_, i) => {
+        const tick = end - i;
         return { ...depth(symbol, tick, tape[tick].quotes[symbol].p), tick };
       }),
-    [frame, symbol, span],
+    [end, symbol, span],
   );
   const chosen = pinned ?? hover;
   const row = rows.find((r) => r.tick === chosen?.tick) ?? rows[0];
@@ -124,7 +134,7 @@ function Surface({ symbol }: { symbol: string }) {
   const bid = row.bids[15].total,
     ask = row.asks[15].total;
   const bidPct = Math.round((100 * bid) / (bid + ask));
-  const old = row.tick !== frame.t;
+  const old = row.tick !== end;
   function selectedPoint() {
     if (!chosen || chosen.tick !== row.tick) return;
     return hits.find(
@@ -203,7 +213,7 @@ function Surface({ symbol }: { symbol: string }) {
       : 15;
     const target = Math.max(0, Math.min(31, position + horizontal));
     const tick = Math.min(
-      frame.t,
+      end,
       Math.max(rows[rows.length - 1].tick, row.tick - back),
     );
     focus(undefined);
@@ -364,8 +374,14 @@ function Surface({ symbol }: { symbol: string }) {
         <div className="depth-bar">
           <Logo id={symbol} size={30} />
           <b>{symbol}</b>
-          <strong className="num">${price(frame.quotes[symbol].p)}</strong>
-          <span>Size in shares · 5s snapshots</span>
+          <strong className="num">
+            ${price(tape[row.tick].quotes[symbol].p)}
+          </strong>
+          <span>
+            {pinned
+              ? "Pinned · " + time(row.tick, true) + " ET"
+              : "Size in shares · 5s snapshots"}
+          </span>
           <div>
             {[30, 60, 120].map((n) => (
               <button
