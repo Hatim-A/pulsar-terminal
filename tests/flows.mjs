@@ -107,10 +107,13 @@ try {
   await click(".heat-window button:first-child");
   await p.getByText("5m move", { exact: true }).click();
   assert.equal(await p.locator(".ordered button").count(), 37);
+  // These two views load on first use. Wait for the panel before counting its content.
   await key("4");
+  await p.locator(".rank-list").waitFor();
   assert.equal(await p.locator(".blip").count(), 37);
   assert.equal(await p.locator(".scan").isVisible(), false);
   await key("5");
+  await p.locator(".performance-table").waitFor();
   assert.equal(await p.locator(".performance-table tbody tr").count(), 3);
   await key("r");
   await p.locator(".playbar input").fill("1100");
