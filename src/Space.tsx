@@ -31,6 +31,8 @@ import { momentum } from "./analytics";
 import { useDesk, select, set, tape } from "./store";
 import { Spark } from "./Spark";
 import "./galaxy.css";
+import "./treemap.css";
+import { capMap } from "./treemap";
 import { Logo } from "./Common";
 
 const Scene = lazy(() => import("./Scene"));
@@ -533,6 +535,18 @@ export function Heatmap() {
   const [mode, layout] = useState("Sector"),
     [active, pick] = useState(symbol);
   const [minutes, period] = useState(0);
+  const surface = useRef<HTMLDivElement>(null);
+  const [aspect, resize] = useState(1);
+  const mosaic = mode === "Market cap";
+  useEffect(() => {
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      if (contentRect.height > 0)
+        resize(contentRect.width / contentRect.height);
+    });
+    observer.observe(surface.current!);
+    return () => observer.disconnect();
+  }, []);
+  const boxes = useMemo(() => capMap(stocks, aspect), [aspect]);
   const scale = minutes === 5 ? 0.5 : minutes === 30 ? 1.5 : 4;
   const returns = Object.fromEntries(
     stocks.map((s) => [s.id, momentum(tape, s, frame.t, minutes)]),
@@ -582,7 +596,13 @@ export function Heatmap() {
           ))}
         </div>
       </div>
-      <div className={"tiles " + (mode === "Sector" ? "" : "ordered")}>
+      <div
+        ref={surface}
+        className={
+          "tiles " +
+          (mode === "Sector" ? "" : mosaic ? "ordered mosaic" : "ordered")
+        }
+      >
         {groups.map((group, i) => (
           <div className="sector" key={mode === "Sector" ? sectors[i] : "rank"}>
             {mode === "Sector" && (
@@ -597,12 +617,22 @@ export function Heatmap() {
             )}
             <div className="blocks">
               {group.map((s) => {
-                const v = returns[s.id];
+                const v = returns[s.id],
+                  rect = boxes[s.id];
                 return (
                   <motion.button
                     key={s.id}
                     layoutId={s.id}
-                    title={s.name + " · " + ranking + " " + pct(v)}
+                    title={
+                      s.name +
+                      (mosaic ? " · $" + s.cap + "B" : "") +
+                      " · " +
+                      ranking +
+                      " " +
+                      pct(v)
+                    }
+                    aria-label={s.id + " · $" + s.cap + "B · " + pct(v)}
+                    aria-pressed={active === s.id}
                     transition={{
                       duration: reduced ? 0 : 0.42,
                       ease: [0.24, 0.8, 0.2, 1],
@@ -619,11 +649,27 @@ export function Heatmap() {
                         ") " +
                         Math.min(65, 11 + (Math.abs(v) * 54) / scale) +
                         "%, var(--deep))",
-                      flexGrow: Math.pow(s.cap, 0.55),
+                      ...(mosaic
+                        ? {
+                            left: rect.left + "%",
+                            top: rect.top + "%",
+                            width: rect.width + "%",
+                            height: rect.height + "%",
+                          }
+                        : { flexGrow: Math.pow(s.cap, 0.55) }),
                     }}
                   >
+                    {mosaic && s.cap >= 1000 && <Logo id={s.id} size={35} />}
                     <strong>{s.id}</strong>
                     <span className="num">{pct(v)}</span>
+                    {mosaic && (
+                      <small className="cap-tag num">
+                        $
+                        {s.cap >= 1000
+                          ? (s.cap / 1000).toFixed(2) + "T"
+                          : s.cap + "B"}
+                      </small>
+                    )}
                     <Spark
                       key={minutes}
                       minutes={minutes}

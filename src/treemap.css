@@ -1,0 +1,84 @@
+.heat .mosaic .blocks {
+  display: block;
+  position: relative;
+}
+.heat .mosaic .blocks button {
+  container-type: size;
+  position: absolute;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  line-height: 1.2;
+  border: 2px solid var(--panel);
+  border-radius: 8px;
+}
+.mosaic .blocks button strong {
+  font-size: clamp(7px, min(27cqw, 23cqh), 34px);
+  letter-spacing: -0.02em;
+  font-weight: 670;
+  text-shadow: 0 2px 6px #10142338;
+}
+.mosaic .blocks .cap-tag,
+.mosaic .blocks .logo,
+.mosaic .blocks .num,
+.heat .mosaic .blocks .spark {
+  display: none;
+}
+@container (min-width:49px) and (min-height:42px) {
+  .mosaic .blocks span.num {
+    display: block;
+    font-size: clamp(10px, min(13cqw, 13cqh), 20px);
+    letter-spacing: -0.04em;
+    margin-top: 3px;
+    font-weight: 500;
+  }
+}
+@container (min-width:72px) and (min-height:72px) {
+  .heat .mosaic .blocks .spark {
+    display: block;
+    height: 24%;
+    opacity: 0.76;
+  }
+  .mosaic .blocks button .num {
+    margin-bottom: 12cqh;
+  }
+}
+@container (min-width:133px) and (min-height:143px) {
+  .mosaic .blocks button .cap-tag {
+    display: block;
+    position: absolute;
+    right: 10px;
+    top: 9px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+    color: #f8f9ff;
+    opacity: 0.85;
+    margin: 0;
+  }
+  .mosaic .blocks button .logo {
+    display: flex;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    box-shadow: 0 5px 16px #1113;
+  }
+  .mosaic .blocks button .num:not(.cap-tag) {
+    margin-bottom: 8cqh;
+  }
+}
+@media (max-width: 959px) {
+  .heat .tiles.mosaic {
+    min-height: clamp(575px, 76dvh, 840px);
+    padding: 9px;
+  }
+  .heat .mosaic .blocks button {
+    border-width: 1px;
+    border-radius: 6px;
+  }
+}
+@media (max-width: 490px) {
+  .heat .tiles.mosaic {
+    min-height: max(77dvh, 724px);
+  }
+}
