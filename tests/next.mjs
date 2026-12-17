@@ -84,7 +84,7 @@ try {
     );
     await click(".crash");
     if (!process.env.EXITS_ONLY) {
-      await click("nav button:last-child");
+      await click("nav button:nth-child(6)");
       await p.locator(".earth canvas").waitFor();
       await snap("atlas", 1200);
       await click('[data-event="2395"]');

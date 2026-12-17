@@ -36,6 +36,7 @@ import { Book, Ticket, Portfolio } from "./Trading";
 
 import { Spark } from "./Spark";
 import { useShallow } from "zustand/react/shallow";
+const Flow = lazy(() => import("./Flow"));
 const Atlas = lazy(() => import("./Atlas"));
 import "./bridge.css";
 import "./orbit.css";
@@ -210,6 +211,8 @@ function App() {
         >
           {view === "Galaxy" ? (
             <Galaxy />
+          ) : view === "Flow" ? (
+            <Flow />
           ) : view === "Radar" ? (
             <Radar />
           ) : view === "Atlas" ? (

@@ -10,6 +10,7 @@ import {
   Plus,
   X,
   Layers,
+  Waves,
   ShieldCheck,
   Box,
   ArrowLeftRight,
@@ -90,7 +91,18 @@ export function Book() {
         <Layers />
         Order book
         <button
-          className={"ml-auto depth-btn " + (mode ? "chosen" : "")}
+          className="ml-auto flow-launch"
+          title="Open order flow (7)"
+          onClick={() => {
+            set({ view: "Flow", editing: false });
+            window.scrollTo(0, 0);
+          }}
+        >
+          <Waves size={15} />
+          <span>Flow</span>
+        </button>
+        <button
+          className={"depth-btn " + (mode ? "chosen" : "")}
           onClick={() => toggle(!mode)}
         >
           <Box />

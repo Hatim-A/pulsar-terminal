@@ -15,7 +15,7 @@ import {
 
 export const tape = generate();
 export type View =
-  "Terminal" | "Galaxy" | "Heatmap" | "Radar" | "Portfolio" | "Atlas";
+  "Terminal" | "Galaxy" | "Heatmap" | "Radar" | "Portfolio" | "Atlas" | "Flow";
 type Desk = {
   comparison: string;
   flyTo: string;

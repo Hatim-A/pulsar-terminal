@@ -79,3 +79,18 @@ it("explains a triggered stop through the bids even though its target limit is h
   expect(receipt.value).toBe(sell.value);
   expect(receipt.improvement).toBeUndefined();
 });
+import { mapData } from "../src/flowMap";
+it("keeps the density map anchored to the displayed book with no future observations", () => {
+  const a = mapData(tape, "NVDA", 431, 5);
+  const b = mapData(tape.slice(0, 432), "NVDA", 431, 5);
+  expect(a.heat).toEqual(b.heat);
+  expect(a.points).toHaveLength(60);
+  const last = a.points.at(-1)!;
+  expect(last.tick).toBe(431);
+  expect(a.heat.at(-1)!.get(last.book.bids[0].p)).toBeGreaterThanOrEqual(
+    last.book.bids[0].size,
+  );
+  expect(a.distribution.total).toBe(
+    tape[431].quotes.NVDA.v - tape[371].quotes.NVDA.v,
+  );
+});

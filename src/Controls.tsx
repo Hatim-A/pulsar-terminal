@@ -2,6 +2,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
   ChartNoAxesCombined,
+  Waves,
   Palette,
   Radar as RadarIcon,
   Globe2,
@@ -69,6 +70,7 @@ const views = [
   ["Radar", RadarIcon],
   ["Portfolio", Wallet],
   ["Atlas", Globe2],
+  ["Flow", Waves],
 ] as const;
 const shortcuts = [
   ["⌘ / Ctrl K", "Command palette"],
@@ -80,7 +82,7 @@ const shortcuts = [
   ["L", "Limit order type"],
   ["Shift Enter", "Submit paper order"],
   ["R", "Toggle replay"],
-  ["1 – 6", "Terminal / Galaxy / Heatmap / Radar / Portfolio / Atlas"],
+  ["1 – 7", "Terminal / Galaxy / Heatmap / Radar / Portfolio / Atlas / Flow"],
   ["Esc", "Close panel"],
 ];
 function toggleFocus() {
@@ -143,7 +145,7 @@ export function keys(e: KeyboardEvent) {
       limit: (s.frame.quotes[s.symbol].p / 100).toFixed(2),
       view: "Terminal",
     });
-  if (["1", "2", "3", "4", "5", "6"].includes(k))
+  if (["1", "2", "3", "4", "5", "6", "7"].includes(k))
     navigate(views[Number(k) - 1][0]);
   if (k === "?") open("settings");
 }
