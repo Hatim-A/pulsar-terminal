@@ -35,6 +35,7 @@ import {
 import { byId, dir, move, pct, price, bars, start, type Bar } from "./market";
 import { useDesk, tape, set, get } from "./store";
 import { Readout } from "./Motion";
+import { volumeProfile } from "./volumeProfile";
 import { saveChart } from "./snapshot";
 import { MeasureTool, Events } from "./Studies";
 import { Compare } from "./Compare";
@@ -56,7 +57,7 @@ let drawings: Line[] = [];
 const preferences = {
   interval: 1,
   line: false,
-  enabled: [true, false, true, true, true, true],
+  enabled: [true, false, true, true, true, true, true],
 };
 const intervals = [1, 3, 5, 15, 30, 60];
 const tools = [
@@ -75,6 +76,7 @@ const indicators = [
   "Volume",
   "Trades, orders & alerts",
   "News events",
+  "Volume profile",
 ];
 function series(data: Bar[]) {
   let ema = data[0].close,
@@ -293,6 +295,23 @@ export default function Chart() {
       s.applyOptions({ visible: enabled[i] }),
     );
   }, [enabled, theme, symbol, interval, line]);
+  const caption = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const { chart, main } = plot.current!;
+    if (!enabled[6]) return;
+    const primitive = volumeProfile(
+      chart,
+      main,
+      symbol,
+      interval,
+      colors(),
+      caption.current,
+    );
+    main.attachPrimitive(primitive);
+    return () => {
+      if (plot.current?.main === main) main.detachPrimitive(primitive);
+    };
+  }, [symbol, interval, theme, line, enabled[6]]);
   const account = useDesk((s) => s.account);
   useLayoutEffect(() => {
     if (!enabled[4]) return;
@@ -826,6 +845,11 @@ export default function Chart() {
                 interval={interval}
               />
             )}
+            <span
+              className="profile-caption num"
+              ref={caption}
+              hidden={!enabled[6]}
+            />
             <div className="legend num">
               <div>
                 {["O", "H", "L", "C"].map((v, i) => (

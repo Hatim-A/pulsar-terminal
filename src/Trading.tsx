@@ -411,6 +411,12 @@ export function Portfolio() {
   );
   const { pnl } = summary(a, frame);
   const positions = Object.entries(a.positions).reverse();
+  const largest = Math.max(
+    1,
+    ...positions.map(([id, pos]) =>
+      Math.abs(frame.quotes[id].p * pos.qty - pos.cost),
+    ),
+  );
   const rows = tab === 1 ? a.pending : a.history;
   return (
     <>
@@ -497,7 +503,20 @@ export function Portfolio() {
                         <Last p={p} />
                       </td>
                       <td>{price(v)}</td>
-                      <td className={dir(pl)}>{money(pl)}</td>
+                      <td className={dir(pl)}>
+                        <span className="position-profit">
+                          <span className="pl-meter" aria-hidden>
+                            <i
+                              style={{
+                                width:
+                                  Math.min(50, (Math.abs(pl) * 50) / largest) +
+                                  "%",
+                              }}
+                            />
+                          </span>
+                          {money(pl)}
+                        </span>
+                      </td>
                       <td className={dir(pl)}>{pct((pl / cost) * 100)}</td>
                     </tr>
                   );

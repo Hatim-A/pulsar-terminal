@@ -41,6 +41,7 @@ import "./bridge.css";
 import "./orbit.css";
 import "./studies.css";
 import "./price.css";
+import "./instruments.css";
 import { Equity } from "./Equity";
 const mobileScreen = matchMedia("(max-width:959px)");
 function subscribeMobile(change: () => void) {
