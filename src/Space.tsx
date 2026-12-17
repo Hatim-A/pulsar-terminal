@@ -1,10 +1,19 @@
-import { useState, useEffect, useRef, lazy, Suspense, memo } from "react";
+import {
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  lazy,
+  Suspense,
+  memo,
+} from "react";
 import {
   ArrowUpRight,
   Orbit,
   Grid2X2,
   RotateCcw,
   ChevronRight,
+  ChevronLeft,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -21,31 +30,45 @@ import {
 import { momentum } from "./analytics";
 import { useDesk, select, set, tape } from "./store";
 import { Spark } from "./Spark";
+import "./galaxy.css";
 import { Logo } from "./Common";
 
 const Scene = lazy(() => import("./Scene"));
 const centers = [
-  [0.23, 0.34],
-  [0.5, 0.22],
-  [0.78, 0.36],
-  [0.75, 0.7],
-  [0.46, 0.78],
-  [0.18, 0.7],
+  [0.21, 0.29],
+  [0.5, 0.24],
+  [0.79, 0.29],
+  [0.79, 0.724],
+  [0.5, 0.775],
+  [0.21, 0.724],
 ];
-export const stars = stocks.map((s, i) => {
-  const group = stocks.filter((o) => o.sector === s.sector),
-    j = group.indexOf(s);
-  const a = ((j - 1) * Math.PI * 2) / (group.length - 1) + s.sector * 0.48;
-  const [x, y] = centers[s.sector];
-  return {
-    ...s,
-    x: x + (j ? Math.cos(a) * 0.104 : 0),
-    y: y + (j ? Math.sin(a) * 0.104 : 0),
-    z: Math.sin(i * 17) * 0.09,
-    first: j === 0,
-    r: 3 + Math.sqrt(s.cap) * 0.169,
-  };
-});
+const portraitCenters = [
+  [0.25, 0.199],
+  [0.75, 0.199],
+  [0.25, 0.522],
+  [0.75, 0.522],
+  [0.25, 0.846],
+  [0.75, 0.846],
+];
+function galaxyPoints(portrait = false, compact = false) {
+  return stocks.map((s, i) => {
+    const group = stocks.filter((o) => o.sector === s.sector),
+      j = group.indexOf(s);
+    const a = ((j - 1) * Math.PI * 2) / (group.length - 1) + s.sector * 0.48;
+    const [x, y] = (portrait ? portraitCenters : centers)[s.sector];
+    return {
+      ...s,
+      x: x + (j ? Math.cos(a) * (portrait ? 0.149 : 0.096) : 0),
+      y: y + (j ? Math.sin(a) * (portrait ? 0.085 : 0.113) : 0),
+      z: Math.sin(i * 17) * 0.075,
+      r: (compact ? 0.62 : 1) * (4.5 + Math.sqrt(s.cap) * 0.197),
+    };
+  });
+}
+export type GalaxyPoint = ReturnType<typeof galaxyPoints>[number];
+export const galaxyZoom = (focus: string, sector: number) =>
+  focus ? 4.15 : sector >= 0 ? 2.46 : 1;
+const previewStars = galaxyPoints();
 // Procedural star field. Composite the dust once, independently of quote updates.
 export const Nebula = memo(function Nebula({
   mini = false,
@@ -100,21 +123,36 @@ export const Nebula = memo(function Nebula({
         cloud(x, y, random() * 5 + 1, "#d3eaff", random() * 0.86);
     }
     ctx.save();
-    ctx.scale(1, 0.42);
+    ctx.scale(1, 0.48);
     cloud(0, 0, 530, haze, 0.28);
     for (let i = 0; i < 4; i++) {
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 1.3;
-      ctx.globalAlpha = 0.58;
+      ctx.lineWidth = 0.8;
+      ctx.globalAlpha = 0.38;
       ctx.beginPath();
-      ctx.arc(0, 0, 133 + i * 111, 0, Math.PI * 2);
+      ctx.arc(0, 0, 154 + i * 104, 0, Math.PI * 2);
       ctx.stroke();
+    }
+    // Layer a narrow, brighter leading edge over each dust lane.
+    for (let i = 0; i < 1600; i++) {
+      const d = 48 + random() ** 1.07 * 425;
+      const theta =
+        d * 0.011 + ((i % 3) * Math.PI * 2) / 3 + (random() - 0.5) * 0.36;
+      const x = d * Math.cos(theta),
+        y = d * Math.sin(theta);
+      cloud(
+        x,
+        y,
+        12 + random() * 47,
+        i % 5 === 0 ? accent : haze,
+        0.034 * (1 - d / 485),
+      );
     }
     for (let i = 0; i < 38500; i++) {
       const distance = random() ** 1.24 * 550,
         angle =
-          distance * 0.011 + ((i % 3) * Math.PI * 2) / 3 + random() ** 2 * 1.3;
-      const jitter = distance * 0.145 + 14;
+          distance * 0.011 + ((i % 3) * Math.PI * 2) / 3 + random() ** 2 * 1.11;
+      const jitter = distance * 0.118 + 13;
       const x = distance * Math.cos(angle) + (random() - 0.5) * jitter;
       const y = distance * Math.sin(angle) + (random() - 0.5) * jitter * 2.4;
       const alpha = (1 - distance / 560) ** 0.78;
@@ -126,8 +164,13 @@ export const Nebula = memo(function Nebula({
       ctx.fillRect(x, y, k, k * 2);
     }
     cloud(0, 0, 170, haze, 0.56);
-    cloud(0, 0, 94, accent, 0.94);
-    cloud(0, 0, 53, "#ffe9ff", 0.96);
+    cloud(0, 0, 86, accent, 0.81);
+    cloud(0, 0, 44, "#ffe9ff", 0.92);
+    ctx.save();
+    ctx.scale(1, 0.065);
+    cloud(0, 0, 201, "#efedff", 0.7);
+    cloud(0, 0, 105, accent, 0.45);
+    ctx.restore();
     ctx.restore();
     cloud(0, 0, 36, "#ffffff", 0.67);
   }, [theme, alarm, mini]);
@@ -136,7 +179,7 @@ export const Nebula = memo(function Nebula({
 export function Preview() {
   const frame = useDesk((s) => s.frame);
   const symbol = useDesk((s) => s.symbol);
-  const target = stars.find((star) => star.id === symbol)!;
+  const target = previewStars.find((star) => star.id === symbol)!;
   const x = 350 * (target.x - 0.5) * 1.04 + 175,
     y = (target.y - 0.5) * 164 + 114;
   return (
@@ -160,7 +203,7 @@ export function Preview() {
         viewBox="0 0 350 218"
         preserveAspectRatio="none"
       >
-        {stars.map((s) => {
+        {previewStars.map((s) => {
           const c = centers[s.sector];
           const x = 350 * (s.x - 0.5) * 1.04 + 175,
             y = (s.y - 0.5) * 164 + 114;
@@ -172,13 +215,13 @@ export function Preview() {
                 x2={350 * (c[0] - 0.5) * 1.04 + 175}
                 y2={(c[1] - 0.5) * 164 + 114}
                 stroke="var(--accent)"
-                opacity=".36"
+                opacity=".53"
                 strokeWidth=".7"
               />
               <circle
                 cx={x}
                 cy={y}
-                r={s.r * 0.3}
+                r={s.r * 0.34}
                 className={dir(move(s, frame.quotes[s.id].p))}
                 fill="currentColor"
               />
@@ -190,6 +233,14 @@ export function Preview() {
           animate={{ x, y }}
           transition={{ type: "spring", stiffness: 200, damping: 25 }}
         >
+          <circle
+            r="14"
+            strokeDasharray="14 8"
+            fill="none"
+            stroke="white"
+            opacity=".7"
+            strokeWidth="1"
+          />
           <circle r="10" fill="none" stroke="white" strokeWidth="1.25" />
           <path
             d="M-15 0h8 M15 0h-8 M0 -15v8 M0 15v-8"
@@ -241,125 +292,238 @@ function WebGL() {
 export function Galaxy() {
   const { symbol, frame, flyTo } = useDesk();
   const [focus, fly] = useState(flyTo),
+    [sector, scope] = useState(-1),
     [canRender] = useState(WebGL);
+  const [ready, display] = useState(false);
+  const [portrait, narrow] = useState(() => innerWidth < 600),
+    [compact, shrink] = useState(() => innerWidth < 800);
+  const labels = useRef<HTMLDivElement>(null);
+  const stars = useMemo(
+    () => galaxyPoints(portrait, compact),
+    [portrait, compact],
+  );
   useEffect(() => {
     if (flyTo) set({ flyTo: "" });
   }, [flyTo]);
+  useEffect(() => {
+    const field = labels.current!;
+    const resize = new ResizeObserver(
+      ([
+        {
+          contentRect: { width, height },
+        },
+      ]) => {
+        narrow(width < Math.min(610, height * 1.2));
+        shrink(width < 800 || height < 490);
+      },
+    );
+    resize.observe(field);
+    return () => resize.disconnect();
+  }, []);
   const current = stars.find((s) => s.id === focus);
-  const [ready, display] = useState(false);
-  const labels = useRef<HTMLDivElement>(null);
+  const target = current ?? stars.find((s) => s.sector === sector);
+  const sectorMoves = sectors.map((_, i) => {
+    const group = stars.filter((s) => s.sector === i);
+    return (
+      group.reduce((sum, s) => sum + move(s, frame.quotes[s.id].p), 0) /
+      group.length
+    );
+  });
+  const inspected = current ?? target ?? byId[symbol];
+  const value = move(inspected, frame.quotes[inspected.id].p);
+  const zoom = galaxyZoom(focus, sector);
+  const visit = (id: string) => {
+    scope(-1);
+    fly(id);
+  };
+  const explore = (index: number) => {
+    fly("");
+    scope(index);
+  };
+  const step = (delta: number) => {
+    const i = stars.findIndex((s) => s.id === inspected.id);
+    visit(stars[(i + delta + stars.length) % stars.length].id);
+  };
+  const shift = {
+    "--dx": target ? (0.5 - target.x) * 29 + "%" : "0%",
+    "--dy": target ? (0.5 - target.y) * 29 + "%" : "0%",
+  } as React.CSSProperties;
   return (
-    <section className="space">
+    <section className="space galaxy">
       <div className="map-top">
         <h2>
           <Orbit /> Market galaxy
         </h2>
-        <span>Size by market cap · Color by daily move</span>
-        <button className="option ml-auto" onClick={() => fly("")}>
-          <RotateCcw size={14} />
-          Reset view
-        </button>
+        <span className="galaxy-guide">
+          Size by market cap <i /> Color by daily move
+        </span>
+        <div className="galaxy-scope ml-auto">
+          {target && (
+            <button
+              className="galaxy-parent"
+              title={
+                focus
+                  ? "Explore " + sectors[target.sector]
+                  : "Return to all sectors"
+              }
+              onClick={() => explore(focus ? target.sector : -1)}
+            >
+              {sectors[target.sector]}{" "}
+              <b className={dir(sectorMoves[target.sector])}>
+                {pct(sectorMoves[target.sector])}
+              </b>
+            </button>
+          )}
+          <button className="option" onClick={() => visit("")}>
+            <RotateCcw size={14} />
+            Reset view
+          </button>
+        </div>
       </div>
       <div
-        className={"universe" + (current ? " tracking" : "")}
-        onClick={() => fly("")}
-        style={
-          {
-            "--dx": current ? (0.5 - current.x) * 29 + "%" : "0%",
-            "--dy": current ? (0.5 - current.y) * 29 + "%" : "0%",
-          } as React.CSSProperties
-        }
+        className={"universe" + (target ? " tracking" : "")}
+        onClick={() => visit("")}
+        style={shift}
       >
         <Nebula />
         {canRender && (
           <Suspense>
-            <Scene focus={focus} labels={labels} display={display} />
+            <Scene
+              focus={focus}
+              sector={sector}
+              stars={stars}
+              labels={labels}
+              display={display}
+            />
           </Suspense>
         )}
         <div
-          className={"constellation " + (!ready ? "fallback" : "")}
           ref={labels}
-          style={
-            !ready && current
-              ? {
-                  transformOrigin: "center",
-                  transform:
-                    "scale(2.7) translate(" +
-                    (50 - current.x * 100) +
-                    "%," +
-                    (50 - current.y * 100) +
-                    "%)",
-                }
-              : {}
-          }
+          className={"constellation " + (!ready ? "fallback" : "")}
         >
           {stars.map((s) => {
             const v = move(s, frame.quotes[s.id].p);
+            const x =
+              !ready && target?.id ? 0.5 + (s.x - target.x) * zoom : s.x;
+            const y =
+              !ready && target?.id ? 0.5 + (s.y - target.y) * zoom : s.y;
+            const selected = s.id === focus;
             return (
               <button
                 key={s.id}
-                className={
-                  "star " + dir(v) + (s.id === focus ? " focused" : "")
-                }
+                className={"star " + dir(v) + (selected ? " focused" : "")}
                 aria-label={"Fly to " + s.id}
                 title={s.name + " · " + pct(v)}
+                aria-pressed={selected}
                 onClick={(e) => {
                   e.stopPropagation();
-                  fly(s.id);
+                  visit(s.id);
                 }}
-                style={{ left: s.x * 100 + "%", top: s.y * 100 + "%" }}
+                style={
+                  {
+                    left: s.x * 100 + "%",
+                    top: s.y * 100 + "%",
+                    "--radius": s.r + "px",
+                    "--fx": x * 100 + "%",
+                    "--fy": y * 100 + "%",
+                    "--fz": zoom,
+                  } as React.CSSProperties
+                }
               >
-                <i style={{ width: s.r * 2, height: s.r * 2 }} />
+                <i />
                 <span>
                   {s.id}
-                  {s.id === focus && <b className={dir(v)}>{pct(v)}</b>}
+                  {(selected || s.sector === sector) && (
+                    <b className={dir(v)}>{pct(v)}</b>
+                  )}
                 </span>
-                {s.id === focus && (
+                {selected && (
                   <svg
                     viewBox="-90 -90 180 180"
                     className="reticle"
                     aria-hidden="true"
                   >
-                    <circle r="75" strokeWidth="6" strokeDasharray="1 4.89" />
+                    <circle r="78" strokeWidth="4" strokeDasharray="1 4.89" />
                     <circle
-                      r="65"
+                      r="84"
                       strokeWidth="1.4"
-                      strokeDasharray="28 40.07"
+                      strokeDasharray="37 94.95"
                     />
-                    <path d="M-90 0h26 M90 0h-26 M0 -90v26" strokeWidth="2" />
+                    <path d="M-90 0h17 M90 0h-17 M0 -90v17" strokeWidth="2" />
                   </svg>
                 )}
               </button>
             );
           })}
-          {centers.map(([x, y], i) => (
-            <small
-              className="sector-tag"
-              style={{
-                left: x * 100 + "%",
-                top: (y - 0.188) * 100 + "%",
-                opacity: focus ? 0 : 1,
-              }}
-              key={i}
-            >
-              {sectors[i]}
-            </small>
-          ))}
+          {!target &&
+            (portrait ? portraitCenters : centers).map(([x, y], i) => (
+              <button
+                className="sector-tag galaxy-sector"
+                key={i}
+                aria-label={"Explore " + sectors[i]}
+                title={
+                  sectors[i] + " · Average daily move " + pct(sectorMoves[i])
+                }
+                style={{
+                  left: x * 100 + "%",
+                  top: (y - (portrait ? 0.145 : 0.17)) * 100 + "%",
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  explore(i);
+                }}
+              >
+                {sectors[i]}{" "}
+                <b className={dir(sectorMoves[i])}>{pct(sectorMoves[i])}</b>
+                <ChevronRight size={12} />
+              </button>
+            ))}
         </div>
       </div>
       <div className="map-bottom">
-        <select
-          className="option"
-          value={focus}
-          aria-label="Fly to stock"
-          onChange={(e) => fly(e.target.value)}
+        <div className="galaxy-jump">
+          <button title="Previous stock" onClick={() => step(-1)}>
+            <ChevronLeft size={16} />
+          </button>
+          <select
+            className="option"
+            value={sector < 0 ? focus : "sector" + sector}
+            aria-label="Fly to stock"
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.startsWith("sector")) explore(Number(value.slice(6)));
+              else visit(value);
+            }}
+          >
+            <option value="">All sectors</option>
+            <optgroup label="Sectors">
+              {sectors.map((name, i) => (
+                <option key={name} value={"sector" + i}>
+                  {name}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Stocks">
+              {stars.map((s) => (
+                <option key={s.id}>{s.id}</option>
+              ))}
+            </optgroup>
+          </select>
+          <button title="Next stock" onClick={() => step(1)}>
+            <ChevronRight size={16} />
+          </button>
+        </div>
+        <div
+          className="galaxy-trace"
+          title={inspected.id + " · Session price history"}
         >
-          <option value="">All sectors</option>
-          {stars.map((s) => (
-            <option key={s.id}>{s.id}</option>
-          ))}
-        </select>
-        <Info stock={current ?? byId[symbol]} />
+          <Spark
+            id={inspected.id}
+            t={frame.t}
+            color={"var(--" + dir(value) + ")"}
+          />
+        </div>
+        <Info stock={inspected} />
       </div>
     </section>
   );

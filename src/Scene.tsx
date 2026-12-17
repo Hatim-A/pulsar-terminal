@@ -8,19 +8,22 @@ import {
   AdditiveBlending,
 } from "three";
 import { useReducedMotion } from "framer-motion";
-import { stars } from "./Space";
+import { type GalaxyPoint, galaxyZoom } from "./Space";
 import { useDesk } from "./store";
 import { move, rng } from "./market";
+import { Planet } from "./Planet";
 
 type Props = {
   focus: string;
+  sector: number;
+  stars: GalaxyPoint[];
   labels: RefObject<HTMLDivElement | null>;
   display: (v: boolean) => void;
 };
-function Nodes({ focus, labels, display }: Props) {
+function Nodes({ focus, sector, stars, labels, display }: Props) {
   const { camera, size, invalidate } = useThree();
   const reduced = useReducedMotion();
-  const { theme, frame } = useDesk();
+  const { theme, frame, alarm } = useDesk();
   const aspect = size.width / size.height;
   const coords = useMemo(
     () =>
@@ -32,7 +35,7 @@ function Nodes({ focus, labels, display }: Props) {
             z,
           ),
       ),
-    [aspect],
+    [aspect, stars],
   );
   const colors = useMemo(
     () =>
@@ -44,7 +47,7 @@ function Nodes({ focus, labels, display }: Props) {
               .trim(),
           ),
       ),
-    [theme],
+    [theme, alarm],
   );
   const geometry = useMemo(() => {
     const segments = coords.flatMap((v, i) => [
@@ -55,51 +58,62 @@ function Nodes({ focus, labels, display }: Props) {
       "position",
       new Float32BufferAttribute(segments, 3),
     );
-  }, [coords]);
+  }, [coords, stars]);
   const dust = useMemo(() => {
     const random = rng(21);
-    const xyz = Array.from({ length: 9500 }, () => [
-      (random() - 0.5) * 5,
+    const xyz = Array.from({ length: 6100 }, () => [
+      (random() - 0.5) * 6,
       (random() - 0.5) * 3,
-      random() * 1.6 - 0.85,
+      -random() * 2.4,
     ]).flat();
     return new BufferGeometry().setAttribute(
       "position",
       new Float32BufferAttribute(xyz, 3),
     );
   }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => dust.dispose(), [dust]);
   const target = useRef(new Vector3(0, 0, 4));
+  const projected = useRef(new Vector3());
   useEffect(() => {
-    const i = stars.findIndex((s) => s.id === focus);
+    const i = stars.findIndex((s) =>
+      focus ? s.id === focus : s.sector === sector,
+    );
     if (i < 0) target.current.set(0, 0, 4);
-    else target.current.copy(coords[i]).add(new Vector3(0, 0, 1.24));
+    else {
+      target.current.copy(coords[i]);
+      target.current.z += 4 / galaxyZoom(focus, sector);
+    }
     invalidate();
-  }, [coords, focus, invalidate]);
-  useEffect(() => {
-    display(true);
-  }, [display]);
+  }, [coords, stars, sector, focus, invalidate]);
+  const initialized = useRef(false);
   useFrame((_, delta) => {
+    if (!initialized.current) {
+      display(true);
+      initialized.current = true;
+    }
     const pos = camera.position,
       dest = target.current;
     if (!reduced && pos.distanceTo(dest) > 0.0002) {
-      pos.lerp(dest, 1 - Math.exp(-7 * Math.min(0.055, delta)));
+      pos.lerp(dest, 1 - Math.exp(-7 * Math.min(0.11, delta)));
       invalidate();
     } else pos.copy(dest);
     camera.updateMatrixWorld();
     coords.forEach((p, i) => {
       const node = labels.current?.children[i] as HTMLElement;
       if (!node) return;
-      const v = p.clone().project(camera);
+      const v = projected.current.copy(p).project(camera);
       node.style.left = (v.x + 1) * 50 + "%";
       node.style.top = (1 - v.y) * 50 + "%";
       node.style.setProperty("--zoom", String(4 / (pos.z - p.z)));
+      node.tabIndex = Math.abs(v.x) > 1 || Math.abs(v.y) > 1 ? -1 : 0;
     });
   });
   return (
     <>
       <points geometry={dust}>
         <pointsMaterial
-          size={0.0022}
+          size={0.0024}
           transparent
           opacity={0.52}
           blending={AdditiveBlending}
@@ -107,23 +121,17 @@ function Nodes({ focus, labels, display }: Props) {
         />
       </points>
       <lineSegments geometry={geometry}>
-        <lineBasicMaterial transparent opacity={0.42} color={colors[2]} />
+        <lineBasicMaterial transparent opacity={0.35} color={colors[2]} />
       </lineSegments>
       {stars.map((s, i) => (
-        <mesh
-          position={coords[i]}
+        <Planet
           key={s.id}
-          scale={((size.width < 650 ? 0.65 : 1) * 2 * s.r) / size.height}
-        >
-          <sphereGeometry args={[1, 18, 14]} />
-          <meshStandardMaterial
-            color={move(s, frame.quotes[s.id].p) >= 0 ? colors[0] : colors[1]}
-            roughness={0.3}
-          />
-        </mesh>
+          position={coords[i]}
+          seed={i}
+          scale={(2 * s.r) / size.height}
+          color={move(s, frame.quotes[s.id].p) >= 0 ? colors[0] : colors[1]}
+        />
       ))}
-      <ambientLight intensity={1.4} />
-      <directionalLight position={[-3, 4, 3]} intensity={3.4} />
     </>
   );
 }

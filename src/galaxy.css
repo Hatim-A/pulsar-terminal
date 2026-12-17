@@ -1,0 +1,328 @@
+.galaxy .map-top,
+.galaxy .map-bottom {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--primary) 8%, var(--panel)),
+    var(--panel) 46%
+  );
+}
+.galaxy .map-top {
+  gap: 18px;
+}
+.galaxy-guide i {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--dim);
+  margin: 0 8px 2px;
+}
+.galaxy-scope,
+.galaxy-parent,
+.galaxy-jump {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.galaxy-parent {
+  height: 32px;
+  padding: 0 12px;
+  color: var(--ink);
+  border-radius: 8px;
+  background: var(--raised);
+}
+.galaxy-parent b,
+.galaxy-sector b,
+.galaxy .stock-info b {
+  font-family: var(--mono);
+  font-weight: 550;
+}
+.galaxy .universe {
+  background: #050613;
+}
+.galaxy .universe:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 54%, #01021250);
+  z-index: -1;
+}
+.galaxy .universe .nebula {
+  opacity: 0.89;
+  mask-image: radial-gradient(ellipse 88% 76% at 50% 50%, black 20%, #0006);
+}
+.galaxy .tracking .nebula {
+  opacity: 0.52;
+}
+.galaxy .star {
+  isolation: isolate;
+  min-width: 31px;
+  min-height: 31px;
+}
+.galaxy .star i {
+  width: calc(2 * var(--radius));
+  height: calc(2 * var(--radius));
+  opacity: 0.96;
+  scale: 1;
+  box-shadow:
+    0 0 7px color-mix(in srgb, currentColor 55%, transparent),
+    0 0 21px color-mix(in srgb, currentColor 38%, transparent),
+    inset 0 0 1px currentColor;
+}
+.galaxy .star.focused i {
+  outline: none;
+}
+.galaxy .star span {
+  color: #f8f7ff;
+  font: 600 11.5px var(--mono);
+  padding: 1px 5px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  background: #060719b3;
+  top: calc(50% + var(--radius) * var(--zoom, 1) + 4px);
+}
+.galaxy .star:hover span {
+  background: var(--deep);
+  color: var(--accent);
+}
+.galaxy .star span b {
+  font-weight: 500;
+}
+.galaxy .star.focused,
+.galaxy .fallback .star.focused {
+  --ring: clamp(88px, calc(11.1 * var(--radius) + 11px), 190px);
+}
+.galaxy .star.focused span,
+.galaxy .fallback .star.focused span {
+  font-size: 16px;
+  top: calc(50% + var(--ring) * 0.5 + 7px);
+  padding: 5px 10px;
+  scale: 1;
+  backdrop-filter: blur(8px);
+}
+.galaxy .star .reticle {
+  width: var(--ring);
+  height: var(--ring);
+  max-width: none;
+  opacity: 0.86;
+}
+.galaxy .fallback .star {
+  transition:
+    top 0.7s,
+    left 0.7s;
+  left: var(--fx) !important;
+  top: var(--fy) !important;
+  --zoom: var(--fz) !important;
+}
+.galaxy .fallback .star i {
+  background: radial-gradient(
+    circle at 25% 22%,
+    #ffffffaa,
+    currentColor 29%,
+    #101528 68%,
+    currentColor 93%
+  );
+  transition: transform 0.7s;
+}
+.galaxy-sector {
+  pointer-events: auto;
+  gap: 9px;
+  white-space: nowrap;
+  border-radius: 7px;
+  border: 1px solid #ffffff21;
+  background: #0a0a1cca;
+  font:
+    600 10px Geist,
+    sans-serif;
+  letter-spacing: 0.115em;
+  color: #eeeaff;
+  padding: 5px 9px 5px 11px;
+}
+.galaxy-sector svg {
+  color: var(--accent);
+}
+.galaxy-sector b {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.galaxy-sector:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--ink);
+}
+.galaxy-jump {
+  background: var(--deep);
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  gap: 0;
+}
+.galaxy-jump select.option {
+  height: 33px;
+  border: 0;
+  width: 126px;
+  background: transparent;
+  padding: 3px 7px;
+}
+.galaxy-jump button {
+  width: 32px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.galaxy-jump button:hover {
+  color: var(--accent);
+}
+.galaxy .map-bottom {
+  gap: 25px;
+}
+.galaxy-trace {
+  margin-left: auto;
+  width: clamp(80px, 10vw, 147px);
+}
+.galaxy-trace .spark {
+  display: block;
+  height: 37px;
+  width: 100%;
+}
+.galaxy .stock-info .chosen {
+  background: var(--primary);
+  color: white;
+  border: none;
+  min-height: 36px;
+  font-weight: 600;
+  padding-inline: 16px;
+}
+:root[data-theme="Solar"] .galaxy .stock-info .chosen,
+:root[data-theme="Glacier"] .galaxy .stock-info .chosen {
+  color: #120f15;
+}
+.preview .mini-stars circle {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+@media (max-height: 800px), (max-width: 1120px) {
+  .galaxy .map-top,
+  .galaxy .map-bottom {
+    min-height: 49px;
+    padding: 8px 14px;
+    gap: 10px;
+  }
+  .galaxy .star:not(.focused) span {
+    font-size: 10.5px;
+  }
+  .galaxy-sector {
+    font-size: 9.5px;
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .galaxy-sector b {
+    font-size: 10px;
+  }
+}
+@media (max-width: 1120px) {
+  .galaxy .galaxy-guide {
+    display: none;
+  }
+}
+@media (max-width: 959px) {
+  .galaxy .map-bottom {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .galaxy .stock-info {
+    gap: 10px;
+  }
+  .galaxy .stock-info div + div {
+    padding-left: 10px;
+  }
+  .galaxy-trace {
+    display: none;
+  }
+}
+@media (max-width: 750px) {
+  .galaxy .stock-info div:nth-child(4),
+  .galaxy .stock-info div:nth-child(2) small {
+    display: none;
+  }
+  .galaxy-sector {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    gap: 5px;
+  }
+  .galaxy-sector svg {
+    display: none;
+  }
+  .galaxy .star:not(.focused) span {
+    font-size: 9px;
+    gap: 4px;
+    padding: 1px 2px;
+    top: calc(50% + var(--radius) * var(--zoom, 1) + 1px);
+  }
+}
+@media (max-width: 680px) {
+  .galaxy .map-top,
+  .galaxy .map-bottom {
+    padding: 8px 10px;
+  }
+  .galaxy .map-bottom {
+    flex-direction: row;
+    position: static;
+  }
+  .galaxy-jump {
+    flex: 1;
+    min-width: 0;
+  }
+  .galaxy-jump select.option {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+  .galaxy .stock-info {
+    width: 100%;
+    gap: 10px;
+  }
+  .galaxy .stock-info .chosen {
+    margin-left: auto;
+  }
+  .galaxy .stock-info .logo {
+    display: flex;
+  }
+  .galaxy-trace {
+    display: block;
+    width: 28%;
+  }
+  .galaxy-parent {
+    display: none;
+  }
+  .galaxy .stock-info b,
+  .galaxy .stock-info strong {
+    font-size: 13px;
+  }
+  .galaxy .star.focused span,
+  .galaxy .fallback .star.focused span {
+    font-size: 14px;
+  }
+  .galaxy .map-top h2 {
+    font-size: 14px;
+    gap: 7px;
+  }
+}
+@media (max-width: 379px) {
+  .galaxy .stock-info .logo {
+    display: none;
+  }
+  .galaxy .stock-info .chosen {
+    padding-inline: 9px;
+  }
+  .galaxy-sector {
+    font-size: 8px;
+    gap: 3px;
+    padding: 4px;
+  }
+  .galaxy-sector b {
+    font-size: 9px;
+  }
+}
