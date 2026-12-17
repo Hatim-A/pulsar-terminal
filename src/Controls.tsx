@@ -425,7 +425,7 @@ export function Modal() {
     panel.current
       ?.querySelector(".highlight")
       ?.scrollIntoView({ block: "nearest" });
-  }, [cursor]);
+  }, [cursor, query]);
   const lastFill = account.history.find((o) => o.status === "Filled");
   const commands: [string, () => void, string?][] = [
     ...views.map(([v], i): [string, () => void, string] => [
@@ -497,11 +497,43 @@ export function Modal() {
     t.toLowerCase().includes(query.trim().toLowerCase());
   const actions =
     overlay === "command" ? commands.filter(([title]) => filter(title)) : [];
-  const tickers = stocks.filter((s) => filter(s.id + " " + s.name));
+  // An exact ticker wins over actions that happen to mention the symbol.
+  // Keep the keyboard index in the same order as the visible results.
+  const exact = stocks.find((stock) => stock.id === query.trim().toUpperCase());
+  const tickers = stocks.filter(
+    (stock) => stock !== exact && filter(stock.id + " " + stock.name),
+  );
+  const offset = exact ? 1 : 0;
   const items = [
+    ...(exact ? [() => select(exact.id)] : []),
     ...actions.map((a) => a[1]),
     ...tickers.map((st) => () => select(st.id)),
   ];
+  const stockRow = ({ id, name }: (typeof stocks)[number], i: number) => (
+    <div key={id} className={"result " + (cursor === i ? "highlight" : "")}>
+      <button onClick={() => select(id)}>
+        <Logo id={id} size={25} />
+        {id}
+        <small>{name}</small>
+        <span className="num ml-auto">{price(frame.quotes[id].p)}</span>
+      </button>
+      <button
+        className="icon"
+        title={
+          watch.includes(id) ? "Remove from watchlist" : "Add to watchlist"
+        }
+        onClick={() =>
+          set({
+            watch: watch.includes(id)
+              ? watch.filter((v) => v !== id)
+              : [...watch, id],
+          })
+        }
+      >
+        <Star size={15} fill={watch.includes(id) ? "var(--accent)" : "none"} />
+      </button>
+    </div>
+  );
   const { total, open: unreal, pnl } = summary(account, frame);
   const close = () => open("");
   return (
@@ -560,10 +592,13 @@ export function Modal() {
               />
             </div>
             <div className="results">
+              {exact && stockRow(exact, 0)}
               {actions.length > 0 && <h4>Commands</h4>}
               {actions.map(([title, action, key], i) => (
                 <button
-                  className={"result " + (cursor === i ? "highlight" : "")}
+                  className={
+                    "result " + (cursor === i + offset ? "highlight" : "")
+                  }
                   key={title}
                   onClick={action}
                 >
@@ -573,44 +608,9 @@ export function Modal() {
                 </button>
               ))}
               {actions.length > 0 && tickers.length > 0 && <h4>Stocks</h4>}
-              {tickers.map(({ id, name }, i) => (
-                <div
-                  key={id}
-                  className={
-                    "result " +
-                    (cursor === i + actions.length ? "highlight" : "")
-                  }
-                >
-                  <button onClick={() => select(id)}>
-                    <Logo id={id} size={25} />
-                    {id}
-                    <small>{name}</small>
-                    <span className="num ml-auto">
-                      {price(frame.quotes[id].p)}
-                    </span>
-                  </button>
-                  <button
-                    className="icon"
-                    title={
-                      watch.includes(id)
-                        ? "Remove from watchlist"
-                        : "Add to watchlist"
-                    }
-                    onClick={() =>
-                      set({
-                        watch: watch.includes(id)
-                          ? watch.filter((v) => v !== id)
-                          : [...watch, id],
-                      })
-                    }
-                  >
-                    <Star
-                      size={15}
-                      fill={watch.includes(id) ? "var(--accent)" : "none"}
-                    />
-                  </button>
-                </div>
-              ))}
+              {tickers.map((stock, i) =>
+                stockRow(stock, i + actions.length + offset),
+              )}
               {!items.length && <p>No results</p>}
             </div>
           </>

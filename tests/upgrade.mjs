@@ -68,8 +68,17 @@ try {
       selected,
     );
     await page.keyboard.press("Control+k");
-    await page.locator(".finder input").fill("NVDA");
+    await page.locator(".finder input:focus").fill("NVDA");
+    assert.match(
+      await page.locator(".results .highlight").innerText(),
+      /NVDA.*NVIDIA/s,
+    );
     await page.keyboard.press("Enter");
+    await page.locator(".dialog").waitFor({ state: "hidden" });
+    assert.equal(
+      (await page.locator(".instrument b").innerText()).trim(),
+      "NVDA",
+    );
     {
       await menu("Portfolio");
       await snap("performance", 970);
