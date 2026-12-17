@@ -570,6 +570,7 @@ export default function Chart() {
       show(false);
     }
   }, [comparison]);
+  const secondsLeft = interval * 60 - ((frame.t * 5) % (interval * 60));
   const today = useMemo(
     () => bars(tape, symbol, frame.t, 1 + Math.floor(frame.t / 12))[0],
     [frame, symbol],
@@ -596,9 +597,30 @@ export default function Chart() {
             <Readout key={symbol} value={p} label={"$" + quote(symbol, p)} />
           </strong>
           <span className={"num " + dir(change)}>
-            {change >= 0 ? "+" : ""}
-            {quote(symbol, p - s.base)} ({pct(change)})
+            <i className="quote-change">
+              {change >= 0 ? "+" : ""}
+              {quote(symbol, p - s.base)}{" "}
+            </i>
+            {pct(change)}
           </span>
+        </div>
+        <div
+          className="candle-clock num"
+          title="Simulated time remaining in this candle"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden>
+            <circle cx="10" cy="10" r="8" />
+            <circle
+              cx="10"
+              cy="10"
+              r="8"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={100 - (100 * secondsLeft) / (interval * 60)}
+            />
+          </svg>
+          {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:
+          {String(secondsLeft % 60).padStart(2, "0")}
         </div>
         <div className="stats ml-auto">
           <div

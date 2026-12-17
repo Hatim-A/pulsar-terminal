@@ -105,7 +105,8 @@ const format = (value: number, min: number, max = min) => {
     );
   return formats.get(key)!.format(value);
 };
-export const price = (micros: number) => format(micros / MICRO, 2);
+export const price = (micros: number) =>
+  format(micros / MICRO, 2, Math.abs(micros) < 10000 ? 6 : 2);
 export const quote = (id: string, p: number, extra = 0) =>
   format(p / byId[id].scale, byId[id].precision, byId[id].precision + extra);
 export const quoteInput = (id: string, p: number) =>

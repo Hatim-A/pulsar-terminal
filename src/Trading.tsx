@@ -246,6 +246,7 @@ export function Ticket() {
       </div>
       <form
         className="ticket"
+        data-long={byId[symbol].precision > 6}
         data-side={side}
         onSubmit={(e) => {
           e.preventDefault();

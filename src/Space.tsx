@@ -659,7 +659,7 @@ export function Heatmap() {
                         : { flexGrow: Math.pow(s.cap, 0.55) }),
                     }}
                   >
-                    {mosaic && s.cap >= 1000 && <Logo id={s.id} size={35} />}
+                    <Logo id={s.id} size={mosaic ? 32 : 23} />
                     <strong>{s.id}</strong>
                     <span className="num">{pct(v)}</span>
                     {mosaic && (

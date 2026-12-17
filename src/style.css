@@ -2001,7 +2001,7 @@ select.option {
 .blocks button {
   grid-column: span 4;
 }
-.sector:first-child .blocks button:nth-child(n + 4) {
+.sector:nth-child(3) .blocks button:nth-child(n + 4) {
   grid-column: span 3;
 }
 .ordered .blocks {

@@ -10,6 +10,7 @@ import {
 import "@fontsource/orbitron/latin-900.css";
 import "./style.css";
 import {
+  Flame,
   List,
   Plus,
   ArrowDownUp,
@@ -43,13 +44,27 @@ import "./orbit.css";
 import "./studies.css";
 import "./price.css";
 import "./instruments.css";
+import "./crypto.css";
 import { Equity } from "./Equity";
 const mobileScreen = matchMedia("(max-width:959px)");
 function subscribeMobile(change: () => void) {
   mobileScreen.addEventListener("change", change);
   return () => mobileScreen.removeEventListener("change", change);
 }
+const memeWatch = [
+  "DOGE",
+  "PEPE",
+  "SHIB",
+  "WIF",
+  "BONK",
+  "FLOKI",
+  "TURBO",
+  "BRETT",
+  "PENGU",
+  "POPCAT",
+];
 function Watch({ mobile }: { mobile: boolean }) {
+  const [memes, filter] = useState(false);
   const [direction, sort] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -68,9 +83,10 @@ function Watch({ mobile }: { mobile: boolean }) {
     useShallow(({ watch, symbol, frame }) => ({ watch, symbol, frame })),
   );
   const change = (id: string) => move(byId[id], frame.quotes[id].p);
+  const ids = memes ? memeWatch : watch;
   const entries = direction
-    ? [...watch].sort((a, b) => direction * (change(b) - change(a)))
-    : watch;
+    ? [...ids].sort((a, b) => direction * (change(b) - change(a)))
+    : ids;
   const rowOrder = entries.join(",");
   const SortIcon =
     direction === 0
@@ -82,8 +98,27 @@ function Watch({ mobile }: { mobile: boolean }) {
     <>
       {!mobile && <Equity />}
       <div className="heading">
-        <List /> Watchlist
-        <span className="counter num">{watch.length}</span>
+        <button
+          className="watch-tab"
+          aria-pressed={!memes}
+          onClick={() => {
+            filter(false);
+            list.current?.scrollTo(0, 0);
+          }}
+        >
+          <List /> Watchlist
+        </button>
+        <button
+          className="watch-tab meme-tab"
+          aria-pressed={memes}
+          title="Track ten memecoins"
+          onClick={() => {
+            filter(true);
+            list.current?.scrollTo(0, 0);
+          }}
+        >
+          <Flame /> Memes
+        </button>
         <button
           title={
             direction === 0
@@ -106,13 +141,16 @@ function Watch({ mobile }: { mobile: boolean }) {
         <button
           className="add-symbol"
           title="Edit watchlist"
-          onClick={() => set({ overlay: "symbols" })}
+          onClick={() => {
+            filter(false);
+            set({ overlay: "symbols" });
+          }}
         >
           <Plus />
         </button>
       </div>
       <div className="watch" ref={list}>
-        {!watch.length && (
+        {!ids.length && (
           <button onClick={() => set({ overlay: "symbols" })}>Add coins</button>
         )}
         {entries.map((id) => {

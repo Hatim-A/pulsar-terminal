@@ -60,6 +60,10 @@ try {
       );
     };
     await snap("doge");
+    await click(".meme-tab");
+    assert.equal(await p.locator(".watch>button").count(), 10);
+    await click(".watch-tab:first-child");
+    assert.equal(await p.locator(".watch>button").count(), 8);
     await select("BTC");
     await snap("btc");
     const amount = p.getByLabel("Quantity", { exact: true });
@@ -87,6 +91,7 @@ try {
     );
     await snap("pepe-limit");
     await p.getByLabel("Order type").selectOption("Market");
+    await click(".seg button:first-child");
     await amount.fill("50000000");
     await click(".trade");
     await click(".fill-link");

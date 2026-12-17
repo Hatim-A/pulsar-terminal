@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   assets,
   amountInput,
+  price,
   quoteInput,
   toLots,
   toTicks,
@@ -33,6 +34,7 @@ it("round-trips price and quantity increments across every USDT pair", () => {
   }
   expect(toTicks("DOGE", "0.010005")).toBeNaN();
   expect(toTicks("PEPE", "0.0000123456")).toBe(123456);
+  expect(price(321)).toBe("0.000321");
   expect(toLots("BTC", "0.000015")).toBeNaN();
   expect(toLots("PEPE", "1")).toBeNaN();
 });

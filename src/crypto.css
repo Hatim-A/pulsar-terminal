@@ -1,0 +1,336 @@
+/* Spot instruments share a circular insignia at every scale. */
+.coin-icon {
+  --coin: var(--primary);
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 35% 10%,
+    color-mix(in srgb, var(--coin) 28%, #191932),
+    #101023 79%
+  );
+  box-shadow:
+    0 0 0 1px #ffffff16,
+    0 3px 6px #05040d30;
+}
+.coin-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  scale: 1.1;
+}
+.coin-icon[data-token="DOGE"],
+.coin-icon[data-token="BTC"] {
+  --coin: #ffad2c;
+}
+.coin-icon[data-token="ETH"] {
+  --coin: #58adff;
+}
+.coin-icon[data-token="SOL"] {
+  --coin: #24ffc8;
+}
+.coin-icon[data-token="PEPE"] img {
+  scale: 1.36;
+}
+.panel1 .instrument .coin-icon {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--coin) 50%, transparent),
+    0 0 0 5px #ffffff08,
+    0 0 24px color-mix(in srgb, var(--coin) 29%, transparent);
+}
+.panel1 .instrument {
+  background:
+    radial-gradient(
+      ellipse 65% 140% at 7% -10%,
+      color-mix(in srgb, var(--primary) 22%, transparent),
+      transparent
+    ),
+    linear-gradient(113deg, var(--tint), transparent 59%);
+  box-shadow: inset 0 1px #ffffff0a;
+  gap: clamp(9px, 2.25cqw, 22px);
+}
+.instrument .quote-unit {
+  color: var(--muted);
+  font-size: 0.69em;
+  font-weight: 500;
+  font-style: normal;
+  letter-spacing: 0;
+}
+.instrument b {
+  gap: 3px;
+  white-space: nowrap;
+}
+.instrument b svg {
+  margin-left: 4px;
+  color: var(--accent);
+}
+.instrument .quote {
+  padding-left: clamp(10px, 2cqw, 22px);
+}
+.quote-change {
+  font-style: normal;
+  margin-right: 4px;
+}
+.candle-clock {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+.candle-clock svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  transform: rotate(-90deg);
+  stroke: currentColor;
+  stroke-width: 2.1;
+}
+.candle-clock circle:first-child {
+  opacity: 0.2;
+}
+.candle-clock circle:last-child {
+  transition: stroke-dashoffset 0.44s ease-out;
+}
+.instrument[data-long="true"] .quote strong {
+  font-size: clamp(16px, 3.43cqw, 27px);
+}
+.instrument[data-long="true"] .stats span {
+  font-size: 12px;
+}
+.instrument[data-long="true"] .day-range {
+  width: 6cqw;
+}
+.instrument[data-long="true"] + .mobile-range span {
+  white-space: nowrap;
+}
+.chart-inner:has([data-long="true"]) .profile-caption {
+  right: 109px;
+}
+@container (max-width:980px) {
+  .instrument[data-long="true"] .stats > div:last-child {
+    display: none;
+  }
+  .instrument[data-long="true"] .candle-clock {
+    display: none;
+  }
+}
+@container (max-width:810px) {
+  .instrument .stats > div:last-child {
+    display: none;
+  }
+  .instrument .stats {
+    gap: 10px;
+  }
+}
+@container (max-width:755px) {
+  .instrument[data-long="true"] .stats {
+    display: none;
+  }
+  .instrument[data-long="true"] .quote {
+    margin-left: auto;
+    text-align: right;
+  }
+  .instrument[data-long="true"] .candle-clock {
+    display: flex;
+    order: 2;
+  }
+}
+@container (max-width:681px) {
+  .panel1 .instrument .candle-clock,
+  .instrument[data-long="true"] .candle-clock {
+    display: none;
+  }
+  .instrument .stats span {
+    font-size: 12px;
+  }
+  .instrument .day-range {
+    width: 6cqw;
+  }
+  .instrument .session-range {
+    gap: 6px;
+  }
+}
+@container (max-width:629px) {
+  .instrument .stats {
+    display: none;
+  }
+  .instrument .quote {
+    margin-left: auto;
+  }
+  .instrument[data-long="true"] .quote strong {
+    font-size: clamp(15px, 4cqw, 22px);
+  }
+  .chart-inner:has([data-long="true"]) .profile-caption {
+    display: none;
+  }
+}
+@container (max-width:520px) {
+  .panel1 .instrument {
+    gap: 6px;
+  }
+  .instrument .quote {
+    border: none;
+    padding: 0;
+  }
+  .instrument[data-long="true"] .quote-change,
+  .instrument[data-long="true"] + .mobile-range > span:last-child {
+    display: none;
+  }
+  .chart-inner:has([data-long="true"]) .legend > div:first-child {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+  }
+  .chart-inner:has([data-long="true"]) .legend span {
+    margin-right: 6px;
+  }
+}
+@container (max-width:410px) {
+  .instrument .quote-unit {
+    font-size: 11px;
+  }
+  .instrument button {
+    gap: 9px;
+  }
+  .instrument[data-long="true"] button svg {
+    display: none;
+  }
+  .instrument .quote > span {
+    font-size: 11px;
+  }
+}
+@container (max-width:344px) {
+  .instrument b {
+    font-size: 15px;
+  }
+  .instrument small {
+    font-size: 10px;
+  }
+  .instrument[data-long="true"] .logo {
+    width: 27px !important;
+    height: 27px !important;
+  }
+  .instrument[data-long="true"] .quote strong {
+    font-size: 14px;
+  }
+  .instrument .quote-change {
+    display: none;
+  }
+}
+@container (max-width:305px) {
+  .instrument[data-long="true"] .logo,
+  .instrument .quote-unit {
+    display: none;
+  }
+}
+.ticket[data-long="true"] .seg button {
+  min-width: 0;
+}
+@container (max-width:383px) {
+  .ticket[data-long="true"] .seg button span {
+    flex-direction: column;
+    gap: 0;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .ticket[data-long="true"] .seg .side-price {
+    border: none;
+    padding: 0;
+    margin: 0;
+    letter-spacing: -0.02em;
+    font-size: 11.5px;
+  }
+  .ticket[data-long="true"] .seg button svg {
+    display: none;
+  }
+}
+@container (max-width:268px) {
+  .ticket[data-long="true"] .seg .side-price {
+    font-size: 10.5px;
+  }
+  .ticket .trade svg {
+    display: none;
+  }
+}
+.panel0 .heading {
+  padding-inline: 12px;
+  gap: 6px;
+}
+.panel0 .heading .watch-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  height: 100%;
+  padding: 0 3px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 570;
+}
+.panel0 .heading .watch-tab svg {
+  color: inherit;
+  width: 16px;
+  height: 16px;
+}
+.panel0 .heading .watch-tab[aria-pressed="true"] {
+  color: var(--ink);
+}
+.panel0 .heading .watch-tab[aria-pressed="true"] svg,
+.panel0 .heading .watch-tab:hover {
+  color: var(--accent);
+}
+.panel0 .heading .meme-tab[aria-pressed="true"] svg,
+.panel0 .heading .meme-tab:hover svg {
+  color: var(--gold);
+  fill: color-mix(in srgb, var(--gold) 24%, transparent);
+}
+.panel0 .heading .watch-tab[aria-pressed="true"]::after {
+  position: absolute;
+  content: "";
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 -2px 12px var(--primary);
+}
+@container (max-width:260px) {
+  .panel0 .heading {
+    gap: 3px;
+    padding-inline: 7px;
+  }
+  .panel0 .heading .watch-tab {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .panel0 .heading .watch-tab:first-child svg {
+    display: none;
+  }
+}
+@container (max-width:209px) {
+  .panel0 .heading .watch-tab svg {
+    display: none;
+  }
+  .panel0 .heading .watch-tab {
+    padding: 0;
+    font-size: 11px;
+  }
+  .panel0 .heading {
+    gap: 5px;
+  }
+}
+.heat .tiles:not(.mosaic) .coin-icon {
+  display: none;
+}
+@media (min-height: 870px) and (min-width: 1260px) {
+  .heat .tiles:not(.ordered) .coin-icon {
+    display: flex;
+    position: absolute;
+    top: 6px;
+    left: 6px;
+  }
+  .heat .tiles:not(.ordered) .blocks button {
+    position: relative;
+  }
+}
