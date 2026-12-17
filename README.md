@@ -1,18 +1,28 @@
-# Pulsar
+# Pulsar · Crypto terminal
 
-A browser-based paper trading terminal for a single simulated US trading day. The prices, books, news, index baskets, positions and fills are fictional. The app runs locally without keys, a broker, logins or market-data requests.
+Explore 37 simulated USDT pairs, fly through a galaxy of coins and practice spot trading with a 100,000 USDT paper wallet. The browser generates every price, order book, headline and fill. Everything runs locally without API keys, a wallet connection or a market feed.
 
-![Pulsar with a simulated NVIDIA chart, watchlist, market galaxy, order book, positions and paper order entry](docs/images/terminal.png)
+![Pulsar with a DOGE/USDT chart, crypto watchlist, depth, open positions and paper order entry](docs/images/terminal.png)
+
+## Explore the galaxy
+
+Press **2**. Each planet represents one token. Its radius scales logarithmically with simulated market cap, and its atmosphere shows the direction of the return. Pick **5m**, **30m** or **Day** to change the time window. Choose a sector to zoom into its cluster or a coin to fly straight to it.
+
+![The six crypto clusters around a procedurally drawn accretion disk](docs/images/galaxy.webp)
+
+**Tour movers** visits the six largest absolute moves, spending five seconds on each. The route stays fixed while quotes update. Select a planet to leave the tour, choose a different return window, or use **Esc** to return to all sectors. The close-up has three return windows, one-click peer navigation on desktop and a shortcut to the paper ticket.
+
+![A ringed Bitcoin planet with three return traces and nearby major coins](docs/images/flight.webp)
 
 ## See it in motion
 
-Start with NVIDIA beside a simulated index and a peer. Follow a paper order through its execution receipt, inspect liquidity in Flow, set linked exits and simulate a crash. The recording also visits the depth landscape, market galaxy, heatmap, sector radar, portfolio and news globe.
+The walkthrough switches from DOGE to PEPE, compares the meme basket, fills a paper order, inspects depth and flies into the galaxy. It also visits the heatmap, radar, portfolio, news globe, replay and crash simulation.
 
 ![Recorded walkthrough of all seven views](docs/demo.gif)
 
 ## Run locally
 
-Use Node.js 22.12 or later and npm. The lockfile pins the dependency tree.
+Use Node.js 22.12 or later and npm.
 
 ```sh
 npm ci
@@ -27,80 +37,62 @@ npm run build
 npm run preview -- --port 4173 --strictPort
 ```
 
-## Trace a paper fill
+## Try a trade
 
-1. Open **History** and select **Filled** on one of the three starting trades. For a new order, choose **View fill** in the confirmation. The Portfolio ledger and the **Last fill receipt** command also open receipts.
-2. Check how many shares traded at each price. The chart ends at the execution. The dashed line marks the weighted average. The cost beyond the best price compares the actual total with a hypothetical fill entirely at the best bid or ask at that instant.
-3. Select **Replay fill in Flow** to see the book at execution. Trading stays disabled until you exit replay. Press **R** to return to the latest simulated quote.
+1. Select **Memes** above the watchlist. It shows DOGE, PEPE, SHIB, WIF, BONK, FLOKI, TURBO, BRETT, PENGU and POPCAT. Return to **Watchlist** to see your own saved list. Use the arrows to sort by gain or loss.
+2. Pick PEPE and enter `50000000` in Quantity, or choose BTC and enter `0.001`. Check the best executable price, estimated total and buying power before submitting. A click on a price in the order book or a right-click on the chart prepares a limit order for review.
+3. Choose **View fill** after submitting a market order. The execution receipt shows the quantity taken at each price, weighted average, total cost and difference from the best quote. Select **Replay fill in Flow** to jump to the exact book used for the fill. Press **R** to return to the current quote.
+4. Choose DOGE, open **Exits**, enter 10 and link a stop and target. The pair reserves those ten tokens once. Trigger **Market crash** and inspect History. A stop can execute below its trigger if prices gap down. Clearing alert mode keeps the simulated price movement and fills.
+5. Open **Portfolio** to see the equity curve, allocation, realized and unrealized P&L. Export a CSV journal of the current account. Refreshing the page starts the simulation again.
 
-For example, the [sample receipt](docs/images/receipt.webp) shows 2,700 shares bought across three levels. At the best ask of $28.00, the order would have cost $75,600.00. Only 1,788 shares were available there. The other 912 shares brought the total to $75,612.15. The average was $28.0045 per share.
+### Prices and quantities
 
-## Read order flow
+Every pair has its own price tick and quantity step. The simulator uses `$` as a short display label for USDT. The table shows the increments used in this project. These are fictional exchange rules.
 
-Press **7** or choose **Flow** in the order book. Choose a 2, 5, 10 or 15 minute window. Brighter cells indicate larger resting orders. Each vertical column represents five seconds. The white line tracks price, bubbles highlight high-volume intervals and the lower bars keep every interval. Use the layer buttons to isolate individual signals.
+| Pair | Price tick in USDT | Quantity step |
+| --- | ---: | ---: |
+| BTC/USDT | 0.1 | 0.00001 BTC |
+| ETH/USDT | 0.01 | 0.0001 ETH |
+| SOL/USDT | 0.001 | 0.001 SOL |
+| DOGE/USDT | 0.00001 | 0.1 DOGE |
+| PEPE/USDT | 0.0000000001 | 10,000 PEPE |
 
-Select the map or a time-and-sales row to freeze the window. Step through snapshots with **←** and **→** on the chart. **Home** and **End** jump to the edges. The book shows the best quotes and the size imbalance across 16 levels per side. **Replay here** rewinds the account to that instant. **Resume** releases the snapshot. While the market is running, selecting a bid or ask prepares a limit ticket for review.
+The broker works in integer ticks and lots. The product of one tick and one lot is one millionth of a USDT. Market orders must fill completely by walking up to 16 levels. A resting limit reserves USDT or tokens until a complete fill becomes available or you cancel it. There are no trading fees, shorts or leverage. The book is a seeded snapshot, so two orders at the same instant can encounter identical liquidity.
 
-Volume delta is uptick volume minus downtick volume. A flat price carries the previous direction. The engine aggregates simulated trades into five-second samples, so direction is an estimate. The point of control (POC) shows the bottom of the price band with the most volume.
+## Explore the desk
 
-## Inside the terminal
-
-- **Workspace.** The navigation rail links all seven views. Press **F** on desktop to give the chart more space alongside depth, the ticket and positions. Press it again to restore your layout. On a phone, scroll to reveal the panel shortcuts.
-- **Account and market.** Select the orbital equity card to inspect performance. The eye masks the card and footer totals. The breadth strip counts advancing and declining stocks and opens Radar. Each bar represents one stock, with height tied to the size of its move.
-- **Tracking.** Use the arrows above the watchlist to cycle through gainers, decliners and your saved sequence. The targeting ring in the galaxy preview follows the selected symbol. Click the preview to fly to it.
-- **Chart exports.** The camera button saves a simulated PNG on desktop and mobile with the symbol, interval, exchange time, visible indicators and drawings. Turn off **Trades, orders & alerts** to omit those levels. The ruler and news popovers are interactive overlays and stay out of the export.
-- **Order sizing.** The Buy and Sell controls show the best ask and bid. The meter shows how much available cash or how many available shares the order uses. **10%**, **25%**, **50%** and **Max** prepare a whole-share quantity from available buying power or unreserved shares. Market buys use the current asks. Limit buys use the entered price. Review the quantity before submitting. A later tick can change the amount that will fill. The submit button explains invalid quantities, insufficient buying power and unavailable shares. Limit prices use whole cents.
-
-## Work directly on the chart
-
-| Task | Controls |
+| View | What to try |
 | --- | --- |
-| Find volume by price | Enable **Volume profile** in Indicators. The horizontal bars on the left recalculate for the candles in view as you pan or zoom. The highlighted band marks the busiest range. The profile also appears in PNG exports. |
-| Compare performance | Press **C**, choose **Compare** or select a benchmark in the ticker. Pick another stock in the third card. Drag across the plot or focus it and use the arrow keys. The readout shows the gap to the benchmark in percentage points. |
-| Measure a move | Choose the ruler and select two candle closes in either direction. The readout includes price change, return, elapsed minutes and total volume across both endpoints and the bars between them. |
-| Check a news reaction | Select a lightning bolt above the time axis. Read the headline and price reaction, then choose **Replay event** to jump to the release. The **News events** indicator controls the pins. |
-| Prepare a limit | Right-click the plot or select the circled plus and tap a level. Fine-tune the price in cents. **Buy limit** or **Sell limit** fills the ticket for review. Submit separately. |
-| Set a price alert | Pick a price and choose **Alert**, or open the bell. Use the percentage presets or type a target and choose **Create alert**. The bell shows active levels, their distance from the current quote and recent activity. |
+| Terminal | Adjust candles from 1m to 1h, inspect EMA 9, SMA 20, VWAP and volume, mark levels, draw rays and trend lines, measure between closes or export a PNG. The clock beside the price shows the simulated time until the next candle on wide panels. |
+| Galaxy | Click the watchlist preview to center the active pair, then follow a peer, select another sector or start the tour. The map remains selectable without WebGL. |
+| Heatmap | Switch between sector groups, a treemap sized by market cap and a return ranking. Changing the time window updates the tiles, ranks and sparklines together. |
+| Radar | Pick a sector or filter the ranking by direction. Distance from the center measures the magnitude of the move. |
+| Portfolio | Select a ring segment to see its weight. Switch between the last 15 minutes, hour and session. Select a ledger entry for the full receipt. |
+| Atlas | Rotate the globe, choose a headline and inspect the price reaction. Arcs lead to a fictional venue in Singapore. The reaction window grows to five minutes as observations arrive. Replay an event to inspect its effect. |
+| Flow | Freeze a liquidity snapshot on the chart or tape. Use the arrow keys to step through time and Home or End to inspect a boundary. Replay from any snapshot, or return to the latest book to prepare a limit order. |
 
-The benchmarks are fictional baskets of the 37 simulated stocks. The day view uses the prior close. The shorter windows use the first observation in the visible period. Replay limits the comparison to the selected point in the session.
+**Chart and research.** The volume profile recalculates on pan and zoom. POC marks the busiest price band. Compare overlays a second token and a synthetic basket. TOTAL covers all pairs, MEME covers the Memecoins cluster, SOL ECO covers the Solana cluster and DEFI covers decentralized finance. Their capitalization weights start at the opening marks. The broader Memes watchlist also includes Solana tokens. Lightning pins show fictional news and provide a direct route into replay.
 
-## Try a session
+**Liquidity.** Each column in Flow spans five simulated seconds. Brighter cells indicate more resting liquidity. Bubbles highlight high volume. Volume delta estimates buying and selling from upticks and downticks, carrying the last direction through unchanged prices. The 3D depth landscape shows resting size by price and time. Expand it and click a level to pin the snapshot. Arrow keys step through prices and time.
 
-1. **Pick a symbol.** Click a watchlist row or the chart title. Use the stars in the instrument picker to customize the list. Choose a timeframe to aggregate five-second observations into candles. Narrow screens group the six intervals into a picker.
-2. **Mark a level.** Choose a horizontal level in the left toolbar, then click a candle. Trend lines and rays take two distinct times. Use the trash icon to clear drawings for the selected instrument. The Indicators menu controls EMA 9, SMA 20, VWAP, volume, volume profile and trade overlays. Alerts and news pins can be hidden independently.
-3. **Trade the simulation.** Enter a whole-share quantity and choose Buy or Sell. Market orders walk the opposite side of the book. Click a price row to prefill a limit order. A nonmarketable limit reserves funds or shares until filled or canceled. Check Positions, Open orders and History, then click Equity in the footer for realized and unrealized P&L.
-4. **Inspect liquidity.** Move along the stepped depth curve to inspect cumulative size. Select a point to set the side and price of a limit order. Click 3D Depth and rotate the perspective view. Height represents resting shares. Distance from the center represents price levels and the receding axis represents time. Expand the surface and select a level to pin a snapshot for inspection. Left and right arrows step through prices, up and down step through time. Clear the pin to resume live updates.
-5. **Explore the market.** Select Galaxy, fly into a sector, choose a planet and use Trade to bring it into the terminal. Color follows daily return, size follows market cap and clusters group sectors. The Heatmap animates between sector groups, a treemap with area proportional to market cap, and a return ranking. Switch between 5 minutes, 30 minutes and the day to change the ranking, tile colors and price traces together.
-6. **Find a mover.** Radar plots each stock in its sector. Distance from the center tracks the size of the move. Mint means up and coral means down. Select a sector to isolate its stocks or use Rising and Falling to filter the ranked list. Click a node to inspect its price history and choose Trade to open the terminal.
-7. **Review performance.** Portfolio shows the equity curve, total P&L, holdings and trade history. Switch between 15 minutes, an hour and the full day. The badge beside the balance measures the change over that interval. Select an allocation ring segment or its row to see the dollar amount and weight.
-8. **Stress the account.** Set a price alert from the bell and press Market crash. The selloff moves prices, can execute pending orders and switches the interface to alert colors. Exit alert clears the warning colors while retaining the simulated trades and prices.
-9. **Go back.** Replay pauses the simulation and lets you scrub or play through elapsed time. Positions, quotes, order status and history reflect the selected instant. The miniature chart traces the selected terminal stock across the paused session. On desktop, use the diamonds below the curve to jump to news events. Trading is disabled. Exit replay restores the session.
-10. **Make it yours.** On desktop, click Layout, drag panels to swap them and drag dividers to resize. Save layout persists the arrangement. Settings offers Pulsar, Solar and Glacier themes. Sound defaults to off. The first-load intro can be skipped.
+**Workspace.** On desktop, use Layout to drag panels, resize with dividers and save the arrangement. Press F for a larger chart. On phones, scroll to reveal panel shortcuts. The first-load intro is skippable. Pulsar, Solar and Glacier restyle the desk. Alerts can be set from a chart level or the bell. Optional sound starts off.
 
-### Test a linked exit
-
-1. Start with the seeded NVDA position. Select **Exits** in Order entry or the shield beside the holding. Choose 10 shares and review the two levels. The projected dollar changes use the current mark. Realized P&L uses the position’s cost basis.
-2. Choose **Link paper exits**. The pair reserves 10 shares. The chart shows the stop and target if they are within the visible price range. You can cancel the pair from Open orders to release the shares.
-3. With the pair still open, press **Market crash**. A stop that triggers sells into the available bids, so a gap can move the fill below the chosen stop. Check History and the Portfolio ledger. **CSV** downloads the simulated journal for the displayed point in time.
-
-### Investigate an event
-
-Press **6** to open Atlas. Drag the globe, zoom with the controls, or choose a report from the wire. Arcs connect fictional reporting locations to New York. The reaction chart measures the affected stocks from the last quote before release. The diamond marks the event. The window grows to five minutes as observations arrive. Choose **Replay on** to rewind the terminal to that report. On phones, use the arrows above the map to switch reports and the floating terminal controls to jump between panels.
+**Replay.** Scrubbing restores quotes, balances, positions, orders and history at the selected observation. Paper trading pauses in replay. The UTC clock runs continuously through midnight. Day returns use the opening mark of this simulation, including in a session left running past midnight.
 
 ## Screens
 
 | Order flow | Execution receipt |
 | --- | --- |
-| ![Liquidity by time and price, volume profile and five-second trades](docs/images/flow.webp) | ![Paper execution across three price levels with average cost and a replay action](docs/images/receipt.webp) |
+| ![Liquidity by time and price, volume profile and five-second trades](docs/images/flow.webp) | ![A fractional BTC order across multiple ask levels with average cost and a replay action](docs/images/receipt.webp) |
 
 | Benchmark and peer | Chart price actions |
 | --- | --- |
-| ![Comparison of a stock, a synthetic index and a second stock](docs/images/compare.webp) | ![An exact price selected on the chart with buy limit, sell limit and alert controls](docs/images/price-actions.webp) |
+| ![Comparison of DOGE, MEME and BTC](docs/images/compare.webp) | ![An exact price selected on the chart with buy limit, sell limit and alert controls](docs/images/price-actions.webp) |
 | [Candle measurement](docs/images/ruler.webp) | [Price alert preview](docs/images/alerts.webp) |
 
 | Liquidity history | Market capitalization |
 | --- | --- |
-| ![Pinned order book level on an expanded depth surface](docs/images/liquidity.webp) | ![Treemap of 37 simulated stocks grouped by relative size](docs/images/mosaic.webp) |
+| ![Pinned order book level on an expanded depth surface](docs/images/liquidity.webp) | ![Treemap of 37 simulated tokens grouped by relative size](docs/images/mosaic.webp) |
 
 | Focus mode | Ranked watchlist |
 | --- | --- |
@@ -109,18 +101,18 @@ Press **6** to open Atlas. Drag the globe, zoom with the controls, or choose a r
 
 | Atlas | Linked exits |
 | --- | --- |
-| ![Globe showing the route of a simulated chip contract report and its price reaction](docs/images/atlas-focus.webp) | ![Linked stop and target preview for a paper holding](docs/images/exits.webp) |
+| ![Globe showing the route of a fictional Dogecoin payment report and its price reaction](docs/images/atlas-focus.webp) | ![Linked stop and target preview for a paper holding](docs/images/exits.webp) |
 | [Sector news](docs/images/atlas.webp) | [Open exits on the chart](docs/images/protected.webp) |
 
 | Radar | Portfolio |
 | --- | --- |
 | ![Live sector sweep, market breadth and momentum leaders](docs/images/radar.webp) | ![Historical equity and position weights](docs/images/portfolio.webp) |
-| [Focus on energy](docs/images/sector.webp) | [Inspect a holding and total P&L](docs/images/allocation.webp) |
+| [Focus on AI and infrastructure](docs/images/sector.webp) | [Inspect a holding and total P&L](docs/images/allocation.webp) |
 
 | Galaxy | Heatmap |
 | --- | --- |
 | ![Sector clusters around a procedural galaxy](docs/images/galaxy.webp) | ![Six sectors with intraday sparklines](docs/images/heatmap.webp) |
-| [Fly to AAPL](docs/images/flight.webp) | [Daily return](docs/images/rank.webp) · [Five-minute moves](docs/images/momentum.webp) |
+| [Fly to Bitcoin](docs/images/flight.webp) | [Daily return](docs/images/rank.webp) · [Five-minute moves](docs/images/momentum.webp) |
 
 | Replay | Crash |
 | --- | --- |
@@ -148,19 +140,19 @@ Letter shortcuts pause while typing into a field. The ticker stops on hover or k
 
 | Module | Responsibility |
 | --- | --- |
-| [market.ts](src/market.ts) | Seeded five-second observations for 37 stocks, shared market and sector factors, company noise, volume, catalysts, OHLCV aggregation and synthetic depth |
-| [broker.ts](src/broker.ts) | Pure TypeScript matching, cash and share reservations, weighted cost basis, realized gains, unrealized mark-to-market and cancellation |
+| [market.ts](src/market.ts) | Seeded five-second observations for 37 crypto pairs, shared market and sector factors, token-specific noise, volume, catalysts, OHLCV aggregation and synthetic depth |
+| [broker.ts](src/broker.ts) | Pure TypeScript matching, USDT and token reservations, weighted cost basis, realized gains, unrealized mark-to-market and cancellation |
 | [flow.ts](src/flow.ts) and [volumeProfile.ts](src/volumeProfile.ts) | Trade direction, price bands, volume delta and a chart primitive drawn behind the visible candles |
 | [Flow.tsx](src/Flow.tsx) and [flowMap.ts](src/flowMap.ts) | Time and price canvas, decaying book history, selectable snapshots, tape and replay |
 | [Receipt.tsx](src/Receipt.tsx) | Execution trace, per-level breakdown, price improvement, realized P&L and a shortcut to historical depth |
 | [store.ts](src/store.ts) | Zustand session, account snapshots, replay clock, alerts, sound and crash injection |
-| [Equity.tsx](src/Equity.tsx) and [orbit.css](src/orbit.css) | Account horizon, exchange session, breadth and responsive navigation |
+| [Equity.tsx](src/Equity.tsx) and [orbit.css](src/orbit.css) | Account horizon, continuous UTC clock, breadth and responsive navigation |
 | [Chart.tsx](src/Chart.tsx) and [snapshot.ts](src/snapshot.ts) | TradingView Lightweight Charts, indicator calculations, crosshair readouts, time/price drawings and local PNG exports |
 | [studies.ts](src/studies.ts), [Benchmarks.tsx](src/Benchmarks.tsx), [Compare.tsx](src/Compare.tsx) and [Studies.tsx](src/Studies.tsx) | Basket weights, replay-bounded returns, candle measurements and news pins |
 | [PriceTool.tsx](src/PriceTool.tsx), [priceActions.ts](src/priceActions.ts) and [Alerts.tsx](src/Alerts.tsx) | Price picking, limit drafts shared with the ladder, alert levels and crossing previews |
 | [Trading.tsx](src/Trading.tsx), [Landscape.tsx](src/Landscape.tsx) and [depthMesh.ts](src/depthMesh.ts) | Price ladder, paper ticket, account tables and projected 3D depth with level selection |
 | [Space.tsx](src/Space.tsx) and [Scene.tsx](src/Scene.tsx) | Procedural star field, Framer Motion tile transitions and lazy Three.js scene via React Three Fiber |
-| [Planet.tsx](src/Planet.tsx) and [treemap.ts](src/treemap.ts) | Seeded shader terrain and an aspect-aware partition of market capitalization |
+| [Planet.tsx](src/Planet.tsx), [singularity.ts](src/singularity.ts) and [treemap.ts](src/treemap.ts) | Seeded shader terrain, orbital rings, gravitational lensing artwork and an aspect-aware partition of market capitalization |
 | [analytics.ts](src/analytics.ts), [Radar.tsx](src/Radar.tsx) and [Performance.tsx](src/Performance.tsx) | Windowed returns, sector breadth, transaction-aware equity sampling and inspectable allocation weights |
 | [Motion.tsx](src/Motion.tsx), [Trace.tsx](src/Trace.tsx) and [Timeline.tsx](src/Timeline.tsx) | Quote changes, cumulative depth, SVG traces, event markers and replay controls |
 | [Exits.tsx](src/Exits.tsx) and [journal.ts](src/journal.ts) | Linked sell exits, reward and risk preview, CSV journal of open orders, fills and cancellations |
@@ -182,6 +174,8 @@ npm run check:orbit
 npm run check:studies
 npm run check:prices
 npm run check:flow
+npm run check:crypto
+npm run check:galaxy
 npm run demo
 ```
 
@@ -193,11 +187,13 @@ npm run demo
 | `check:next` | Linked exits, crash fills, phone navigation, Atlas, event replay and CSV |
 | `check:orbit` | Layout fit, sorting, galaxy tracking, sizing, Focus, PNG, privacy, breadth and themes |
 | `check:studies` | Quotes, comparisons, ruler, news pins, depth inspection and sector flights |
-| `check:prices` | Touch and right-click selection, cent-level adjustments, draft-only behavior, alert presets, replay locks and treemap count |
-| `check:flow` | Volume profile, snapshot controls, tape boundaries, limit drafting, budget guards, fill reconciliation and receipt replay on four viewport sizes |
+| `check:prices` | Touch and right-click selection, tick-level adjustments, draft-only behavior, alert presets, replay locks and treemap count |
+| `check:flow` | Volume profile, snapshot controls, tape boundaries, limit drafting, budget guards, fill reconciliation and receipt replay on desktop and phone |
+| `check:crypto` | Fractional BTC, memecoin lists, ten-decimal PEPE quotes, limit drafts, receipts, replay, alerts, exits and overflow |
+| `check:galaxy` | Planet count, return windows, peer navigation, tour progression, keyboard escape, narrow screens and the 2D fallback |
 | `demo` | Records the walkthrough and main screenshots using Chromium, Bash and FFmpeg |
 
-The unit tests need only Node and npm.
+The unit tests need only Node and npm. Browser scripts save captures locally. The demo script also updates the recorded GIF and the main README screenshots.
 
 The bundled orbital sunrise is generated offline. To regenerate it with Node and ImageMagick, run `node scripts/horizon.mjs`. The website uses a single local WebP texture and adjusts its hue for each theme.
 
@@ -209,4 +205,6 @@ The production output is a static site. Use the included [Vercel](vercel.json) o
 
 See [HANDOFF.md](HANDOFF.md) for design reviews, validation, limitations and the session model.
 
-TradingView Lightweight Charts™ © 2026 TradingView, Inc. Distributed under Apache License 2.0. [TradingView](https://www.tradingview.com/) · [Library license](https://github.com/tradingview/lightweight-charts/blob/master/LICENSE). Company names and marks identify simulated instruments. Pulsar has no affiliation with those companies.
+Token icons are bundled as local SVGs. The project uses [Web3icons](https://github.com/0xa3k5/web3icons) under the [MIT license](public/web3icons-LICENSE.txt) alongside seven custom badges. Names and marks identify simulated instruments and imply no affiliation.
+
+TradingView Lightweight Charts™ © 2026 TradingView, Inc. Distributed under Apache License 2.0. [TradingView](https://www.tradingview.com/) · [Library license](https://github.com/tradingview/lightweight-charts/blob/master/LICENSE).
