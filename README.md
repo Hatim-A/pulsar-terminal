@@ -6,7 +6,7 @@ A browser-based paper trading terminal for a single simulated US trading day. Th
 
 ## See it in motion
 
-Watch the list rank movers, enter Focus mode, then follow a paper fill, linked exits, a turn through 3D depth, a flight to Apple, the heatmap, sector radar, portfolio inspection, global news, replay and a simulated crash.
+Start with NVIDIA beside a simulated index and a peer. Follow a paper order through a fill, linked exits and a crash. The recording also visits the depth landscape, market galaxy, heatmap, sector radar, portfolio and news globe.
 
 ![Recorded walkthrough of all six views](docs/demo.gif)
 
@@ -32,16 +32,28 @@ npm run preview -- --port 4173 --strictPort
 - **Workspace.** The navigation rail links all six views. Press **F** on desktop to give the chart more space alongside depth, the ticket and positions. Press it again to restore your layout. On a phone, scroll to reveal the panel shortcuts.
 - **Account and market.** Select the orbital equity card to inspect performance. The eye masks the card and footer totals. The breadth strip counts advancing and declining stocks and opens Radar. Each bar represents one stock, with height tied to the size of its move.
 - **Tracking.** Use the arrows above the watchlist to cycle through gainers, decliners and your saved sequence. The targeting ring in the galaxy preview follows the selected symbol. Click the preview to fly to it.
-- **Chart exports.** The camera button on wider charts saves a simulated PNG with the symbol, interval, exchange time, visible indicators and drawings. Turn off **Trades & orders** first to omit position and order markers.
-- **Order sizing.** **10%**, **25%**, **50%** and **Max** prepare a whole-share quantity from available buying power or unreserved shares. Market buys use the current asks. Limit buys use the entered price. Review the quantity before submitting. A later tick can change the amount that will fill.
+- **Chart exports.** The camera button saves a simulated PNG on desktop and mobile with the symbol, interval, exchange time, visible indicators and drawings. Turn off **Trades, orders & alerts** to omit those levels. The ruler and news popovers are interactive overlays and stay out of the export.
+- **Order sizing.** The Buy and Sell controls show the best ask and bid. The meter shows how much available cash or how many available shares the order uses. **10%**, **25%**, **50%** and **Max** prepare a whole-share quantity from available buying power or unreserved shares. Market buys use the current asks. Limit buys use the entered price. Review the quantity before submitting. A later tick can change the amount that will fill.
+
+## Work directly on the chart
+
+| Task | Controls |
+| --- | --- |
+| Compare performance | Press **C**, choose **Compare** or select a benchmark in the ticker. Pick another stock in the third card. Drag across the plot or focus it and use the arrow keys. The readout shows the gap to the benchmark in percentage points. |
+| Measure a move | Choose the ruler and select two candle closes in either direction. The readout includes price change, return, elapsed minutes and total volume across both endpoints and the bars between them. |
+| Check a news reaction | Select a lightning bolt above the time axis. Read the headline and price reaction, then choose **Replay event** to jump to the release. The **News events** indicator controls the pins. |
+| Prepare a limit | Right-click the plot or select the circled plus and tap a level. Fine-tune the price in cents. **Buy limit** or **Sell limit** fills the ticket for review. Submit separately. |
+| Set a price alert | Pick a price and choose **Alert**, or open the bell. Use the percentage presets or type a target and choose **Create alert**. The bell shows active levels, their distance from the current quote and recent activity. |
+
+The benchmarks are fictional baskets of the 37 simulated stocks. The day view uses the prior close. The shorter windows use the first observation in the visible period. Replay limits the comparison to the selected point in the session.
 
 ## Try a session
 
-1. **Pick a symbol.** Click a watchlist row or the chart title. Use the stars in the instrument picker to customize the list. Click a timeframe to aggregate the same five-second observations into different candles.
-2. **Mark a level.** Choose a horizontal level in the left toolbar, then click a candle. Trend lines and rays take two distinct times. Use the trash icon to clear drawings for the selected instrument. The Indicators menu controls EMA 9, SMA 20, VWAP, volume and trade overlays. To declutter the chart, turn off Trades & orders.
+1. **Pick a symbol.** Click a watchlist row or the chart title. Use the stars in the instrument picker to customize the list. Choose a timeframe to aggregate five-second observations into candles. Narrow screens group the six intervals into a picker.
+2. **Mark a level.** Choose a horizontal level in the left toolbar, then click a candle. Trend lines and rays take two distinct times. Use the trash icon to clear drawings for the selected instrument. The Indicators menu controls EMA 9, SMA 20, VWAP, volume and trade overlays. Alerts and news pins can be hidden independently.
 3. **Trade the simulation.** Enter a whole-share quantity and choose Buy or Sell. Market orders walk the opposite side of the book. Click a price row to prefill a limit order. A nonmarketable limit reserves funds or shares until filled or canceled. Check Positions, Open orders and History, then click Equity in the footer for realized and unrealized P&L.
-4. **Inspect liquidity.** Move along the stepped depth curve to inspect cumulative size. Select a point to set the side and price of a limit order. Click 3D Depth and rotate the perspective view. Height represents resting shares. Distance from the center represents price levels and the receding axis represents time.
-5. **Explore the market.** Select Galaxy, click a node and use Trade to bring it into the terminal. Color follows daily return, size follows market cap and clusters group sectors. The Heatmap animates between sector groups and rankings by market cap or return. Switch between 5 minutes, 30 minutes and the day to change the ranking, tile colors and price traces together.
+4. **Inspect liquidity.** Move along the stepped depth curve to inspect cumulative size. Select a point to set the side and price of a limit order. Click 3D Depth and rotate the perspective view. Height represents resting shares. Distance from the center represents price levels and the receding axis represents time. Expand the surface and select a level to pin a snapshot for inspection. Left and right arrows step through prices, up and down step through time. Clear the pin to resume live updates.
+5. **Explore the market.** Select Galaxy, fly into a sector, choose a planet and use Trade to bring it into the terminal. Color follows daily return, size follows market cap and clusters group sectors. The Heatmap animates between sector groups, a treemap with area proportional to market cap, and a return ranking. Switch between 5 minutes, 30 minutes and the day to change the ranking, tile colors and price traces together.
 6. **Find a mover.** Radar plots each stock in its sector. Distance from the center tracks the size of the move. Mint means up and coral means down. Select a sector to isolate its stocks or use Rising and Falling to filter the ranked list. Click a node to inspect its price history and choose Trade to open the terminal.
 7. **Review performance.** Portfolio shows the equity curve, total P&L, holdings and trade history. Switch between 15 minutes, an hour and the full day. The badge beside the balance measures the change over that interval. Select an allocation ring segment or its row to see the dollar amount and weight.
 8. **Stress the account.** Set a price alert from the bell and press Market crash. The selloff moves prices, can execute pending orders and switches the interface to alert colors. Exit alert clears the warning colors while retaining the simulated trades and prices.
@@ -59,6 +71,15 @@ npm run preview -- --port 4173 --strictPort
 Press **6** to open Atlas. Drag the globe, zoom with the controls, or choose a report from the wire. Arcs connect fictional reporting locations to New York. The reaction chart measures the affected stocks from the last quote before release. The diamond marks the event. The window grows to five minutes as observations arrive. Choose **Replay on** to rewind the terminal to that report. On phones, use the arrows above the map to switch reports and the floating terminal controls to jump between panels.
 
 ## Screens
+
+| Benchmark and peer | Chart price actions |
+| --- | --- |
+| ![Comparison of a stock, a synthetic index and a second stock](docs/images/compare.webp) | ![An exact price selected on the chart with buy limit, sell limit and alert controls](docs/images/price-actions.webp) |
+| [Candle measurement](docs/images/ruler.webp) | [Price alert preview](docs/images/alerts.webp) |
+
+| Liquidity history | Market capitalization |
+| --- | --- |
+| ![Pinned order book level on an expanded depth surface](docs/images/liquidity.webp) | ![Treemap of 37 simulated stocks grouped by relative size](docs/images/mosaic.webp) |
 
 | Focus mode | Ranked watchlist |
 | --- | --- |
@@ -91,6 +112,7 @@ Press **6** to open Atlas. Drag the globe, zoom with the controls, or choose a r
 | Key | Action |
 | --- | --- |
 | Ctrl / Cmd + K | Search commands and symbols. Use arrows and Enter to select |
+| C | Toggle comparison on the terminal |
 | F | Toggle Focus mode on the desktop terminal |
 | B / S | Focus the buy or sell ticket |
 | M / L | Choose market or limit |
@@ -110,8 +132,11 @@ Letter shortcuts pause while typing into a field. The ticker stops on hover or k
 | [store.ts](src/store.ts) | Zustand session, account snapshots, replay clock, alerts, sound and crash injection |
 | [Equity.tsx](src/Equity.tsx) and [orbit.css](src/orbit.css) | Account horizon, exchange session, breadth and responsive navigation |
 | [Chart.tsx](src/Chart.tsx) and [snapshot.ts](src/snapshot.ts) | TradingView Lightweight Charts, indicator calculations, crosshair readouts, time/price drawings and local PNG exports |
-| [Trading.tsx](src/Trading.tsx) and [Landscape.tsx](src/Landscape.tsx) | Price ladder, paper ticket, account tables and a projected 3D depth surface |
+| [studies.ts](src/studies.ts), [Benchmarks.tsx](src/Benchmarks.tsx), [Compare.tsx](src/Compare.tsx) and [Studies.tsx](src/Studies.tsx) | Basket weights, replay-bounded returns, candle measurements and news pins |
+| [PriceTool.tsx](src/PriceTool.tsx), [priceActions.ts](src/priceActions.ts) and [Alerts.tsx](src/Alerts.tsx) | Price picking, limit drafts shared with the ladder, alert levels and crossing previews |
+| [Trading.tsx](src/Trading.tsx), [Landscape.tsx](src/Landscape.tsx) and [depthMesh.ts](src/depthMesh.ts) | Price ladder, paper ticket, account tables and projected 3D depth with level selection |
 | [Space.tsx](src/Space.tsx) and [Scene.tsx](src/Scene.tsx) | Procedural star field, Framer Motion tile transitions and lazy Three.js scene via React Three Fiber |
+| [Planet.tsx](src/Planet.tsx) and [treemap.ts](src/treemap.ts) | Seeded shader terrain and an aspect-aware partition of market capitalization |
 | [analytics.ts](src/analytics.ts), [Radar.tsx](src/Radar.tsx) and [Performance.tsx](src/Performance.tsx) | Windowed returns, sector breadth, transaction-aware equity sampling and inspectable allocation weights |
 | [Motion.tsx](src/Motion.tsx), [Trace.tsx](src/Trace.tsx) and [Timeline.tsx](src/Timeline.tsx) | Quote changes, cumulative depth, SVG traces, event markers and replay controls |
 | [Exits.tsx](src/Exits.tsx) and [journal.ts](src/journal.ts) | Linked sell exits, reward and risk preview, CSV journal of open orders, fills and cancellations |
@@ -130,10 +155,23 @@ npm run check:ui
 npm run check:upgrade
 npm run check:next
 npm run check:orbit
+npm run check:studies
+npm run check:prices
 npm run demo
 ```
 
-The first command checks the paper account and interactions. The second writes desktop and mobile screenshots to `captures/review/`. The third checks the depth curve, Radar filters, ticket navigation and portfolio replay at four widths. The fourth checks linked exits, crash fills, mobile navigation, Atlas, event replay and CSV downloads. The fifth checks layout fit, command focus, sorting, galaxy tracking, sizing, PNG export, equity masking, breadth and theme switching. The last command recreates the README recording and its main screenshots using Bash and FFmpeg. The unit tests need only Node and npm.
+| Script | Checks |
+| --- | --- |
+| `check:flows` | Paper orders, shortcuts, replayed account state, drawings, layout persistence, alerts and overflow |
+| `check:ui` | Desktop and phone screenshots of views, dialogs, themes and crash mode in `captures/review/` |
+| `check:upgrade` | Depth curve, Radar filters, ticket navigation and portfolio replay |
+| `check:next` | Linked exits, crash fills, phone navigation, Atlas, event replay and CSV |
+| `check:orbit` | Layout fit, sorting, galaxy tracking, sizing, Focus, PNG, privacy, breadth and themes |
+| `check:studies` | Quotes, comparisons, ruler, news pins, depth inspection and sector flights |
+| `check:prices` | Touch and right-click selection, cent-level adjustments, draft-only behavior, alert presets, replay locks and treemap count |
+| `demo` | Records the walkthrough and main screenshots using Chromium, Bash and FFmpeg |
+
+The unit tests need only Node and npm.
 
 The bundled orbital sunrise is generated offline. To regenerate it with Node and ImageMagick, run `node scripts/horizon.mjs`. The website uses a single local WebP texture and adjusts its hue for each theme.
 
