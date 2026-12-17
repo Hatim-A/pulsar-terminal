@@ -1,10 +1,10 @@
-import type { Stock } from "./market";
+import type { Asset } from "./market";
 
 type Box = { left: number; top: number; width: number; height: number };
 
 // Bisect the longer dimension near half the remaining capitalization.
 // Output units are percentages. Using the real aspect ratio keeps names legible.
-export function capMap(companies: Stock[], aspect: number) {
+export function capMap(companies: Asset[], aspect: number) {
   const rects: Record<string, Box> = {};
   const sorted = companies.slice().sort((a, b) => b.cap - a.cap);
   const prefix = [0];

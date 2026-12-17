@@ -1,4 +1,4 @@
-import { byId, depth, type Frame } from "./market";
+import { MICRO, MAX_LOTS, byId, depth, type Frame } from "./market";
 
 export type Side = "Buy" | "Sell";
 export type Request = {
@@ -27,7 +27,7 @@ export type Account = {
   history: Entry[];
   next: number;
 };
-export const STARTING_CASH = 10_000_000;
+export const STARTING_CASH = 100_000 * MICRO;
 export const emptyAccount = (): Account => ({
   cash: STARTING_CASH,
   positions: {},
@@ -42,7 +42,7 @@ export function available(a: Account) {
     a.cash,
   );
 }
-export function shares(a: Account, symbol: string) {
+export function inventory(a: Account, symbol: string) {
   return a.pending.reduce(
     (q, o) => q - (o.side === "Sell" && o.symbol === symbol ? o.qty : 0),
     a.positions[symbol]?.qty ?? 0,
@@ -64,8 +64,8 @@ export function sizeFor(a: Account, r: Request, f: Frame, percent: number) {
   const buy = r.side === "Buy";
   let budget = Math.floor((available(a) * percent) / 100);
   const cap = buy
-    ? 10000
-    : Math.min(10000, Math.floor((shares(a, r.symbol) * percent) / 100));
+    ? MAX_LOTS
+    : Math.min(MAX_LOTS, Math.floor((inventory(a, r.symbol) * percent) / 100));
   if (r.limit !== undefined) {
     if (!Number.isSafeInteger(r.limit) || r.limit < 1 || r.limit > 1e8)
       return 0;
@@ -135,7 +135,10 @@ function record(a: Account, o: Order, tick: number, value = 0): Account {
     positions[symbol] = { qty: old.qty + qty, cost: old.cost + value };
     cash -= value;
   } else if (value) {
-    const basis = Math.round((old.cost * qty) / old.qty);
+    // Round the sold proportion once, without an unsafe intermediate product.
+    const basis = Number(
+      (BigInt(old.cost) * BigInt(qty) + BigInt(old.qty) / 2n) / BigInt(old.qty),
+    );
     profit = value - basis;
     cash += value;
     if (qty === old.qty) delete positions[symbol];
@@ -160,8 +163,8 @@ function record(a: Account, o: Order, tick: number, value = 0): Account {
 export function place(a: Account, r: Request, f: Frame): Account {
   if (!Object.hasOwn(byId, r.symbol) || !["Buy", "Sell"].includes(r.side))
     throw Error("Unknown instrument or side");
-  if (!Number.isSafeInteger(r.qty) || r.qty < 1 || r.qty > 10000)
-    throw Error("Enter 1 to 10,000 whole shares");
+  if (!Number.isSafeInteger(r.qty) || r.qty < 1 || r.qty > MAX_LOTS)
+    throw Error("Choose a valid coin amount");
   if (
     r.limit !== undefined &&
     (!Number.isSafeInteger(r.limit) || r.limit < 1 || r.limit > 1e8)
@@ -172,8 +175,8 @@ export function place(a: Account, r: Request, f: Frame): Account {
   if (!value && !o.limit) throw Error("Insufficient depth for a full fill");
   if (o.side === "Buy" && (value || o.limit! * o.qty) > available(a))
     throw Error("Insufficient buying power");
-  if (o.side === "Sell" && o.qty > shares(a, o.symbol))
-    throw Error("Not enough available shares");
+  if (o.side === "Sell" && o.qty > inventory(a, o.symbol))
+    throw Error("Insufficient token balance");
   const next = { ...a, next: a.next + 1 };
   return value
     ? record(next, o, f.t, value)
@@ -206,9 +209,9 @@ export function cancel(a: Account, id: number, tick: number) {
 }
 export function starter(frames: Frame[]) {
   return [
-    ["AAPL", 25, 1050],
-    ["MSFT", 12, 1620],
-    ["NVDA", 50, 2300],
+    ["BTC", 7500, 1050],
+    ["SOL", 40000, 1620],
+    ["DOGE", 400000, 2300],
   ].reduce<Account>(
     (a, [symbol, qty, t]) =>
       place(
@@ -220,7 +223,7 @@ export function starter(frames: Frame[]) {
   );
 }
 
-// A linked exit reserves the shares once. Both legs share a single order ID.
+// A linked exit reserves the inventory once. Both legs share a single order ID.
 export function protect(
   a: Account,
   symbol: string,
@@ -234,10 +237,10 @@ export function protect(
   if (
     !Number.isSafeInteger(qty) ||
     qty < 1 ||
-    qty > 10000 ||
-    qty > shares(a, symbol)
+    qty > MAX_LOTS ||
+    qty > inventory(a, symbol)
   )
-    throw Error("Check available shares");
+    throw Error("Check token balance");
   if (!Number.isSafeInteger(stop) || stop < 1 || stop >= mark)
     throw Error("Stop must be below the current price");
   if (!Number.isSafeInteger(target) || target <= mark || target > 1e8)

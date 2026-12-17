@@ -1,23 +1,24 @@
 import { expect, it } from "vitest";
 import {
+  STARTING_CASH,
   available,
   sizeFor,
   cancel,
   emptyAccount,
   match,
   place,
-  shares,
+  inventory,
   summary,
   execution,
   type Request,
 } from "../src/broker";
 import { depth } from "../src/market";
-const at = (p: number) => ({ t: 1, quotes: { NVDA: { p, v: 100 } } });
-const buy: Request = { symbol: "NVDA", qty: 10, side: "Buy" };
+const at = (p: number) => ({ t: 1, quotes: { DOGE: { p, v: 100 } } });
+const buy: Request = { symbol: "DOGE", qty: 10, side: "Buy" };
 const sell: Request = { ...buy, side: "Sell" };
 it("pays the ask and hits the bid across depth levels", () => {
   const f = at(10000);
-  const { asks, bids } = depth("NVDA", 1, 10000);
+  const { asks, bids } = depth("DOGE", 1, 10000);
   expect(execution({ ...buy, qty: asks[0].size + 1 }, f)).toEqual(
     asks[0].p * asks[0].size + asks[1].p,
   );
@@ -26,7 +27,7 @@ it("pays the ask and hits the bid across depth levels", () => {
 });
 it("reserves pending cash, prevents double spending, fills at a better price", () => {
   const a = place(
-    emptyAccount(),
+    { ...emptyAccount(), cash: 10_000_000 },
     { ...buy, qty: 1000, limit: 9900 },
     at(10000),
   );
@@ -35,18 +36,18 @@ it("reserves pending cash, prevents double spending, fills at a better price", (
   expect(match(a, at(9900))).toBe(a);
   const b = match(a, at(9890));
   expect(b.pending).toHaveLength(0);
-  expect(b.positions.NVDA.cost).toBeLessThan(9900000);
+  expect(b.positions.DOGE.cost).toBeLessThan(9900000);
   expect(available(b)).toBe(b.cash);
 });
-it("reserves shares and releases on cancellation", () => {
+it("reserves inventory and releases on cancellation", () => {
   let a = place(emptyAccount(), buy, at(1000));
   a = place(a, { ...sell, limit: 1500 }, at(1200));
-  expect(shares(a, "NVDA")).toBe(0);
-  expect(() => place(a, sell, at(1200))).toThrow(/shares/);
-  expect(shares(cancel(a, 2, 4), "NVDA")).toBe(10);
+  expect(inventory(a, "DOGE")).toBe(0);
+  expect(() => place(a, sell, at(1200))).toThrow(/balance/);
+  expect(inventory(cancel(a, 2, 4), "DOGE")).toBe(10);
   expect(match(a, at(1501)).realized).toBe(4990);
 });
-it("accounts for weighted basis, partial exits, residual cents and realized losses", () => {
+it("accounts for weighted basis, partial exits, residual micro-USDT and realized losses", () => {
   const a = place(
     place(emptyAccount(), buy, at(999)),
     { ...buy, qty: 5 },
@@ -57,22 +58,26 @@ it("accounts for weighted basis, partial exits, residual cents and realized loss
   expect(summary(b, at(1100)).pnl).toBe(4800 + 12100 - 15505);
   const c = place(b, { ...sell, qty: 11 }, at(901));
   expect(c.realized).toBe(-805);
-  expect(summary(c, at(1))).toEqual({ total: 9999195, open: 0, pnl: -805 });
+  expect(summary(c, at(1))).toEqual({
+    total: STARTING_CASH - 805,
+    open: 0,
+    pnl: -805,
+  });
   expect(c.positions).toEqual({});
 });
 it("rejects invalid inputs", () => {
-  for (const qty of [NaN, 0, -1, 10001, 1.5])
+  for (const qty of [NaN, 0, -1, 20_000_001, 1.5])
     expect(() => place(emptyAccount(), { ...buy, qty }, at(1))).toThrow();
   expect(() => place(emptyAccount(), { ...buy, limit: 0 }, at(1))).toThrow();
 });
 it("immediately fills a marketable limit at the better ask and conserves net worth", () => {
   let a = place(emptyAccount(), { ...buy, limit: 18032 }, at(17999));
-  expect(a.positions.NVDA.cost).toBe(180000);
+  expect(a.positions.DOGE.cost).toBe(180000);
   expect(a.pending).toHaveLength(0);
   for (let i = 0; i < 120; i++) {
     const f = at(17213 + ((i * 717) % 1500));
     a = place(a, { ...(i % 3 === 0 ? sell : buy), qty: 1 + (i % 5) }, f);
-    expect(summary(a, f).total).toBe(10000000 + summary(a, f).pnl);
+    expect(summary(a, f).total).toBe(STARTING_CASH + summary(a, f).pnl);
   }
 });
 it("releases reserved cash on cancellation and keeps the original order intact", () => {
@@ -93,17 +98,19 @@ import { protect, orderLabel } from "../src/broker";
 const held = () => place(emptyAccount(), buy, at(9999));
 it("reserves a linked exit only once and releases the pair on cancel", () => {
   const before = held(),
-    a = protect(before, "NVDA", 7, 9900, 10300, at(10000));
-  expect(shares(a, "NVDA")).toBe(3);
-  expect(shares(before, "NVDA")).toBe(10);
-  expect(() => place(a, { ...sell, qty: 4 }, at(10000))).toThrow(/shares/);
-  expect(() => protect(a, "NVDA", 4, 9900, 10300, at(10000))).toThrow(/shares/);
+    a = protect(before, "DOGE", 7, 9900, 10300, at(10000));
+  expect(inventory(a, "DOGE")).toBe(3);
+  expect(inventory(before, "DOGE")).toBe(10);
+  expect(() => place(a, { ...sell, qty: 4 }, at(10000))).toThrow(/balance/);
+  expect(() => protect(a, "DOGE", 4, 9900, 10300, at(10000))).toThrow(
+    /balance/,
+  );
   const canceled = cancel(a, a.pending[0].id, 3);
-  expect(shares(canceled, "NVDA")).toBe(10);
+  expect(inventory(canceled, "DOGE")).toBe(10);
   expect(match(canceled, at(8900))).toBe(canceled);
 });
 it("sells at the available bid after a gap below the stop and cancels the target", () => {
-  const a = protect(held(), "NVDA", 7, 9900, 10300, at(10000));
+  const a = protect(held(), "DOGE", 7, 9900, 10300, at(10000));
   const b = match(a, at(9600));
   expect(b.pending).toHaveLength(0);
   expect(b.realized).toBe((9599 - 10000) * 7);
@@ -114,15 +121,15 @@ it("sells at the available bid after a gap below the stop and cancels the target
   );
 });
 it("honors a target limit until the full bid is executable and fills once", () => {
-  const a = protect(held(), "NVDA", 10, 9900, 10300, at(10000));
+  const a = protect(held(), "DOGE", 10, 9900, 10300, at(10000));
   expect(match(a, at(10300))).toBe(a);
   const b = match(a, at(10310));
   expect(b.realized).toBe(3090);
   expect(orderLabel(b.history[0])).toBe("Target");
   expect(match(b, at(9000))).toBe(b);
-  expect(b.positions.NVDA).toBeUndefined();
+  expect(b.positions.DOGE).toBeUndefined();
 });
-it("rejects invalid price pairs, fractional quantities and uncovered exits", () => {
+it("rejects invalid price pairs, fractional lots and uncovered exits", () => {
   for (const [qty, stop, target] of [
     [1, 0, 10500],
     [2, 10000, 10300],
@@ -132,14 +139,14 @@ it("rejects invalid price pairs, fractional quantities and uncovered exits", () 
     [11, 9700, 10300],
   ]) {
     expect(() =>
-      protect(held(), "NVDA", qty, stop, target, at(10000)),
+      protect(held(), "DOGE", qty, stop, target, at(10000)),
     ).toThrow();
   }
 });
 
 import { journal } from "../src/journal";
 it("exports open, canceled and filled orders without recognizing unfilled gains", () => {
-  const linked = protect(held(), "NVDA", 5, 9500, 10100, at(10000));
+  const linked = protect(held(), "DOGE", 5, 9500, 10100, at(10000));
   const sold = match(linked, at(10200));
   const open = place(sold, { ...buy, limit: 9800 }, at(10200));
   const rows = journal(open)
@@ -147,16 +154,16 @@ it("exports open, canceled and filled orders without recognizing unfilled gains"
     .split("\r\n")
     .map((row) => row.split(","));
   expect(rows.every((r) => r.length === 13)).toBe(true);
-  expect(rows[2].slice(-3)).toEqual(["101.990000", "509.95", "9.95"]);
+  expect(rows[2].slice(-3)).toEqual(["0.10199000", "0.050995", "0.000995"]);
   expect(rows[3].slice(-3)).toEqual(["", "", ""]);
   expect(rows[3][6]).toBe("Open");
   expect(journal(cancel(open, 3, 4))).toContain("Limit,Canceled");
   expect(journal(linked)).not.toContain("Target,Filled");
 });
 
-it("sizes market orders across multiple levels using exact available cents", () => {
+it("sizes market orders across multiple levels using exact available micro-USDT", () => {
   const f = at(10000);
-  const { asks } = depth("NVDA", f.t, 10000);
+  const { asks } = depth("DOGE", f.t, 10000);
   const budget = asks[0].size * asks[0].p + asks[1].p * 3 - 1;
   const account = { ...emptyAccount(), cash: budget };
   const qty = sizeFor(account, buy, f, 100);
@@ -165,12 +172,16 @@ it("sizes market orders across multiple levels using exact available cents", () 
   expect(sizeFor({ ...account, cash: 2 * budget }, buy, f, 50)).toBe(qty);
   expect(sizeFor({ ...account, cash: 99 }, buy, f, 100)).toBe(0);
 });
-it("uses conservative limit reservations and floors fractional shares", () => {
+it("uses conservative limit reservations and floors fractional inventory", () => {
   const f = at(10000);
-  const a = place(emptyAccount(), { ...buy, qty: 1000, limit: 9900 }, f);
+  const a = place(
+    { ...emptyAccount(), cash: 10_000_000 },
+    { ...buy, qty: 1000, limit: 9900 },
+    f,
+  );
   expect(sizeFor(a, { ...buy, limit: 9800 }, f, 50)).toBe(5);
   expect(sizeFor(a, { ...buy, limit: 0 }, f, 100)).toBe(0);
-  expect(sizeFor(a, { ...buy, limit: 1 }, f, 100)).toBe(10000);
+  expect(sizeFor(a, { ...buy, limit: 1 }, f, 100)).toBe(100000);
   const b = place(emptyAccount(), buy, f);
   const c = place(b, { ...sell, qty: 3, limit: 11000 }, f);
   expect(sizeFor(c, sell, f, 100)).toBe(7);

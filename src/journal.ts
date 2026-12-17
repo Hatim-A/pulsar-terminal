@@ -1,13 +1,13 @@
 import { orderLabel, type Account, type Order, type Entry } from "./broker";
-import { time } from "./market";
+import { time, MICRO, byId, quoteInput, amountInput } from "./market";
 
-function usd(cents?: number) {
-  return cents === undefined ? "" : (cents / 100).toFixed(2);
+function usd(micros?: number) {
+  return micros === undefined ? "" : (micros / MICRO).toFixed(6);
 }
 // All fields come from the simulated broker. Pending orders are separate from fills.
 export function journal(account: Account) {
   const header =
-    "Mode,Order ID,Event time ET,Symbol,Side,Order type,Status,Shares,Limit USD,Stop USD,Average fill USD,Value USD,Realized P&L USD";
+    "Mode,Order ID,Event time UTC,Symbol,Side,Order type,Status,Quantity,Limit USDT,Stop USDT,Average fill USDT,Value USDT,Realized P&L USDT";
   const items = [...account.history, ...account.pending].sort(
     (a, b) => a.tick - b.tick || a.id - b.id,
   );
@@ -17,14 +17,18 @@ export function journal(account: Account) {
       "Simulated",
       o.id,
       time(o.tick, true),
-      o.symbol,
+      o.symbol + "/USDT",
       o.side,
       orderLabel(o),
       "status" in o ? o.status : "Open",
-      o.qty,
-      usd(o.limit),
-      usd(o.stop),
-      done ? (o.value / o.qty / 100).toFixed(6) : "",
+      amountInput(o.symbol, o.qty),
+      o.limit ? quoteInput(o.symbol, o.limit) : "",
+      o.stop ? quoteInput(o.symbol, o.stop) : "",
+      done
+        ? (o.value / o.qty / byId[o.symbol].scale).toFixed(
+            byId[o.symbol].precision + 3,
+          )
+        : "",
       done ? usd(o.value) : "",
       done && o.side === "Sell" ? usd(o.profit) : "",
     ].join(",");

@@ -1,14 +1,14 @@
-import { byId, stocks, type Frame, type Bar } from "./market";
+import { byId, assets, type Frame, type Bar } from "./market";
 import { sampleSeries } from "./analytics";
 
-// Synthetic index levels in cents. Weights are fixed at the prior close.
+// Synthetic index levels in micro-units. Weights are fixed at session start.
 export const benchmarks = [
-  { id: "S&P 500", base: 646835, sectors: [0, 1, 2, 3, 4, 5] },
-  { id: "NASDAQ", base: 2167530, sectors: [0, 2] },
-  { id: "DOW", base: 4538571, sectors: [1, 3, 4, 5] },
-  { id: "RUSSELL", base: 231742, sectors: [1, 5] },
+  { id: "TOTAL", base: 3231e6, sectors: [0, 1, 2, 3, 4, 5] },
+  { id: "MEME", base: 1248e6, sectors: [0] },
+  { id: "SOL ECO", base: 873e6, sectors: [2] },
+  { id: "DEFI", base: 615e6, sectors: [4] },
 ].map((index) => {
-  const basket = stocks.filter((s) => index.sectors.includes(s.sector));
+  const basket = assets.filter((s) => index.sectors.includes(s.sector));
   const cap = basket.reduce((sum, s) => sum + s.cap, 0);
   return {
     ...index,

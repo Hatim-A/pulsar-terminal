@@ -1,5 +1,5 @@
 import { summary, type Account } from "./broker";
-import { stocks, type Frame, type Stock } from "./market";
+import { assets, type Frame, type Asset } from "./market";
 
 export type Sample = { tick: number; value: number };
 export function sampleSeries(
@@ -36,7 +36,7 @@ export function perfSeries(
 }
 export function momentum(
   tape: Frame[],
-  stock: Stock,
+  stock: Asset,
   end: number,
   minutes: number,
 ) {
@@ -46,12 +46,12 @@ export function momentum(
       : stock.base;
   return (tape[end].quotes[stock.id].p / initial - 1) * 100;
 }
-const bearings = stocks.map((s) => {
-  const group = stocks.filter((st) => st.sector === s.sector);
+const bearings = assets.map((s) => {
+  const group = assets.filter((st) => st.sector === s.sector);
   return s.sector * 60 + ((group.indexOf(s) + 0.5) * 60) / group.length - 120;
 });
 export function radarData(tape: Frame[], end: number, minutes: number) {
-  const rows = stocks.map((s, i) => ({
+  const rows = assets.map((s, i) => ({
     s,
     angle: bearings[i],
     value: momentum(tape, s, end, minutes),

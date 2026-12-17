@@ -1,13 +1,16 @@
-// All exchange prices, balances and cost bases are integer cents.
+// Each price tick multiplied by one quantity step is one micro-USDT.
+// The broker only multiplies integers. Human prices and units live at the UI boundary.
+export const MICRO = 1_000_000;
+export const MAX_LOTS = 20_000_000;
 export const sectors = [
-  "Technology",
-  "Consumer",
-  "Communications",
-  "Financials",
-  "Healthcare",
-  "Energy",
+  "Memecoins",
+  "Majors",
+  "Solana",
+  "Layer 1",
+  "DeFi",
+  "AI & infra",
 ];
-export type Stock = {
+export type Asset = {
   id: string;
   name: string;
   base: number;
@@ -15,69 +18,135 @@ export type Stock = {
   sector: number;
   bias: number;
   beta: number;
+  precision: number;
+  scale: number;
+  lot: number;
+  defaultQty: string;
 };
-const stock = (
+const coin = (
   id: string,
   name: string,
-  base: number,
+  open: number,
+  precision: number,
   cap: number,
   sector: number,
-  bias = 0,
-  beta = 1,
-): Stock => ({ id, name, base, cap, sector, bias, beta });
-export const stocks = [
-  stock("NVDA", "NVIDIA Corporation", 17832, 4320, 0, 2.1, 1.42),
-  stock("AAPL", "Apple Inc.", 22945, 3520, 0, -0.4, 0.82),
-  stock("MSFT", "Microsoft Corporation", 50261, 3730, 0, 1.13, 0.86),
-  stock("TSLA", "Tesla, Inc.", 34123, 1090, 1, -0.1, 1.36),
-  stock("AMZN", "Amazon.com, Inc.", 22242, 2340, 1, 1.1),
-  stock("GOOGL", "Alphabet Inc.", 20438, 2470, 2, 0.6),
-  stock("META", "Meta Platforms", 71429, 1800, 2, -0.9),
-  stock("AMD", "Advanced Micro Devices", 16540, 272, 0, 1.2, 1.5),
-  stock("NFLX", "Netflix, Inc.", 117638, 502, 2, 0.3),
-  stock("AVGO", "Broadcom Inc.", 33215, 1540, 0, -0.4, 1.1),
-  stock("PLTR", "Palantir Technologies", 16120, 370, 0, 0.15, 1.65),
-  stock("ORCL", "Oracle Corporation", 22301, 620, 0, -1.1),
-  stock("WMT", "Walmart Inc.", 10201, 818, 1, -0.24, 0.7),
-  stock("COST", "Costco Wholesale", 98240, 437, 1, 0.1, 0.72),
-  stock("HD", "Home Depot", 38510, 385, 1, -0.52, 0.7),
-  stock("NKE", "Nike, Inc.", 7129, 103, 1, 0.28),
-  stock("DIS", "Walt Disney Co.", 11425, 206, 2, 1.2),
-  stock("T", "AT&T Inc.", 2807, 200, 2, -1.1, 0.7),
-  stock("VZ", "Verizon Communications", 4211, 177, 2, -0.85, 0.6),
-  stock("JPM", "JPMorgan Chase", 29812, 813, 3, 0.5, 0.74),
-  stock("V", "Visa Inc.", 34201, 667, 3, 0.4, 0.72),
-  stock("MA", "Mastercard", 57250, 515, 3, 0.6, 0.72),
-  stock("BAC", "Bank of America", 4708, 351, 3, 0.32, 0.8),
-  stock("GS", "Goldman Sachs", 73271, 229, 3, -1, 0.9),
-  stock("AXP", "American Express", 31925, 216, 3, -0.4, 0.8),
-  stock("LLY", "Eli Lilly & Co.", 74304, 711, 4, -1.1),
-  stock("JNJ", "Johnson & Johnson", 17434, 421, 4, -0.6, 0.7),
-  stock("UNH", "UnitedHealth Group", 31755, 289, 4, -0.8),
-  stock("ABBV", "AbbVie Inc.", 20133, 355, 4, 0.2, 0.7),
-  stock("MRK", "Merck & Co.", 8190, 204, 4, -0.25, 0.8),
-  stock("PFE", "Pfizer Inc.", 2480, 140, 4, -1, 0.9),
-  stock("XOM", "Exxon Mobil", 11016, 473, 5, 0.37, 0.72),
-  stock("CVX", "Chevron Corporation", 15544, 309, 5, 0.21, 0.86),
-  stock("COP", "ConocoPhillips", 9603, 120, 5, -0.62, 0.9),
-  stock("SLB", "SLB Limited", 3456, 48, 5, 0.4),
-  stock("EOG", "EOG Resources", 12020, 67, 5, -0.27),
-  stock("PSX", "Phillips 66", 12782, 52, 5, -0.72),
+  bias: number,
+  beta: number,
+  defaultQty: string,
+): Asset => {
+  const scale = 10 ** precision;
+  return {
+    id,
+    name,
+    base: Math.round(open * scale),
+    precision,
+    scale,
+    lot: scale / MICRO,
+    cap,
+    sector,
+    bias,
+    beta,
+    defaultQty,
+  };
+};
+// Simulated capitalization in billions of USDT. Categories are exclusive for clustering.
+export const assets = [
+  coin("DOGE", "Dogecoin", 0.18234, 5, 27.4, 0, 5.7, 2.3, "1000"),
+  coin("BTC", "Bitcoin", 96312.4, 1, 1915, 1, 1.15, 0.65, "0.01"),
+  coin("ETH", "Ethereum", 3490.28, 2, 420, 1, -1.3, 0.82, "0.25"),
+  coin("SOL", "Solana", 166.52, 3, 81, 2, 2.9, 1.4, "5"),
+  coin("PEPE", "Pepe", 0.00001245, 10, 5.23, 0, 4, 2.8, "10000000"),
+  coin("SHIB", "Shiba Inu", 0.00001803, 10, 10.6, 0, -3.4, 2.1, "10000000"),
+  coin("WIF", "dogwifhat", 1.8321, 4, 1.83, 2, -4.3, 2.8, "100"),
+  coin("BONK", "Bonk", 0.00002745, 10, 2.1, 2, 3.9, 2.7, "10000000"),
+  coin("FLOKI", "Floki", 0.000194, 9, 1.9, 0, -3.8, 2.6, "1000000"),
+  coin("BRETT", "Brett", 0.08567, 6, 0.85, 0, 6.5, 3.1, "2000"),
+  coin("TURBO", "Turbo", 0.005812, 7, 0.4, 0, -4.2, 2.65, "25000"),
+  coin("XRP", "XRP", 2.3674, 4, 135, 1, 2.3, 1.15, "100"),
+  coin("BNB", "BNB", 641.25, 2, 92, 1, -1.1, 0.88, "1"),
+  coin("LTC", "Litecoin", 107.08, 3, 8, 1, -0.96, 1.06, "5"),
+  coin("BCH", "Bitcoin Cash", 469.98, 2, 9.32, 1, -0.6, 1.08, "1"),
+  coin("PENGU", "Pudgy Penguins", 0.02318, 6, 1.46, 2, 5.4, 2.95, "10000"),
+  coin("POPCAT", "Popcat", 0.6263, 5, 0.61, 2, -7.5, 2.95, "500"),
+  coin("JUP", "Jupiter", 0.8845, 5, 2.4, 2, -2.6, 1.7, "500"),
+  coin("RAY", "Raydium", 4.812, 4, 1.4, 2, 1.8, 1.72, "100"),
+  coin("ADA", "Cardano", 0.8762, 5, 31, 3, 0.8, 1.32, "500"),
+  coin("AVAX", "Avalanche", 36.17, 3, 15, 3, 1.3, 1.51, "10"),
+  coin("SUI", "Sui", 3.823, 4, 11, 3, 3.5, 1.73, "100"),
+  coin("TON", "Toncoin", 5.29, 4, 13, 3, -2.1, 1.28, "100"),
+  coin("DOT", "Polkadot", 7.41, 4, 11, 3, -3.1, 1.4, "100"),
+  coin("TRX", "TRON", 0.2453, 5, 21, 3, -1.3, 1.04, "1000"),
+  coin("UNI", "Uniswap", 12.528, 4, 7.5, 4, -2.2, 1.66, "20"),
+  coin("AAVE", "Aave", 304.16, 2, 4.6, 4, -1.27, 1.22, "2"),
+  coin("CRV", "Curve DAO", 0.847, 5, 1.1, 4, -3.1, 1.77, "500"),
+  coin("LDO", "Lido DAO", 1.886, 4, 1.7, 4, 0.6, 1.45, "200"),
+  coin("ENA", "Ethena", 0.827, 5, 2.5, 4, -2.6, 1.95, "500"),
+  coin("CAKE", "PancakeSwap", 2.622, 4, 0.76, 4, 2.9, 1.9, "100"),
+  coin("LINK", "Chainlink", 23.85, 3, 15, 5, 2.1, 1.35, "20"),
+  coin("TAO", "Bittensor", 483.91, 2, 3.8, 5, 3.7, 1.94, "1"),
+  coin("RENDER", "Render", 7.93, 4, 4.1, 5, -2.3, 1.75, "50"),
+  coin("FET", "Fetch.ai", 1.263, 4, 3.1, 5, 3.1, 1.82, "200"),
+  coin("NEAR", "NEAR Protocol", 5.47, 4, 6.5, 5, -1.4, 1.53, "100"),
+  coin("FIL", "Filecoin", 5.1, 4, 3.3, 5, -2.6, 1.78, "100"),
 ];
-export const byId = Object.fromEntries(stocks.map((s) => [s.id, s]));
-export const price = (c: number) =>
-  (c / 100).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+export const byId: Record<string, Asset> = Object.fromEntries(
+  assets.map((s) => [s.id, s]),
+);
+const formats = new Map<string, Intl.NumberFormat>();
+const format = (value: number, min: number, max = min) => {
+  const key = min + "/" + max;
+  if (!formats.has(key))
+    formats.set(
+      key,
+      new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: min,
+        maximumFractionDigits: max,
+      }),
+    );
+  return formats.get(key)!.format(value);
+};
+export const price = (micros: number) => format(micros / MICRO, 2);
+export const quote = (id: string, p: number, extra = 0) =>
+  format(p / byId[id].scale, byId[id].precision, byId[id].precision + extra);
+export const quoteInput = (id: string, p: number) =>
+  (p / byId[id].scale).toFixed(byId[id].precision);
+export const tickSize = (id: string) => quoteInput(id, 1);
+export const units = (id: string, lots: number) =>
+  (lots * byId[id].scale) / MICRO;
+export const amountInput = (id: string, lots: number) =>
+  String(units(id, lots));
+export const amount = (id: string, lots: number) =>
+  format(units(id, lots), 0, Math.max(0, 6 - byId[id].precision));
+export const compactUnits = (id: string, lots: number) => {
+  const v = units(id, lots);
+  return v >= 1e12
+    ? (v / 1e12).toFixed(2) + "T"
+    : v >= 1e9
+      ? (v / 1e9).toFixed(2) + "B"
+      : v >= 1e6
+        ? (v / 1e6).toFixed(2) + "M"
+        : v >= 10000
+          ? (v / 1000).toFixed(1) + "K"
+          : amount(id, lots);
+};
+export function toTicks(id: string, text: string) {
+  const n = Number(text),
+    p = Math.round(n * byId[id].scale);
+  return n === p / byId[id].scale && Number.isSafeInteger(p) ? p : NaN;
+}
+export function toLots(id: string, text: string) {
+  const n = Number(text),
+    lots = Math.round((n * MICRO) / byId[id].scale);
+  return n === units(id, lots) && Number.isSafeInteger(lots) ? lots : NaN;
+}
 export const money = (c: number) =>
   (c < 0 ? "−" : c > 0 ? "+" : "") + "$" + price(Math.abs(c));
 export const pct = (p: number) => (p > 0 ? "+" : "") + p.toFixed(2) + "%";
-export const move = (s: Stock, p: number) => (p / s.base - 1) * 100;
+export const move = (s: Asset, p: number) => (p / s.base - 1) * 100;
 export const dir = (v: number) => (v >= 0 ? "up" : "down");
 export const time = (t: number, seconds = false) =>
-  new Date((34200 + t * 5) * 1000).toISOString().slice(11, seconds ? 19 : 16);
-export const start = Date.UTC(2025, 8, 16, 9, 30) / 1000;
+  new Date(t * 5 * 1000).toISOString().slice(11, seconds ? 19 : 16);
+export const start = Date.UTC(2026, 10, 14, 0, 0) / 1000;
 export function rng(seed: number) {
   return () => {
     let t = (seed += 0x6d2b79f5);
@@ -97,107 +166,111 @@ export type News = {
 const catalysts: News[] = [
   {
     tick: 182,
-    sector: 1,
-    headline: "Retail demand softens as store traffic slips",
+    sector: 2,
+    headline: "Solana pools see a wave of liquidity withdrawals",
     shock: -0.004,
   },
   {
     tick: 472,
     sector: 3,
-    headline: "Lenders report higher net interest margins",
+    headline: "Layer 1 fees fall after capacity upgrades",
     shock: 0.006,
   },
   {
     tick: 801,
-    id: "TSLA",
-    headline: "Tesla cuts delivery outlook for the quarter",
+    id: "WIF",
+    headline: "Large WIF holder deposits tokens on an exchange",
     shock: -0.009,
   },
   {
     tick: 1204,
     sector: 4,
-    headline: "New pricing rules weigh on drugmakers",
+    headline: "DeFi lending pools tighten collateral rules",
     shock: -0.007,
   },
   {
     tick: 1560,
-    id: "MSFT",
-    headline: "Azure adds capacity in three regions",
+    id: "SOL",
+    headline: "Solana validator client ships a latency fix",
     shock: 0.003,
   },
   {
     tick: 1814,
     sector: 5,
-    headline: "Crude moves higher after inventory draw",
+    headline: "New demand lifts decentralized compute markets",
     shock: 0.008,
   },
   {
     tick: 2172,
-    id: "AAPL",
-    headline: "Apple suppliers flag slower device orders",
+    id: "BTC",
+    headline: "Bitcoin miners move reserves to exchanges",
     shock: -0.004,
   },
   {
     tick: 2395,
-    id: "NVDA",
-    headline: "NVIDIA wins major AI infrastructure contract",
-    shock: 0.0022,
+    id: "DOGE",
+    headline: "DOGE payment pilot opens across 180 merchants",
+    shock: 0.0072,
   },
   {
     tick: 2670,
-    id: "AMZN",
-    headline: "Amazon expands same-day fulfillment",
+    id: "PEPE",
+    headline: "Pepe holders vote to retire treasury tokens",
     shock: 0.0035,
   },
   {
     tick: 2890,
     sector: 2,
-    headline: "Streaming subscriptions beat estimates",
+    headline: "Solana DEX volume surges as BONK pools deepen",
     shock: 0.004,
   },
   {
     tick: 2960,
     sector: 3,
-    headline: "Bank shares slide on rising credit losses",
+    headline: "Bridge congestion slows Layer 1 transfers",
     shock: -0.005,
   },
   {
     tick: 3087,
-    id: "AMD",
-    headline: "AMD lifts data center revenue forecast",
+    id: "SHIB",
+    headline: "SHIB burn rate jumps after a community vote",
     shock: 0.009,
   },
   {
     tick: 3257,
     sector: 0,
-    headline: "Chip supply tightens after export review",
+    headline: "Memecoin pools thin as large wallets rotate",
     shock: -0.006,
   },
   {
     tick: 3460,
     sector: 1,
-    headline: "Consumer confidence rises above forecast",
+    headline: "Spot crypto funds report net inflows",
     shock: 0.008,
   },
   {
     tick: 3650,
     sector: 5,
-    headline: "Higher refinery output pushes oil lower",
+    headline: "Compute providers unlock staked tokens",
     shock: -0.005,
   },
   {
     tick: 3922,
-    id: "META",
-    headline: "Meta raises guidance on ad growth",
+    id: "ETH",
+    headline: "Ethereum staking deposits rise after upgrade",
     shock: 0.008,
   },
   {
     tick: 4122,
     sector: 4,
-    headline: "New insurance deal supports healthcare",
+    headline: "Lending protocol adds a second oracle",
     shock: 0.006,
   },
-  { tick: 4424, headline: "Funds add equities into the close", shock: 0.003 },
+  {
+    tick: 4424,
+    headline: "Stablecoin supply expands across exchanges",
+    shock: 0.003,
+  },
 ];
 export type Quote = { p: number; v: number };
 export type Frame = { t: number; quotes: Record<string, Quote>; news?: News };
@@ -206,8 +279,8 @@ export function step(prev?: Frame, crash = false, shockAge = Infinity): Frame {
   const t = prev ? prev.t + 1 : 0,
     random = rng(seed * 10000 + t);
   const noise = () => (random() + random() + random() + random() - 2) * 1.732;
-  const market = noise() * 0.000094,
-    factors = sectors.map(() => noise() * 0.00013);
+  const market = noise() * 0.000139,
+    factors = sectors.map(() => noise() * 0.00019);
   const news: News | undefined = crash
     ? {
         tick: t,
@@ -215,9 +288,10 @@ export function step(prev?: Frame, crash = false, shockAge = Infinity): Frame {
         shock: -0.064,
         crash: true,
       }
-    : catalysts.find((n) => n.tick === t);
+    : catalysts.find((n) => n.tick === t % 4560);
+  const event = news && { ...news, tick: t };
   const quotes: Frame["quotes"] = {};
-  for (const s of stocks) {
+  for (const s of assets) {
     const last = prev?.quotes[s.id] ?? { p: s.base, v: 0 };
     const catalyst =
       news &&
@@ -227,23 +301,23 @@ export function step(prev?: Frame, crash = false, shockAge = Infinity): Frame {
         : 0;
     const shock = shockAge < 30 ? -0.001 + noise() * 0.0016 : 0;
     const change =
-      s.bias / 295000 +
-      (market + factors[s.sector] + noise() * 0.00021 + shock) * s.beta +
+      s.bias / 295000 / (1 + t / 9000) +
+      (market + factors[s.sector] + noise() * 0.00028 + shock) * s.beta +
       catalyst * (crash ? 0.7 + 0.3 * s.beta : 1);
     const exact = last.p * (1 + change);
     const p = Math.max(100, Math.floor(exact + random()));
     const vol = Math.round(
-      (500 + s.cap * 8) *
+      (((800 + Math.sqrt(s.cap) * 740) * MICRO) / p) *
         (random() + 0.4) *
         (1 +
           0.38 * Math.sin(Math.floor(t / 12) * 7.3) +
           0.25 * Math.cos(t / 41)) *
-        (1 + Math.abs(change) * 1350) *
-        (1 + 0.55 * Math.cos((t / 4680) * 2 * Math.PI)),
+        (1 + Math.abs(change) * 510) *
+        (1 + 0.55 * Math.cos((t / 17280) * 2 * Math.PI)),
     );
     quotes[s.id] = { p, v: last.v + vol };
   }
-  return { t, quotes, news };
+  return { t, quotes, news: event };
 }
 export const initialTick = 2928;
 export function generate(t = initialTick) {
@@ -261,14 +335,15 @@ export type Bar = {
 };
 export function bars(frames: Frame[], id: string, end: number, interval = 1) {
   const result: Bar[] = [];
+  const scale = byId[id].scale;
   const n = 12 * interval;
   for (let i = 0; i <= end; i += n) {
-    const open = (frames[i - 1]?.quotes[id].p ?? byId[id].base) / 100;
+    const open = (frames[i - 1]?.quotes[id].p ?? byId[id].base) / scale;
     const last = Math.min(end, i + n - 1);
     let high = open,
       low = open;
     for (let j = i; j <= last; j++) {
-      const p = frames[j].quotes[id].p / 100;
+      const p = frames[j].quotes[id].p / scale;
       high = Math.max(high, p);
       low = Math.min(low, p);
     }
@@ -277,7 +352,7 @@ export function bars(frames: Frame[], id: string, end: number, interval = 1) {
       open,
       high,
       low,
-      close: frames[last].quotes[id].p / 100,
+      close: frames[last].quotes[id].p / scale,
       volume: frames[last].quotes[id].v - (frames[i - 1]?.quotes[id].v ?? 0),
     });
   }
@@ -285,16 +360,24 @@ export function bars(frames: Frame[], id: string, end: number, interval = 1) {
 }
 export type Level = { p: number; size: number; total: number };
 export function depth(id: string, t: number, p: number) {
-  const width = Math.max(1, Math.round(p * 0.000045));
+  const width = Math.max(1, Math.round(p * 0.000065));
   const levels = (side: number) => {
     let total = 0;
-    const random = rng(id.charCodeAt(0) * 100 + side);
+    const random = rng(
+      [...id].reduce((v, c) => v * 31 + c.charCodeAt(0), 0) * 100 + side,
+    );
     return Array.from({ length: 16 }, (_, i) => {
       const wave =
         0.85 +
         0.24 * Math.sin(t * 0.32 + i * 5 + side) +
         rng(t * 300 + i + side * 40)() * 0.26;
-      const size = Math.floor((200 + random() * 2250 + i * 43) * wave);
+      const size = Math.max(
+        1,
+        Math.floor(
+          ((2600 + random() * 11400 + i * 220) * wave * MICRO) /
+            Math.max(1000, p),
+        ),
+      );
       return { p: p + side * (1 + i * width), size, total: (total += size) };
     });
   };

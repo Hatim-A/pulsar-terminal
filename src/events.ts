@@ -1,7 +1,7 @@
-import { stocks, sectors, type Frame, type News } from "./market";
+import { assets, sectors, type Frame, type News } from "./market";
 import { sampleSeries } from "./analytics";
 // Fictional reporting locations for the simulated news wire.
-export const exchange = { city: "New York", lon: -74, lat: 40.71 };
+export const exchange = { city: "Singapore", lon: 103.82, lat: 1.35 };
 const desks: Record<number, [string, number, number]> = {
   182: ["Paris", 2.35, 48.86],
   472: ["Frankfurt", 8.68, 50.11],
@@ -23,7 +23,7 @@ const desks: Record<number, [string, number, number]> = {
   4424: ["Boston", -71.06, 42.36],
 };
 export function report(news: News) {
-  const location = news.crash ? undefined : desks[news.tick];
+  const location = news.crash ? undefined : desks[news.tick % 4560];
   const [city, lon, lat] = location ?? [
     exchange.city,
     exchange.lon,
@@ -45,7 +45,7 @@ export function wire(tape: Frame[], through: number) {
     .reverse();
 }
 export function response(tape: Frame[], item: Report, through: number) {
-  const names = stocks.filter((s) =>
+  const names = assets.filter((s) =>
     item.id
       ? s.id === item.id
       : item.sector === undefined || s.sector === item.sector,

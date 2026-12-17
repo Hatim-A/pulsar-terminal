@@ -1,24 +1,24 @@
 import { expect, it } from "vitest";
-import { generate, byId, stocks, move, bars } from "../src/market";
+import { generate, byId, assets, move, bars } from "../src/market";
 import { benchmarks, quoteFor, performanceLine, measure } from "../src/studies";
 const tape = generate(769);
 it("reproduces four cap-weighted baskets with only eligible sectors", () => {
   for (const b of benchmarks) {
-    const universe = stocks.filter((s) => b.sectors.includes(s.sector));
+    const universe = assets.filter((s) => b.sectors.includes(s.sector));
     const frame = tape[350];
     const expected =
       universe.reduce((v, s) => v + s.cap * move(s, frame.quotes[s.id].p), 0) /
       universe.reduce((v, s) => v + s.cap, 0);
     expect(quoteFor(frame, b.id)).toBeCloseTo(b.base * (1 + expected / 100), 5);
   }
-  expect(quoteFor(tape[27], "AAPL")).toBe(tape[27].quotes.AAPL.p);
+  expect(quoteFor(tape[27], "BTC")).toBe(tape[27].quotes.BTC.p);
 });
 it("normalizes daily comparisons to the previous close, shorter windows to their first tick", () => {
-  const day = performanceLine(tape, "NVDA", 581, 0);
+  const day = performanceLine(tape, "DOGE", 581, 0);
   expect(day.at(-1)?.value).toBeCloseTo(
-    move(byId.NVDA, tape[581].quotes.NVDA.p),
+    move(byId.DOGE, tape[581].quotes.DOGE.p),
   );
-  for (const id of ["NASDAQ", "NVDA"]) {
+  for (const id of ["MEME", "DOGE"]) {
     const short = performanceLine(tape, id, 581, 15);
     expect(short[0]).toEqual({ tick: 401, value: 0 });
     expect(short.at(-1)?.tick).toBe(581);
@@ -30,11 +30,11 @@ it("normalizes daily comparisons to the previous close, shorter windows to their
   }
 });
 it("measures a candle range in either direction including each bar's volume", () => {
-  const data = bars(tape, "NVDA", 719, 1);
+  const data = bars(tape, "DOGE", 719, 1);
   const first = data[8],
     last = data[25];
   const metrics = measure(data, first.time, last.time)!;
-  expect(metrics.volume).toBe(tape[311].quotes.NVDA.v - tape[95].quotes.NVDA.v);
+  expect(metrics.volume).toBe(tape[311].quotes.DOGE.v - tape[95].quotes.DOGE.v);
   expect(metrics.seconds).toBe(17 * 60);
   expect(metrics.delta).toBeCloseTo(last.close - first.close);
   expect(metrics.returnPct).toBeCloseTo((last.close / first.close - 1) * 100);
