@@ -119,12 +119,28 @@ try {
       await p.getByLabel("Limit price", { exact: true }).inputValue(),
       bid,
     );
+    await p.getByLabel("Limit price", { exact: true }).fill("1.123");
+    assert(await p.locator(".trade").isDisabled());
+    await p.keyboard.press("Shift+Enter");
+    await p
+      .getByText("Enter a valid limit price", { exact: true })
+      .last()
+      .waitFor();
+    assert.match(
+      await p.locator(".tabs button:nth-child(2)").textContent(),
+      /0$/,
+    );
     await p.getByLabel("Order type").selectOption("Market");
     await p.getByLabel("Quantity", { exact: true }).fill("2700");
     await click(".trade");
     await p.locator(".fill-link").waitFor({ timeout: 8000 });
     const toast = await p.locator(".toast").boundingBox();
     assert(toast.x >= 0 && toast.x + toast.width <= width + 1);
+    assert(await p.locator(".trade").isDisabled());
+    assert.equal(
+      await p.locator(".trade").innerText(),
+      "Insufficient buying power",
+    );
     await snap("filled");
     await click(".fill-link");
     const receipt = p.locator(".receipt");

@@ -158,11 +158,15 @@ export function advance(force = false) {
   }
 }
 export function request(s: Desk): Request {
+  // Apply the same penny increment to the form and the Shift+Enter shortcut.
+  const dollars = Number(s.limit);
+  const cents = Math.round(dollars * 100);
   return {
     symbol: s.symbol,
     qty: Number(s.qty),
     side: s.side,
-    limit: s.kind === "Limit" ? Math.round(Number(s.limit) * 100) : undefined,
+    limit:
+      s.kind === "Limit" ? (dollars === cents / 100 ? cents : NaN) : undefined,
   };
 }
 export function submit() {

@@ -40,7 +40,8 @@ function FillTrace({ entry }: { entry: Entry }) {
           "Last trades from " +
           time(first, true) +
           " until fill. Average " +
-          "$" + average(avg)
+          "$" +
+          average(avg)
         }
       >
         <defs>

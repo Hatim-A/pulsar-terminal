@@ -217,3 +217,17 @@
     min-height: 43px;
   }
 }
+.panel5 .ticket .trade:disabled {
+  background: var(--raised);
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  pointer-events: none;
+}
+.panel5 .ticket .costs.over + .trade:disabled {
+  color: var(--down);
+  border-color: color-mix(in srgb, var(--down) 26%, transparent);
+  background: color-mix(in srgb, var(--down) 7%, var(--panel));
+}

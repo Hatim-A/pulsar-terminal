@@ -178,10 +178,10 @@ export function Ticket() {
     power = available(account),
     p = frame.quotes[symbol].p;
   const draft = request(s);
+  const validQty =
+    Number.isInteger(draft.qty) && draft.qty > 0 && draft.qty <= 10000;
   const valid =
-    Number.isInteger(draft.qty) &&
-    draft.qty > 0 &&
-    draft.qty <= 10000 &&
+    validQty &&
     (draft.limit === undefined ||
       (Number.isInteger(draft.limit) && draft.limit > 0 && draft.limit <= 1e8));
   const { asks, bids } = depth(symbol, frame.t, p);
@@ -199,6 +199,13 @@ export function Ticket() {
       ? "Insufficient buying power"
       : "Not enough shares"
     : "";
+  const issue = !validQty
+    ? "Enter 1–10,000 whole shares"
+    : !valid
+      ? "Enter a valid limit price"
+      : !fill && kind === "Market"
+        ? "Insufficient book depth"
+        : warning;
   const step = (n: number) =>
     set({
       qty: String(
@@ -395,13 +402,15 @@ export function Ticket() {
           </div>
         </div>
         <button
-          disabled={replay || closed}
+          disabled={replay || closed || !!issue}
           className={"trade " + (buy ? "" : "red")}
         >
           {replay ? (
             "Replay · Read only"
           ) : closed ? (
             "Market closed"
+          ) : issue ? (
+            issue
           ) : (
             <>
               {side +
