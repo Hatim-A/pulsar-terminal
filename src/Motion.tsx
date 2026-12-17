@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { BadgeCheck, TriangleAlert, Radio, Clock3 } from "lucide-react";
 import { depth, price, type Level } from "./market";
-import { set, useDesk } from "./store";
+import { useDesk } from "./store";
 
 // Only the digits which changed remount. Prices stay aligned even on rapid ticks.
 export const Readout = memo(function Readout({
@@ -70,7 +70,13 @@ export function Notice({ message }: { message: string }) {
   );
 }
 
-export function DepthRibbon({ book }: { book: ReturnType<typeof depth> }) {
+export function DepthRibbon({
+  book,
+  onLimit,
+}: {
+  book: ReturnType<typeof depth>;
+  onLimit: (p: number, buy: boolean) => void;
+}) {
   const [level, hover] = useState(-1);
   const reduced = useReducedMotion();
   const levels = [...book.bids.slice().reverse(), ...book.asks];
@@ -117,11 +123,7 @@ export function DepthRibbon({ book }: { book: ReturnType<typeof depth> }) {
           : level >= 0
             ? level
             : 15;
-        set({
-          kind: "Limit",
-          side: index < 16 ? "Buy" : "Sell",
-          limit: (levels[index].p / 100).toFixed(2),
-        });
+        onLimit(levels[index].p, index < 16);
       }}
     >
       <svg viewBox="0 0 320 42" preserveAspectRatio="none">

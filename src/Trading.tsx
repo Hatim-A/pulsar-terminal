@@ -30,6 +30,36 @@ import { useShallow } from "zustand/react/shallow";
 import { Readout, DepthRibbon } from "./Motion";
 import { motion } from "framer-motion";
 import { Landscape } from "./Landscape";
+import "./ticket.css";
+
+// Both book surfaces set only a draft. Recenter it on phones without opening the keyboard.
+function prefillLimit(p: number, buy: boolean) {
+  set({
+    kind: "Limit",
+    limit: (p / 100).toFixed(2),
+    side: buy ? "Buy" : "Sell",
+  });
+  requestAnimationFrame(() => {
+    const ticket = document.querySelector<HTMLElement>(".ticket");
+    const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    if (matchMedia("(max-width:959px)").matches)
+      ticket
+        ?.closest("section")
+        ?.scrollIntoView({
+          block: "center",
+          behavior: reduced ? "instant" : "smooth",
+        });
+    if (!reduced)
+      ticket?.querySelector(".limit-row .field")?.animate(
+        [
+          { borderColor: "var(--accent)", backgroundColor: "var(--tint)" },
+          { borderColor: "var(--border)", backgroundColor: "var(--deep)" },
+        ],
+        { duration: 1000, easing: "ease-out" },
+      );
+  });
+}
+
 export function Book() {
   const [mode, toggle] = useState(false);
   const { symbol, frame } = useDesk(
@@ -59,13 +89,7 @@ export function Book() {
             key={i}
             className="bookline num"
             title={"Set limit at $" + price(p)}
-            onClick={() =>
-              set({
-                kind: "Limit",
-                limit: (p / 100).toFixed(2),
-                side: buy ? "Buy" : "Sell",
-              })
-            }
+            onClick={() => prefillLimit(p, buy)}
           >
             <i
               style={{
@@ -125,7 +149,7 @@ export function Book() {
             </div>
             {levels(bids, true)}
           </div>
-          <DepthRibbon book={book} />
+          <DepthRibbon book={book} onLimit={prefillLimit} />
           <div className="ratio num flex items-center gap-2">
             <span className="up">
               {Math.round(
@@ -158,10 +182,28 @@ export function Ticket() {
   const buy = side === "Buy",
     power = available(account),
     p = frame.quotes[symbol].p;
-  const value =
-    kind === "Limit"
-      ? Number(qty) * Number(limit) * 100
-      : execution(request(s), frame);
+  const draft = request(s);
+  const valid =
+    Number.isInteger(draft.qty) &&
+    draft.qty > 0 &&
+    draft.qty <= 10000 &&
+    (draft.limit === undefined ||
+      (Number.isInteger(draft.limit) && draft.limit > 0 && draft.limit <= 1e8));
+  const { asks, bids } = depth(symbol, frame.t, p);
+  const fill = valid ? execution(draft, frame) : 0;
+  // Marketable limits can improve on the limit. Otherwise show the resting reservation.
+  const value = valid ? fill || (draft.limit ?? 0) * draft.qty : 0;
+  const owned = shares(account, symbol);
+  const used = buy ? value : valid ? draft.qty : 0;
+  const funds = buy ? power : owned;
+  const over = used > funds;
+  const utilization = used ? (funds ? (100 * used) / funds : 100) : 0;
+  const fillPrice = fill ? "$" + price(fill / draft.qty) : "";
+  const warning = over
+    ? buy
+      ? "Insufficient buying power"
+      : "Not enough shares"
+    : "";
   const step = (n: number) =>
     set({
       qty: String(
@@ -171,11 +213,11 @@ export function Ticket() {
   const closed = frame.t === 4679;
   return (
     <>
-      <div className="heading">
+      <div className="heading ticket-title">
         <ArrowLeftRight />
         Order entry
-        <span className="ml-auto" />
-        {shares(account, symbol) > 0 && (
+        <span className="micro paper">Paper</span>
+        {owned > 0 && (
           <button
             className="exit-btn"
             disabled={closed || replay}
@@ -186,10 +228,10 @@ export function Ticket() {
             Exits
           </button>
         )}
-        <span className="micro paper">Paper</span>
       </div>
       <form
         className="ticket"
+        data-side={side}
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -200,6 +242,12 @@ export function Ticket() {
             <button
               key={v}
               type="button"
+              aria-pressed={v === side}
+              title={
+                v === "Buy"
+                  ? "Buy · Best ask $" + price(asks[0].p)
+                  : "Sell · Best bid $" + price(bids[0].p)
+              }
               className={v === side ? (buy ? "buy" : "sell") : ""}
               onClick={() => set({ side: v })}
             >
@@ -213,6 +261,9 @@ export function Ticket() {
               <span>
                 {v === "Buy" ? <ArrowUpRight /> : <ArrowDownRight />}
                 {v}
+                <b className="num side-price">
+                  {price(v === "Buy" ? asks[0].p : bids[0].p)}
+                </b>
               </span>
             </button>
           ))}
@@ -268,7 +319,7 @@ export function Ticket() {
           </label>
         </div>
         {kind === "Limit" && (
-          <label className="flex items-center justify-between">
+          <label className="limit-row flex items-center justify-between">
             Limit price ($)
             <span className="field w-1/2">
               <input
@@ -285,7 +336,7 @@ export function Ticket() {
         )}
         <div className="presets" role="group" aria-label="Size paper order">
           {[10, 25, 50, 100].map((portion) => {
-            const amount = sizeFor(account, request(s), frame, portion);
+            const amount = sizeFor(account, draft, frame, portion);
             return (
               <button
                 type="button"
@@ -306,14 +357,46 @@ export function Ticket() {
             );
           })}
         </div>
-        <div className="costs">
+        <div className={"costs" + (over ? " over" : "")}>
           <div>
             {buy ? "Buying power" : "Available shares"}
-            <span>{buy ? "$" + price(power) : shares(account, symbol)}</span>
+            <span>{buy ? "$" + price(power) : owned}</span>
           </div>
-          <div>
-            Est. total
-            <span>{value ? "$" + price(Math.round(value)) : "—"}</span>
+          <div
+            title={
+              fillPrice ? "Estimated average fill " + fillPrice : undefined
+            }
+          >
+            {over ? (
+              buy ? (
+                "Over budget"
+              ) : (
+                "Oversell"
+              )
+            ) : (
+              <>
+                Est. total{" "}
+                {fillPrice && (
+                  <small className="fill-price">@ {fillPrice}</small>
+                )}
+              </>
+            )}
+            <span>{value ? "$" + price(value) : "—"}</span>
+          </div>
+          <div
+            className="sizing-meter"
+            title={
+              warning ||
+              utilization.toFixed(1) +
+                "% of " +
+                (buy ? "buying power" : "available shares")
+            }
+          >
+            <i
+              style={{
+                transform: "scaleX(" + Math.min(1, utilization / 100) + ")",
+              }}
+            />
           </div>
         </div>
         <button
@@ -326,7 +409,10 @@ export function Ticket() {
             "Market closed"
           ) : (
             <>
-              {side + " " + symbol}
+              {side +
+                " " +
+                (valid ? draft.qty.toLocaleString("en-US") + " " : "") +
+                symbol}
               <ArrowRight size={16} />
             </>
           )}
