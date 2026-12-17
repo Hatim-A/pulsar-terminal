@@ -334,3 +334,43 @@
     position: relative;
   }
 }
+@container (max-width:355px) {
+  .chart-inner:has([data-long="true"]) .legend > div:nth-child(2) span + span {
+    display: none;
+  }
+}
+@container (max-width:254px) {
+  .qty-caption {
+    font-size: 0;
+  }
+  .qty-caption:after {
+    content: "Qty · ";
+    font-size: 11px;
+  }
+}
+@container (max-width:530px) {
+  .panel4 .positions :is(td, th):nth-child(5) {
+    display: none;
+  }
+}
+@container (max-width:625px) {
+  .panel4
+    table.positions:has(
+      [data-token="PEPE"],
+      [data-token="SHIB"],
+      [data-token="BONK"],
+      [data-token="FLOKI"]
+    )
+    :is(td, th):is(:nth-child(5), :nth-child(7)) {
+    display: none;
+  }
+}
+:is(.coin-icon, .planet-insignia):is(
+  [data-token="FET"],
+  [data-token="LTC"],
+  [data-token="ADA"],
+  [data-token="FIL"],
+  [data-token="RAY"]
+) {
+  background: #e8eaf8;
+}

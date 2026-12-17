@@ -305,7 +305,8 @@ export function Ticket() {
             </div>
           </label>
           <label className="flex-1">
-            Quantity · {symbol}
+            <span className="qty-caption">Quantity · </span>
+            {symbol}
             <div className="field">
               <button
                 type="button"

@@ -117,7 +117,7 @@ try {
     await click(".flow-buttons button:first-child");
     assert.equal(
       await p.getByLabel("Limit price", { exact: true }).inputValue(),
-      bid,
+      bid.replaceAll(",", ""),
     );
     await p.getByLabel("Limit price", { exact: true }).fill("100.15");
     assert(await p.locator(".trade").isDisabled());

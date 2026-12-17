@@ -10,20 +10,22 @@ import {
 import { useReducedMotion } from "framer-motion";
 import { type GalaxyPoint, galaxyZoom } from "./Space";
 import { useDesk } from "./store";
-import { move, rng } from "./market";
+import { rng } from "./market";
 import { Planet } from "./Planet";
 
 type Props = {
   focus: string;
+  changes: Record<string, number>;
   sector: number;
   stars: GalaxyPoint[];
   labels: RefObject<HTMLDivElement | null>;
   display: (v: boolean) => void;
 };
-function Nodes({ focus, sector, stars, labels, display }: Props) {
+function Nodes({ focus, sector, stars, labels, display, changes }: Props) {
   const { camera, size, invalidate } = useThree();
   const reduced = useReducedMotion();
-  const { theme, frame, alarm } = useDesk();
+  const theme = useDesk((s) => s.theme),
+    alarm = useDesk((s) => s.alarm);
   const aspect = size.width / size.height;
   const coords = useMemo(
     () =>
@@ -129,7 +131,10 @@ function Nodes({ focus, sector, stars, labels, display }: Props) {
           position={coords[i]}
           seed={i}
           scale={(2 * s.r) / size.height}
-          color={move(s, frame.quotes[s.id].p) >= 0 ? colors[0] : colors[1]}
+          color={changes[s.id] >= 0 ? colors[0] : colors[1]}
+          ring={
+            focus === s.id || stars.find((a) => a.sector === s.sector) === s
+          }
         />
       ))}
     </>

@@ -10,6 +10,9 @@ import {
 import {
   ArrowUpRight,
   Orbit,
+  Play,
+  Square,
+  ChevronDown,
   Grid2X2,
   RotateCcw,
   ChevronRight,
@@ -33,22 +36,23 @@ import { Spark } from "./Spark";
 import "./galaxy.css";
 import "./treemap.css";
 import { capMap } from "./treemap";
-import { Logo } from "./Common";
+import { Logo, coinIcon } from "./Common";
+import { singularity } from "./singularity";
 
 const Scene = lazy(() => import("./Scene"));
 const centers = [
-  [0.21, 0.29],
-  [0.5, 0.24],
-  [0.79, 0.29],
-  [0.79, 0.724],
-  [0.5, 0.775],
-  [0.21, 0.724],
+  [0.19, 0.268],
+  [0.5, 0.244],
+  [0.81, 0.268],
+  [0.81, 0.715],
+  [0.5, 0.738],
+  [0.19, 0.715],
 ];
 const portraitCenters = [
   [0.25, 0.199],
   [0.75, 0.199],
-  [0.25, 0.522],
-  [0.75, 0.522],
+  [0.226, 0.522],
+  [0.774, 0.522],
   [0.25, 0.846],
   [0.75, 0.846],
 ];
@@ -56,14 +60,16 @@ function galaxyPoints(portrait = false, compact = false) {
   return assets.map((s, i) => {
     const group = assets.filter((o) => o.sector === s.sector),
       j = group.indexOf(s);
-    const a = ((j - 1) * Math.PI * 2) / (group.length - 1) + s.sector * 0.48;
+    const a =
+      ((j - 1) * Math.PI * 2) / (group.length - 1) +
+      (s.sector === 1 ? 0.98 : s.sector * 0.48);
     const [x, y] = (portrait ? portraitCenters : centers)[s.sector];
     return {
       ...s,
-      x: x + (j ? Math.cos(a) * (portrait ? 0.149 : 0.096) : 0),
-      y: y + (j ? Math.sin(a) * (portrait ? 0.085 : 0.113) : 0),
+      x: x + (j ? Math.cos(a) * (portrait ? 0.139 : 0.104) : 0),
+      y: y + (j ? Math.sin(a) * (portrait ? 0.085 : 0.111) : 0),
       z: Math.sin(i * 17) * 0.075,
-      r: (compact ? 0.62 : 1) * (4.5 + Math.sqrt(s.cap) * 0.197),
+      r: (compact ? 0.69 : 1) * (10.3 + Math.log1p(s.cap) * 1.95),
     };
   });
 }
@@ -136,7 +142,7 @@ export const Nebula = memo(function Nebula({
       ctx.stroke();
     }
     // Layer a narrow, brighter leading edge over each dust lane.
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < (mini ? 620 : 1150); i++) {
       const d = 48 + random() ** 1.07 * 425;
       const theta =
         d * 0.011 + ((i % 3) * Math.PI * 2) / 3 + (random() - 0.5) * 0.36;
@@ -150,7 +156,7 @@ export const Nebula = memo(function Nebula({
         0.034 * (1 - d / 485),
       );
     }
-    for (let i = 0; i < 38500; i++) {
+    for (let i = 0; i < (mini ? 10500 : 24000); i++) {
       const distance = random() ** 1.24 * 550,
         angle =
           distance * 0.011 + ((i % 3) * Math.PI * 2) / 3 + random() ** 2 * 1.11;
@@ -165,16 +171,8 @@ export const Nebula = memo(function Nebula({
       const k = random() ** 4 * 2 + 0.4;
       ctx.fillRect(x, y, k, k * 2);
     }
-    cloud(0, 0, 170, haze, 0.56);
-    cloud(0, 0, 86, accent, 0.81);
-    cloud(0, 0, 44, "#ffe9ff", 0.92);
-    ctx.save();
-    ctx.scale(1, 0.065);
-    cloud(0, 0, 201, "#efedff", 0.7);
-    cloud(0, 0, 105, accent, 0.45);
     ctx.restore();
-    ctx.restore();
-    cloud(0, 0, 36, "#ffffff", 0.67);
+    singularity(ctx, random, mini, accent, theme, alarm);
   }, [theme, alarm, mini]);
   return <canvas className="nebula" ref={el} />;
 });
@@ -223,10 +221,30 @@ export function Preview() {
               <circle
                 cx={x}
                 cy={y}
-                r={s.r * 0.34}
+                r={s.r * 0.168}
                 className={dir(move(s, frame.quotes[s.id].p))}
                 fill="currentColor"
               />
+              {s.x === c[0] && (
+                <g>
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={9.5}
+                    fill="#121128"
+                    stroke="currentColor"
+                    className={dir(move(s, frame.quotes[s.id].p))}
+                    strokeWidth="1.6"
+                  />
+                  <image
+                    x={x - 9}
+                    y={y - 9}
+                    width={18}
+                    height={18}
+                    href={coinIcon(s.id)}
+                  />
+                </g>
+              )}
             </g>
           );
         })}
@@ -292,7 +310,54 @@ function WebGL() {
   }
 }
 export function Galaxy() {
-  const { symbol, frame, flyTo } = useDesk();
+  const { symbol, frame, flyTo, overlay, replay } = useDesk();
+  const [minutes, period] = useState(0);
+  const [tour, route] = useState<string[]>([]);
+  const changes = useMemo(
+    () =>
+      Object.fromEntries(
+        assets.map((s) => [s.id, momentum(tape, s, frame.t, minutes)]),
+      ),
+    [frame, minutes],
+  );
+  // Freeze the route at launch so a new quote never repeats or skips a stop.
+  const toggleTour = () => {
+    if (tour.length) {
+      route([]);
+      return;
+    }
+    const ids = assets
+      .map((s) => s.id)
+      .sort((a, b) => Math.abs(changes[b]) - Math.abs(changes[a]))
+      .slice(0, 6);
+    scope(-1);
+    fly(ids[0]);
+    route(ids);
+  };
+  useEffect(() => {
+    if (!tour.length || overlay) return;
+    const timer = window.setTimeout(() => {
+      if (tour[1]) fly(tour[1]);
+      route(tour.slice(1));
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [tour, overlay]);
+  useEffect(() => {
+    route([]);
+  }, [replay]);
+  useEffect(() => {
+    if (overlay) return;
+    function exit(e: KeyboardEvent) {
+      if (e.key === "Escape" && !(e.target instanceof HTMLSelectElement)) {
+        route([]);
+        fly("");
+        scope(-1);
+      }
+    }
+    window.addEventListener("keydown", exit);
+    return () => window.removeEventListener("keydown", exit);
+  }, [overlay]);
+  const periodLabel = minutes ? minutes + "m" : "daily";
   const [focus, fly] = useState(flyTo),
     [sector, scope] = useState(-1),
     [canRender] = useState(WebGL);
@@ -326,19 +391,18 @@ export function Galaxy() {
   const target = current ?? stars.find((s) => s.sector === sector);
   const sectorMoves = sectors.map((_, i) => {
     const group = stars.filter((s) => s.sector === i);
-    return (
-      group.reduce((sum, s) => sum + move(s, frame.quotes[s.id].p), 0) /
-      group.length
-    );
+    return group.reduce((sum, s) => sum + changes[s.id], 0) / group.length;
   });
   const inspected = current ?? target ?? byId[symbol];
-  const value = move(inspected, frame.quotes[inspected.id].p);
+  const value = changes[inspected.id];
   const zoom = galaxyZoom(focus, sector);
   const visit = (id: string) => {
+    route([]);
     scope(-1);
     fly(id);
   };
   const explore = (index: number) => {
+    route([]);
     fly("");
     scope(index);
   };
@@ -357,7 +421,7 @@ export function Galaxy() {
           <Orbit /> Market galaxy
         </h2>
         <span className="galaxy-guide">
-          Size by market cap <i /> Color by daily move
+          Size by market cap <i /> Color by {periodLabel} move
         </span>
         <div className="galaxy-scope ml-auto">
           {target && (
@@ -376,9 +440,47 @@ export function Galaxy() {
               </b>
             </button>
           )}
-          <button className="option" onClick={() => visit("")}>
+          <label className="galaxy-period option">
+            {minutes ? minutes + "m" : "Day"}
+            <ChevronDown size={13} />
+            <select
+              aria-label="Galaxy return window"
+              value={minutes}
+              onChange={(e) => {
+                period(+e.target.value);
+                route([]);
+              }}
+            >
+              <option value="5">5 min</option>
+              <option value="30">30 min</option>
+              <option value="0">Day</option>
+            </select>
+          </label>
+          <button
+            className="option tour"
+            aria-pressed={!!tour.length}
+            aria-label={tour.length ? "Stop tour" : "Tour top movers"}
+            title="Visit the six largest moves by magnitude"
+            onClick={toggleTour}
+          >
+            {tour.length ? (
+              <>
+                <Square size={12} fill="currentColor" /> {7 - tour.length}/6
+              </>
+            ) : (
+              <>
+                <Play size={13} fill="currentColor" /> Tour<span> movers</span>
+              </>
+            )}
+          </button>
+          <button
+            className="option galaxy-reset"
+            aria-label="Reset view"
+            title="Reset view"
+            onClick={() => visit("")}
+          >
             <RotateCcw size={14} />
-            Reset view
+            <span>Reset view</span>
           </button>
         </div>
       </div>
@@ -394,6 +496,7 @@ export function Galaxy() {
               focus={focus}
               sector={sector}
               stars={stars}
+              changes={changes}
               labels={labels}
               display={display}
             />
@@ -404,7 +507,7 @@ export function Galaxy() {
           className={"constellation " + (!ready ? "fallback" : "")}
         >
           {stars.map((s) => {
-            const v = move(s, frame.quotes[s.id].p);
+            const v = changes[s.id];
             const x =
               !ready && target?.id ? 0.5 + (s.x - target.x) * zoom : s.x;
             const y =
@@ -433,11 +536,23 @@ export function Galaxy() {
                 }
               >
                 <i />
+                <img
+                  className="planet-insignia"
+                  data-token={s.id}
+                  src={coinIcon(s.id)}
+                  alt=""
+                  draggable={false}
+                />
                 <span>
                   {s.id}
-                  {(selected || s.sector === sector) && (
-                    <b className={dir(v)}>{pct(v)}</b>
-                  )}
+                  <b
+                    className={
+                      dir(v) +
+                      (!selected && s.sector !== sector ? " star-detail" : "")
+                    }
+                  >
+                    {pct(v)}
+                  </b>
                 </span>
                 {selected && (
                   <svg
@@ -464,11 +579,17 @@ export function Galaxy() {
                 key={i}
                 aria-label={"Explore " + sectors[i]}
                 title={
-                  sectors[i] + " · Average daily move " + pct(sectorMoves[i])
+                  sectors[i] +
+                  " · Average " +
+                  periodLabel +
+                  " move " +
+                  pct(sectorMoves[i])
                 }
                 style={{
                   left: x * 100 + "%",
-                  top: (y - (portrait ? 0.145 : 0.17)) * 100 + "%",
+                  top:
+                    (portrait ? y - 0.145 : y < 0.5 ? 0.061 : 0.945) * 100 +
+                    "%",
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -517,15 +638,16 @@ export function Galaxy() {
         </div>
         <div
           className="galaxy-trace"
-          title={inspected.id + " · Session price history"}
+          title={inspected.id + " · " + periodLabel + " price history"}
         >
           <Spark
             id={inspected.id}
+            minutes={minutes}
             t={frame.t}
             color={"var(--" + dir(value) + ")"}
           />
         </div>
-        <Info stock={inspected} />
+        <Info stock={inspected} minutes={minutes} />
       </div>
     </section>
   );

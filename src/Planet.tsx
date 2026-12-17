@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import type { Color, Vector3 } from "three";
+import { DoubleSide, type Color, type Vector3 } from "three";
 
 // Spherical, seed-varying terrain. The view-facing atmosphere and directional
 // light are evaluated separately, so the dark side moves as the camera flies.
@@ -62,33 +62,71 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+// A tilted annulus intersects the sphere's depth buffer. The far arc
+// disappears behind the planet as the camera moves through the cluster.
+const ringVertex = `
+varying vec2 pos;
+void main() {
+  pos=position.xy;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`;
+const ringFragment = `
+varying vec2 pos;
+uniform vec3 tint;
+uniform float seed;
+void main() {
+  float d=length(pos);
+  float bands=sin(116.*d+seed)*.09+sin(d*34.)*.13;
+  float dust=step(.61,fract(sin(floor(d*255.)+seed)*7351.))*.20;
+  float gap=smoothstep(.01,.047,abs(d-1.67));
+  float edge=smoothstep(1.21,1.28,d)*(1.-smoothstep(1.86,2.02,d));
+  gl_FragColor=vec4(mix(tint,vec3(1.),.35),edge*gap*(.21+bands+dust));
+  #include <colorspace_fragment>
+}`;
 export const Planet = memo(function Planet({
   color,
   seed,
   position,
   scale,
+  ring,
 }: {
   color: Color;
   seed: number;
   position: Vector3;
   scale: number;
+  ring: boolean;
 }) {
   const uniforms = useMemo(
     () => ({ tint: { value: color }, seed: { value: seed * 13.8 } }),
     [color, seed],
   );
   return (
-    <mesh
+    <group
       position={position}
       scale={scale}
       rotation={[0, 0, ((seed % 5) - 2) * 0.18]}
     >
-      <sphereGeometry args={[1, 32, 24]} />
-      <shaderMaterial
-        uniforms={uniforms}
-        vertexShader={vertexShader}
-        fragmentShader={fragmentShader}
-      />
-    </mesh>
+      {ring && (
+        <mesh rotation={[1.35, 0.14, 0]}>
+          <ringGeometry args={[1.2, 2.025, 100]} />
+          <shaderMaterial
+            vertexShader={ringVertex}
+            fragmentShader={ringFragment}
+            uniforms={uniforms}
+            transparent
+            depthWrite={false}
+            side={DoubleSide}
+          />
+        </mesh>
+      )}
+      <mesh>
+        <sphereGeometry args={[1, 32, 24]} />
+        <shaderMaterial
+          uniforms={uniforms}
+          vertexShader={vertexShader}
+          fragmentShader={fragmentShader}
+        />
+      </mesh>
+    </group>
   );
 });

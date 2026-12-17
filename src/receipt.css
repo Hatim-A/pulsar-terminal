@@ -120,7 +120,8 @@
 }
 .receipt-levels > div {
   display: grid;
-  grid-template-columns: 1fr 0.67fr 1.18fr;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  column-gap: 9px;
   position: relative;
   padding: 7px 10px;
   text-align: right;
@@ -236,5 +237,15 @@
     to {
       transform: scaleX(1);
     }
+  }
+}
+@media (max-width: 355px) {
+  .receipt-levels > div {
+    padding-inline: 6px;
+    column-gap: 5px;
+  }
+  .receipt-leg.num {
+    font-size: 10px;
+    letter-spacing: -0.03em;
   }
 }
