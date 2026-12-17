@@ -4,12 +4,13 @@ import {
   ChartNoAxesCombined,
   ChartPie,
   ClipboardList,
+  ChevronRight,
   Download,
   Wallet,
   ArrowUpRight,
   Activity,
 } from "lucide-react";
-import { tape, select, useDesk, snapshots } from "./store";
+import { tape, select, inspectFill, useDesk, snapshots } from "./store";
 import { price, money, pct, dir, time, byId } from "./market";
 import { STARTING_CASH, summary, available } from "./broker";
 import { saveJournal } from "./journal";
@@ -310,7 +311,17 @@ export default function Performance() {
         <div className="ledger-items">
           {account.history.length ? (
             account.history.map((o) => (
-              <button key={o.id} onClick={() => select(o.symbol)}>
+              <button
+                key={o.id}
+                title={
+                  o.status === "Filled"
+                    ? "View fill #" + o.id
+                    : "Chart " + o.symbol
+                }
+                onClick={() =>
+                  o.status === "Filled" ? inspectFill(o.id) : select(o.symbol)
+                }
+              >
                 <Logo id={o.symbol} size={28} />
                 <div>
                   <b>
@@ -328,6 +339,7 @@ export default function Performance() {
                     {o.profit ? money(o.profit) : byId[o.symbol].name}
                   </small>
                 </div>
+                <ChevronRight size={14} className="muted" />
               </button>
             ))
           ) : (

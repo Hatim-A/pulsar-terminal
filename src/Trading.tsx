@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
+  ChevronRight,
   Minus,
   Plus,
   X,
@@ -24,7 +25,15 @@ import {
   summary,
 } from "./broker";
 import { depth, price, money, dir, pct, byId, time } from "./market";
-import { set, useDesk, select, submit, request, removeOrder } from "./store";
+import {
+  set,
+  useDesk,
+  select,
+  submit,
+  request,
+  inspectFill,
+  removeOrder,
+} from "./store";
 import { Logo, Last } from "./Common";
 
 import { useShallow } from "zustand/react/shallow";
@@ -565,7 +574,17 @@ export function Portfolio() {
                     <td>{time(o.tick, true)}</td>
                     <td>
                       {"status" in o ? (
-                        String(o.status)
+                        o.status === "Filled" ? (
+                          <button
+                            className="open-fill"
+                            title={"View fill #" + o.id}
+                            onClick={() => inspectFill(o.id)}
+                          >
+                            Filled <ChevronRight size={12} />
+                          </button>
+                        ) : (
+                          String(o.status)
+                        )
                       ) : (
                         <button
                           disabled={replay}

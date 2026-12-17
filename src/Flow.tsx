@@ -74,8 +74,9 @@ function Surface({
     if (!shape) return;
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
     if (x < shape.offset || x > shape.field) return;
-    return points[Math.min(Math.floor((x - shape.offset) / shape.stride), points.length - 1)]
-      ?.tick;
+    return points[
+      Math.min(Math.floor((x - shape.offset) / shape.stride), points.length - 1)
+    ]?.tick;
   };
   const left = shape ? shape.offset + (target + 0.5) * shape.stride : 0,
     top = shape ? (shape.chartHeight * (high - point.p)) / (high - low) : 0;
@@ -307,11 +308,13 @@ export default function Flow() {
               </button>
             ))}
           </div>
-          {mode.depth && <div className="thermal">
-            <span>Low</span>
-            <i />
-            <span>High</span>
-          </div>}
+          {mode.depth && (
+            <div className="thermal">
+              <span>Low</span>
+              <i />
+              <span>High</span>
+            </div>
+          )}
         </div>
         {help && (
           <div className="flow-key">
@@ -329,8 +332,9 @@ export default function Flow() {
             <p>
               <b>Price &amp; volume</b> The line traces the last price. Each
               bubble and bar represents five seconds of simulated trading.
-              Larger means more shares. When space is tight, only the largest bubbles in each group appear. Green marks an uptick, red a downtick.
-              Flat prices keep the last direction.
+              Larger means more shares. When space is tight, only the largest
+              bubbles in each group appear. Green marks an uptick, red a
+              downtick. Flat prices keep the last direction.
             </p>
             <p>
               <b>Profile</b> The right edge totals shares at each price. The

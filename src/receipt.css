@@ -1,0 +1,240 @@
+.toast .fill-link {
+  pointer-events: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--up);
+  background: color-mix(in srgb, var(--up) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--up) 25%, transparent);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.toast .fill-link:hover {
+  color: var(--base);
+  background: var(--up);
+}
+.toast:has(.fill-link) {
+  padding: 9px 12px;
+}
+.toast:has(.fill-link) i {
+  animation-duration: 5.2s;
+}
+.panel4 .orders td .open-fill {
+  gap: 2px;
+  color: var(--accent);
+  padding-block: 6px;
+}
+.panel4 .orders td .open-fill:hover {
+  text-decoration: underline;
+}
+.receipt {
+  overflow: auto;
+  --gutter: clamp(13px, 4vw, 22px);
+  padding: 18px var(--gutter) 0;
+  background: radial-gradient(
+    ellipse at 0% -16%,
+    color-mix(in srgb, var(--primary) 15%, transparent),
+    transparent 65%
+  );
+  font-size: 13px;
+}
+.receipt-title,
+.receipt-id b,
+.receipt-actions,
+.receipt-actions button,
+.trace-label,
+.trace-label span {
+  display: flex;
+  align-items: center;
+}
+.receipt-title {
+  gap: 11px;
+}
+.receipt h3 {
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.receipt small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.receipt-id {
+  margin-left: auto;
+  text-align: right;
+}
+.receipt-id b {
+  font-weight: 560;
+  gap: 5px;
+  justify-content: flex-end;
+}
+.fill-trace {
+  margin: 18px 0;
+}
+.dialog .receipt .fill-trace > svg {
+  height: auto;
+  width: 100%;
+  display: block;
+}
+.trace-label {
+  color: var(--muted);
+  font-size: 11px;
+  gap: 14px;
+  margin-top: 5px;
+}
+.trace-label span {
+  gap: 5px;
+}
+.trace-label span:before {
+  content: "";
+  width: 12px;
+  border-top: 2px solid var(--accent);
+}
+.trace-label span + span:before {
+  border-top: 1.5px dashed var(--up);
+}
+.trace-label time {
+  margin-left: auto;
+  font: 11px var(--mono);
+}
+.receipt-totals {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.receipt-totals div:last-child {
+  text-align: right;
+}
+.receipt-totals b {
+  display: block;
+  font-size: clamp(17px, 5vw, 22px);
+  letter-spacing: -0.045em;
+  font-weight: 560;
+}
+.receipt-levels {
+  overflow: hidden;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  margin: 15px 0;
+}
+.receipt-levels > div {
+  display: grid;
+  grid-template-columns: 1fr 0.67fr 1.18fr;
+  position: relative;
+  padding: 7px 10px;
+  text-align: right;
+}
+.receipt-levels > div:first-child {
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--deep);
+}
+.receipt-levels span:first-of-type {
+  text-align: left;
+}
+.receipt-leg {
+  border-top: 1px solid var(--border);
+  isolation: isolate;
+  font-size: 13px;
+}
+.receipt-leg i {
+  z-index: -1;
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(
+    90deg,
+    var(--tint),
+    color-mix(in srgb, var(--accent) 18%, transparent)
+  );
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 82%, transparent);
+}
+.receipt-lines {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
+.receipt-lines div {
+  display: flex;
+  justify-content: space-between;
+}
+.receipt-lines b {
+  font: 500 13px var(--mono);
+}
+.receipt-lines b:not([class]) {
+  color: var(--ink);
+}
+.receipt-actions {
+  position: sticky;
+  bottom: 0;
+  gap: 10px;
+  margin: 18px calc(-1 * var(--gutter)) 0;
+  padding: 16px var(--gutter) 18px;
+  border-top: 1px dashed color-mix(in srgb, var(--muted) 44%, transparent);
+  background: var(--panel);
+  z-index: 1;
+}
+.receipt-actions button {
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-weight: 600;
+  background: var(--raised);
+  height: 39px;
+  flex: 1;
+}
+.receipt-actions button:first-child {
+  background: var(--accent);
+  color: var(--base);
+  flex: 2.1;
+}
+.receipt-actions button:first-child:hover {
+  filter: brightness(1.09);
+}
+@media (max-width: 420px) {
+  .trace-label time {
+    display: none;
+  }
+  .receipt-leg,
+  .receipt-levels > div:first-child {
+    font-size: 11.5px;
+  }
+  .receipt h3 {
+    font-size: 15px;
+  }
+  .receipt-title {
+    gap: 8px;
+  }
+  .receipt-actions button {
+    font-size: 12px;
+  }
+  .receipt-lines {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fill-trace .trace-stroke {
+    stroke-dasharray: 1;
+    animation: fill-line 0.65s ease-out both;
+  }
+  @keyframes fill-line {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .receipt-leg i {
+    transform-origin: left;
+    animation: leg-size 0.36s ease-out both;
+  }
+  @keyframes leg-size {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}

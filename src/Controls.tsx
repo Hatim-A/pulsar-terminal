@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import {
   ChartNoAxesCombined,
   Waves,
+  ReceiptText,
   Palette,
   Radar as RadarIcon,
   Globe2,
@@ -33,6 +34,7 @@ import {
 } from "lucide-react";
 import {
   get,
+  inspectFill,
   set,
   useDesk,
   select,
@@ -47,6 +49,7 @@ import {
 } from "./store";
 import { price, money, stocks, dir, pct, time, sectors } from "./market";
 import { STARTING_CASH, summary, shares } from "./broker";
+import { Receipt } from "./Receipt";
 import { Alerts } from "./Alerts";
 import { Exits } from "./Exits";
 import "./exits.css";
@@ -373,6 +376,7 @@ const titles: Record<string, string> = {
   account: "Paper account",
   theme: "Appearance",
   exits: "Linked exits",
+  receipt: "Fill receipt",
 };
 function ActionIcon({ title }: { title: string }) {
   const Icon =
@@ -380,6 +384,7 @@ function ActionIcon({ title }: { title: string }) {
     (
       {
         Compare: ChartNoAxesCombined,
+        Last: ReceiptText,
         Buy: ArrowUpRight,
         Sell: ArrowDownRight,
         Link: ShieldCheck,
@@ -421,6 +426,7 @@ export function Modal() {
       ?.querySelector(".highlight")
       ?.scrollIntoView({ block: "nearest" });
   }, [cursor]);
+  const lastFill = account.history.find((o) => o.status === "Filled");
   const commands: [string, () => void, string?][] = [
     ...views.map(([v], i): [string, () => void, string] => [
       v,
@@ -445,6 +451,14 @@ export function Modal() {
     ["Price alerts", () => open("alerts")],
     ["Market news", () => open("news")],
     ["Paper account", () => open("account")],
+    ...(lastFill
+      ? [
+          [
+            "Last fill receipt · " + lastFill.symbol,
+            () => inspectFill(lastFill.id),
+          ] as [string, () => void],
+        ]
+      : []),
     ["Toggle replay", replay, "R"],
     ["Settings & themes", () => open("settings"), "?"],
     [
@@ -601,6 +615,7 @@ export function Modal() {
             </div>
           </>
         )}
+        {overlay === "receipt" && <Receipt />}
         {overlay === "exits" && <Exits key={symbol} />}
         {overlay === "theme" && (
           <div className="lookbook">

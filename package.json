@@ -16,7 +16,8 @@
     "map": "node scripts/land.mjs",
     "check:orbit": "node tests/orbit.mjs",
     "check:studies": "node tests/studies.mjs",
-    "check:prices": "node tests/prices.mjs"
+    "check:prices": "node tests/prices.mjs",
+    "check:flow": "node tests/flow.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

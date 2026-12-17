@@ -644,19 +644,25 @@
     font-size: 15px;
   }
 }
-@media (prefers-reduced-motion:no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .flow-fresh {
-    position:absolute;
-    pointer-events:none;
-    width:14px;
-    height:14px;
-    translate:-50% -50%;
-    border-radius:50%;
-    border:1px solid var(--ink);
-    animation:flow-fresh .85s ease-out both;
+    position: absolute;
+    pointer-events: none;
+    width: 14px;
+    height: 14px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    border: 1px solid var(--ink);
+    animation: flow-fresh 0.85s ease-out both;
   }
   @keyframes flow-fresh {
-    from {scale:.75; opacity:.9}
-    to {scale:2.6; opacity:0}
+    from {
+      scale: 0.75;
+      opacity: 0.9;
+    }
+    to {
+      scale: 2.6;
+      opacity: 0;
+    }
   }
 }

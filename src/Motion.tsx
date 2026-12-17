@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { BadgeCheck, TriangleAlert, Radio, Clock3 } from "lucide-react";
 import { depth, price, type Level } from "./market";
-import { useDesk } from "./store";
+import { useDesk, inspectFill } from "./store";
 
 // Only the digits which changed remount. Prices stay aligned even on rapid ticks.
 export const Readout = memo(function Readout({
@@ -38,6 +38,7 @@ export const Readout = memo(function Readout({
 
 export function Notice({ message }: { message: string }) {
   const reduced = useReducedMotion();
+  const id = useDesk((s) => s.noticeFill);
   const ok = /Filled|order filled/i.test(message);
   const bad = /enough|insufficient|shock|enter a|valid|unknown|enter 1/i.test(
     message,
@@ -57,12 +58,17 @@ export function Notice({ message }: { message: string }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: reduced ? 0 : 6 }}
           transition={{ duration: 0.18 }}
-          key={message}
+          key={message + id}
           role="status"
           className={"toast " + (ok ? "fill-toast" : bad ? "error-toast" : "")}
         >
           <Icon size={19} />
           <div>{message}</div>
+          {!!id && (
+            <button className="fill-link" onClick={() => inspectFill(id)}>
+              View fill
+            </button>
+          )}
           <i />
         </motion.div>
       )}

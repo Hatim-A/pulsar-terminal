@@ -30,6 +30,8 @@ type Desk = {
   kind: "Market" | "Limit";
   tab: number;
   toast: string;
+  noticeFill: number;
+  receipt: number;
   view: View;
   theme: string;
   watch: string[];
@@ -58,6 +60,8 @@ export const useDesk = create<Desk>(() => ({
   kind: "Market",
   tab: 0,
   toast: "",
+  noticeFill: 0,
+  receipt: 0,
   view: "Terminal",
   theme: localStorage.theme || "Pulsar",
   watch: localStorage.watch
@@ -77,10 +81,23 @@ export const useDesk = create<Desk>(() => ({
 export const set = useDesk.setState,
   get = useDesk.getState;
 let timer: number;
-export function notify(toast: string) {
-  set({ toast });
+export function inspectFill(id: number) {
+  if (get().account.history.some((o) => o.id === id && o.status === "Filled"))
+    set({
+      overlay: "receipt",
+      receipt: id,
+      playing: false,
+      toast: "",
+      noticeFill: 0,
+    });
+}
+export function notify(toast: string, noticeFill = 0) {
+  set({ toast, noticeFill });
   clearTimeout(timer);
-  timer = window.setTimeout(() => set({ toast: "" }), 3000);
+  timer = window.setTimeout(
+    () => set({ toast: "", noticeFill: 0 }),
+    noticeFill ? 5200 : 3000,
+  );
 }
 export function compareWith(id: string) {
   set({ view: "Terminal", comparison: id, overlay: "", editing: false });
@@ -136,7 +153,8 @@ export function advance(force = false) {
     0,
     account.history.length - s.account.history.length,
   )) {
-    alertUser(orderLabel(o) + " filled · " + o.qty + " " + o.symbol);
+    if (o.status === "Filled")
+      alertUser(orderLabel(o) + " filled · " + o.qty + " " + o.symbol, o.id);
   }
 }
 export function request(s: Desk): Request {
@@ -162,6 +180,7 @@ export function submit() {
         s.symbol +
         " · " +
         (filled ? "Filled" : "Limit order open"),
+      filled ? account.history[0].id : 0,
     );
   } catch (error) {
     notify((error as Error).message);
@@ -195,12 +214,12 @@ function tone() {
   o.start();
   o.stop(t + 0.4);
 }
-function alertUser(text: string) {
+function alertUser(text: string, id = 0) {
   set({
     messages: [text, ...get().messages].slice(0, 30),
     unread: get().overlay !== "alerts",
   });
-  notify(text);
+  notify(text, id);
   if (get().sound) tone();
 }
 // Only retain accounts at transaction boundaries. Market replay never places orders.
@@ -235,6 +254,8 @@ export function seek(t: number, exit = false) {
   while (!snapshots.has(at)) at--;
   set({
     replay: !exit,
+    toast: "",
+    noticeFill: 0,
     frame: tape[tick],
     account: snapshots.get(at)!,
     playing: !exit && tick < end && get().playing,
