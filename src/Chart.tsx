@@ -32,7 +32,18 @@ import {
   RotateCcw,
   MoveRight,
 } from "lucide-react";
-import { byId, dir, move, pct, price, bars, start, type Bar } from "./market";
+import {
+  byId,
+  dir,
+  move,
+  pct,
+  quote,
+  compactUnits,
+  units,
+  bars,
+  start,
+  type Bar,
+} from "./market";
 import { useDesk, tape, set, get } from "./store";
 import { Readout } from "./Motion";
 import { volumeProfile } from "./volumeProfile";
@@ -172,14 +183,16 @@ export default function Chart() {
         tickmarksPriceFormatter: (levels: number[]) => {
           const gap = Math.abs((levels[1] ?? levels[0]) - levels[0]) * 0.43;
           const { frame, account } = get();
-          const current = frame.quotes[symbol].p / 100;
+          const current = frame.quotes[symbol].p / s.scale;
           const pos = account.positions[symbol];
           const avg =
-            preferences.enabled[4] && pos ? pos.cost / pos.qty / 100 : Infinity;
+            preferences.enabled[4] && pos
+              ? pos.cost / pos.qty / s.scale
+              : Infinity;
           return levels.map((n) =>
             Math.min(Math.abs(n - avg), Math.abs(n - current)) < gap
               ? ""
-              : n.toFixed(2),
+              : n.toFixed(s.precision),
           );
         },
       },
@@ -203,7 +216,14 @@ export default function Chart() {
       },
       handleScroll: { vertTouchDrag: false },
     });
+    const priceFormat = {
+      type: "price" as const,
+      precision: s.precision,
+      minMove: 1 / s.scale,
+      base: s.scale,
+    };
     const fill = chart.addSeries(AreaSeries, {
+      priceFormat,
       lineVisible: false,
       topColor: accent + (line ? "70" : "30"),
       bottomColor: accent + "00",
@@ -213,8 +233,13 @@ export default function Chart() {
       autoscaleInfoProvider: () => null,
     });
     const main = line
-      ? chart.addSeries(LineSeries, { color: accent, lineWidth: 2 })
+      ? chart.addSeries(LineSeries, {
+          priceFormat,
+          color: accent,
+          lineWidth: 2,
+        })
       : chart.addSeries(CandlestickSeries, {
+          priceFormat,
           upColor: up,
           downColor: down,
           wickUpColor: up,
@@ -233,6 +258,7 @@ export default function Chart() {
       .applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
     const average = (color: string) =>
       chart.addSeries(LineSeries, {
+        priceFormat,
         color,
         lineWidth: 1,
         priceLineVisible: false,
@@ -265,7 +291,7 @@ export default function Chart() {
     const prices = items.map((b) => ({ ...b, value: b.close })),
       vols = items.map((b) => ({
         time: b.time,
-        value: b.volume,
+        value: units(symbol, b.volume),
         color: (b.open <= b.close ? up : down) + "70",
       }));
     if (full) {
@@ -335,7 +361,7 @@ export default function Chart() {
     );
     const draw = (value: number, title: string, color: string) =>
       main.createPriceLine({
-        price: value / 100,
+        price: value / s.scale,
         title,
         color,
         lineStyle: LineStyle.Dashed,
@@ -346,10 +372,13 @@ export default function Chart() {
     for (const o of account.pending.filter((o) => o.symbol === symbol)) {
       if (o.stop) {
         lines.push(
-          draw(o.stop, "SL · " + o.qty, down),
-          draw(o.limit!, "TP · " + o.qty, up),
+          draw(o.stop, "SL · " + compactUnits(symbol, o.qty), down),
+          draw(o.limit!, "TP · " + compactUnits(symbol, o.qty), up),
         );
-      } else lines.push(draw(o.limit!, o.side + " · " + o.qty, gold));
+      } else
+        lines.push(
+          draw(o.limit!, o.side + " · " + compactUnits(symbol, o.qty), gold),
+        );
     }
     return () => {
       if (plot.current?.main === main) {
@@ -360,7 +389,7 @@ export default function Chart() {
   }, [theme, symbol, line, interval, enabled, account]);
   const alerts = useDesk((s) => s.alerts),
     replay = useDesk((s) => s.replay);
-  const locked = replay || frame.t >= 4679;
+  const locked = replay;
   useLayoutEffect(() => {
     if (replay || !enabled[4]) return;
     const { main } = plot.current!;
@@ -369,7 +398,7 @@ export default function Chart() {
       .filter((a) => a.symbol === symbol)
       .map((a) =>
         main.createPriceLine({
-          price: a.threshold / 100,
+          price: a.threshold / s.scale,
           color: gold,
           title: "Alert",
           lineStyle: LineStyle.Dotted,
@@ -542,12 +571,12 @@ export default function Chart() {
     }
   }, [comparison]);
   const today = useMemo(
-    () => bars(tape, symbol, frame.t, 390)[0],
+    () => bars(tape, symbol, frame.t, 1 + Math.floor(frame.t / 12))[0],
     [frame, symbol],
   );
   return (
     <div className={"chart-inner " + (expanded ? "expanded" : "")}>
-      <div className="instrument">
+      <div className="instrument" data-long={s.precision > 6}>
         {expanded && <span className="micro expandedSim">Simulated</span>}
         <button
           className="flex items-center gap-3"
@@ -556,27 +585,28 @@ export default function Chart() {
           <Logo id={symbol} size={38} />
           <div className="text-left">
             <b>
-              {symbol} <ChevronDown size={15} />
+              {symbol}
+              <em className="quote-unit">/USDT</em> <ChevronDown size={15} />
             </b>
-            <small>{s.name}</small>
+            <small>{s.name} · Spot</small>
           </div>
         </button>
         <div className="quote">
           <strong className="num">
-            <Readout key={symbol} value={p} label={"$" + price(p)} />
+            <Readout key={symbol} value={p} label={"$" + quote(symbol, p)} />
           </strong>
           <span className={"num " + dir(change)}>
             {change >= 0 ? "+" : ""}
-            {price(p - s.base)} ({pct(change)})
+            {quote(symbol, p - s.base)} ({pct(change)})
           </span>
         </div>
         <div className="stats ml-auto">
           <div
             className="session-range"
-            title="Last trade relative to today’s low and high"
+            title="Last trade relative to the session’s low and high"
           >
             <div>
-              Low <span className="num">{today.low.toFixed(2)}</span>
+              Low <span className="num">{today.low.toFixed(s.precision)}</span>
             </div>
             <div className="day-range">
               <i
@@ -586,7 +616,7 @@ export default function Chart() {
                       100,
                       Math.max(
                         0,
-                        ((p / 100 - today.low) /
+                        ((p / s.scale - today.low) /
                           (today.high - today.low || 1)) *
                           100,
                       ),
@@ -595,18 +625,19 @@ export default function Chart() {
               />
             </div>
             <div>
-              High <span className="num">{today.high.toFixed(2)}</span>
+              High{" "}
+              <span className="num">{today.high.toFixed(s.precision)}</span>
             </div>
           </div>
           <div>
             Volume
-            <span className="num">{(today.volume / 1e6).toFixed(1)}M</span>
+            <span className="num">{compactUnits(symbol, today.volume)}</span>
           </div>
         </div>
       </div>
       <div className="mobile-range">
         <span>
-          Low <b className="num">{today.low.toFixed(2)}</b>
+          Low <b className="num">{today.low.toFixed(s.precision)}</b>
         </span>
         <i>
           <i
@@ -616,7 +647,7 @@ export default function Chart() {
                   0,
                   Math.min(
                     100,
-                    ((p / 100 - today.low) * 100) /
+                    ((p / s.scale - today.low) * 100) /
                       (today.high - today.low || 1),
                   ),
                 ) + "%",
@@ -624,10 +655,10 @@ export default function Chart() {
           />
         </i>
         <span>
-          High <b className="num">{today.high.toFixed(2)}</b>
+          High <b className="num">{today.high.toFixed(s.precision)}</b>
         </span>
         <span>
-          Vol <b className="num">{(today.volume / 1e6).toFixed(1)}M</b>
+          Vol <b className="num">{compactUnits(symbol, today.volume)}</b>
         </span>
       </div>
       <div className={"plot-slot " + (comparison ? "comparing" : "")}>
@@ -673,7 +704,7 @@ export default function Chart() {
             onClick={() => {
               show(false);
               activate(0);
-              set({ comparison: "NASDAQ" });
+              set({ comparison: "MEME" });
             }}
           >
             <ChartNoAxesCombined />
@@ -798,7 +829,7 @@ export default function Chart() {
                 return;
               e.preventDefault();
               activate(5);
-              pick({ price: Math.round(value * 100), x, symbol });
+              pick({ price: Math.round(value * s.scale), x, symbol });
             }}
           >
             <div ref={el} className="absolute inset-0" />
@@ -856,7 +887,9 @@ export default function Chart() {
                   <span key={v}>
                     {v}{" "}
                     <b className={dir(bar.close - bar.open)}>
-                      {[bar.open, bar.high, bar.low, bar.close][i].toFixed(2)}
+                      {[bar.open, bar.high, bar.low, bar.close][i].toFixed(
+                        s.precision,
+                      )}
                     </b>
                   </span>
                 ))}
@@ -875,7 +908,8 @@ export default function Chart() {
                           ][i],
                         }}
                       >
-                        {name} {[bar.ema, bar.vwap, bar.sma][i].toFixed(2)}
+                        {name}{" "}
+                        {[bar.ema, bar.vwap, bar.sma][i].toFixed(s.precision)}
                       </span>
                     ),
                 )}

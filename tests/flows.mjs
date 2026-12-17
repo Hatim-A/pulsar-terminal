@@ -22,35 +22,35 @@ try {
   await p.locator(".boot").waitFor({ state: "hidden" });
   await key("Control+k");
   await p.locator(".finder input:focus").waitFor();
-  await p.keyboard.type("aapl");
+  await p.keyboard.type("btc");
   await key("Enter");
   assert.equal(
     await p
       .locator(".instrument b")
       .textContent()
       .then((t) => t.trim()),
-    "AAPL",
+    "BTC/USDT",
   );
   await key("s");
-  await p.locator(".ticket input").fill("5");
+  await p.locator(".ticket input").fill("0.005");
   await key("Shift+Enter");
   const qty = () =>
     p
       .locator("tbody tr")
-      .filter({ hasText: "AAPL" })
+      .filter({ hasText: "BTC" })
       .locator("td")
       .nth(1)
       .textContent();
-  assert.equal(await qty(), "20");
+  assert.equal(await qty(), "0.07");
   await click(".replay");
   await click(".news-pins button");
   assert.equal(await p.locator(".playbar input").inputValue(), "182");
   await p.locator(".playbar input").fill("0");
   assert.equal(await p.locator("tbody tr").count(), 0);
   await p.locator(".playbar input").fill("1800");
-  assert.equal(await qty(), "25");
+  assert.equal(await qty(), "0.075");
   await click(".replay");
-  assert.equal(await qty(), "20");
+  assert.equal(await qty(), "0.07");
   console.log("Symbol search, shortcut sale and historical account passed");
   await click('[title="Trend line"]');
   const rect = await p.locator(".chart-inner canvas").first().boundingBox();
@@ -81,12 +81,12 @@ try {
   assert((await p.locator(".panel2").boundingBox()).width > before + 25);
   console.log("Drag, resize and save passed");
   await click('[title="Alerts"]');
-  await p.locator("dialog input").fill("175");
+  await p.locator("dialog input").fill("0.186");
   await p.getByText("Create alert").click();
   await key("Escape");
   await click(".crash");
   await click('[title="Alerts"]');
-  await p.getByText("NVDA reached $175.00", { exact: true }).first().waitFor();
+  await p.getByText("DOGE reached $0.18600", { exact: true }).first().waitFor();
   await key("Escape");
   await click(".crash");
   for (const width of [320, 375, 768, 960, 1024, 1280, 1920]) {

@@ -1,10 +1,11 @@
+import { quoteInput } from "./market";
 import { get, set } from "./store";
 
 // Book and chart shortcuts only prepare a draft. Recenter it without opening the keyboard.
 export function prefillLimit(p: number, buy: boolean) {
   set({
     kind: "Limit",
-    limit: (p / 100).toFixed(2),
+    limit: quoteInput(get().symbol, p),
     side: buy ? "Buy" : "Sell",
   });
   requestAnimationFrame(() => {
@@ -30,7 +31,6 @@ export function armAlert(threshold: number) {
   const { symbol, frame, alerts, replay } = get();
   if (
     replay ||
-    frame.t >= 4679 ||
     !Number.isInteger(threshold) ||
     threshold < 1 ||
     threshold > 1e8

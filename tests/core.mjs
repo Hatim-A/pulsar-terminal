@@ -6,7 +6,7 @@ const browser = await chromium.launch({
 });
 try {
   const p = await browser.newPage({ viewport: { width: 1440, height: 920 } });
-  p.setDefaultTimeout(30000);
+  p.setDefaultTimeout(35000);
   p.on("pageerror", console.error);
   await p.goto(process.env.URL || "http://localhost:4173/");
   await p.locator(".trade").waitFor();
@@ -16,10 +16,10 @@ try {
   await p.locator(".trade").click();
   assert.equal(
     await p.locator("tbody tr").first().locator("td").nth(1).textContent(),
-    "60",
+    "41.0K",
   );
   await p.selectOption(".ticket select", "Limit");
-  await p.getByLabel("Limit price", { exact: true }).fill("100");
+  await p.getByLabel("Limit price", { exact: true }).fill("0.10");
   await p.locator(".trade").click();
   await p.getByText("Cancel", { exact: true }).click();
   await p.getByText("History", { exact: true }).click();

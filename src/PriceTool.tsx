@@ -8,7 +8,7 @@ import {
   X,
   MousePointerClick,
 } from "lucide-react";
-import { dir, pct, price } from "./market";
+import { dir, pct, quote, byId } from "./market";
 import { useDesk, notify } from "./store";
 import { armAlert, prefillLimit } from "./priceActions";
 import { type Projector, useProjection } from "./Studies";
@@ -42,7 +42,7 @@ export function PriceTool({
   useLayoutEffect(() => {
     const pane = plot.current?.chart.paneSize();
     if (pane && pane.width !== width) resize(pane.width);
-    const y = plot.current?.main.priceToCoordinate(value / 100);
+    const y = plot.current?.main.priceToCoordinate(value / byId[symbol].scale);
     if (y != null && y !== line) position(y);
   });
   const order = (buy: boolean) => {
@@ -54,7 +54,7 @@ export function PriceTool({
         " " +
         (buy ? "buy" : "sell") +
         " limit · $" +
-        price(value),
+        quote(symbol, value),
     );
   };
   return (
@@ -86,7 +86,7 @@ export function PriceTool({
           y >= chart.paneSize().height
         )
           return;
-        pick({ symbol, x, price: Math.round(p * 100) });
+        pick({ symbol, x, price: Math.round(p * byId[symbol].scale) });
       }}
     >
       {(picked || pointer !== undefined) && (
@@ -109,7 +109,8 @@ export function PriceTool({
             })
           }
         >
-          <MousePointerClick size={15} /> Pick a price or use ${price(mark)}
+          <MousePointerClick size={15} /> Pick a price or use $
+          {quote(symbol, mark)}
         </button>
       ) : (
         <div
@@ -135,15 +136,15 @@ export function PriceTool({
           </div>
           <div className="picked-level">
             <button
-              title="One cent lower"
+              title="One tick lower"
               disabled={value <= 1}
               onClick={() => pick({ ...picked, price: value - 1 })}
             >
               <Minus size={15} />
             </button>
-            <strong className="num">${price(value)}</strong>
+            <strong className="num">${quote(symbol, value)}</strong>
             <button
-              title="One cent higher"
+              title="One tick higher"
               onClick={() => pick({ ...picked, price: value + 1 })}
             >
               <Plus size={15} />
@@ -171,7 +172,7 @@ export function PriceTool({
               disabled={active}
               onClick={() => {
                 if (armAlert(value)) {
-                  notify(symbol + " alert set · $" + price(value));
+                  notify(symbol + " alert set · $" + quote(symbol, value));
                   exit();
                 }
               }}

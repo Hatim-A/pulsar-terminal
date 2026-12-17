@@ -7,7 +7,7 @@ import {
   Activity,
 } from "lucide-react";
 import { useDesk, set } from "./store";
-import { money, price, pct, dir, time, stocks, move } from "./market";
+import { money, price, pct, dir, time, assets, move } from "./market";
 import { summary, STARTING_CASH } from "./broker";
 import { Readout } from "./Motion";
 
@@ -43,7 +43,7 @@ export function Equity() {
             {privateMode ? "••••" : money(pnl)}
             <span>{pct((100 * pnl) / STARTING_CASH)}</span>
           </span>{" "}
-          Today
+          Session
         </span>
         <ArrowUpRight className="eq-open" />
       </button>
@@ -63,30 +63,19 @@ export function Session() {
   );
   return (
     <button
-      className={
-        "exchange " +
-        (alarm ? "down" : t >= 4679 ? "muted" : replay ? "in-replay" : "up")
-      }
+      className={"exchange " + (alarm ? "down" : replay ? "in-replay" : "up")}
       title="Open market wire"
       onClick={() => set({ overlay: "news" })}
     >
       <i />
-      <span>
-        {alarm
-          ? "Crash alert"
-          : replay
-            ? "Replay"
-            : t >= 4679
-              ? "Market closed"
-              : "Market open"}
-      </span>
-      <time>{time(t, true)} ET</time>
+      <span>{alarm ? "Crash alert" : replay ? "Replay" : "Crypto · 24/7"}</span>
+      <time>{time(t, true)} UTC</time>
     </button>
   );
 }
 export function Breadth() {
   const frame = useDesk((s) => s.frame);
-  const values = stocks
+  const values = assets
     .map((s) => move(s, frame.quotes[s.id].p))
     .sort((a, b) => b - a);
   const adv = values.filter((n) => n > 0).length,

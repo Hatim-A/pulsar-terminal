@@ -113,9 +113,7 @@ function Watch({ mobile }: { mobile: boolean }) {
       </div>
       <div className="watch" ref={list}>
         {!watch.length && (
-          <button onClick={() => set({ overlay: "symbols" })}>
-            Add stocks
-          </button>
+          <button onClick={() => set({ overlay: "symbols" })}>Add coins</button>
         )}
         {entries.map((id) => {
           const p = frame.quotes[id].p,
@@ -140,24 +138,11 @@ function Watch({ mobile }: { mobile: boolean }) {
               <Logo id={id} />
               <div>
                 <b>{id}</b>
-                <small>
-                  {(
-                    {
-                      AMZN: "Amazon",
-                      META: "Meta",
-                      AMD: "AMD",
-                      GOOGL: "Alphabet",
-                    } as Record<string, string>
-                  )[id] ??
-                    s.name
-                      .replace(" Corporation", "")
-                      .replace(", Inc.", "")
-                      .replace(" Inc.", "")}
-                </small>
+                <small>{s.name}</small>
               </div>
               <Spark id={id} t={frame.t} color={"var(--" + dir(v) + ")"} />
               <div className="text-right">
-                <Last p={p} />
+                <Last id={id} p={p} />
                 <span className={"num " + dir(v)}>{pct(v)}</span>
               </div>
             </motion.button>

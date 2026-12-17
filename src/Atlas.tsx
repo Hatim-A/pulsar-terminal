@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useDesk, tape, select, set, seek } from "./store";
 import { wire, response } from "./events";
-import { dir, pct, time, price } from "./market";
+import { dir, pct, time, quote, compactUnits } from "./market";
 import { Trace } from "./Trace";
 import { Logo } from "./Common";
 import Earth from "./Earth";
@@ -41,7 +41,7 @@ export default function Atlas() {
       <section className="space">
         <div className="no-data flex-col">
           <Globe2 size={38} />
-          No reports yet at {time(frame.t)} ET.{" "}
+          No reports yet at {time(frame.t)} UTC.{" "}
           <button
             className="option"
             onClick={() => seek(tape.length - 1, true)}
@@ -143,7 +143,7 @@ export default function Atlas() {
         </div>
         <div className="earth-meta">
           <span>GLOBAL WIRE</span>
-          <time>{time(frame.t, true)} ET</time>
+          <time>{time(frame.t, true)} UTC</time>
         </div>
         <Earth events={pool} selected={current} pick={pick} />
         <div className="globe-caption">
@@ -170,7 +170,7 @@ export default function Atlas() {
           <div>
             <span>{current.tag}</span>
             <span>·</span>
-            <time>{time(current.tick, true)} ET</time>
+            <time>{time(current.tick, true)} UTC</time>
             <span className={"num ml-auto " + dir(current.shock)}>
               {pct(current.shock * 100)} shock
             </span>
@@ -223,8 +223,8 @@ export default function Atlas() {
         <section className="affected">
           <div className="heading">
             <Clock3 />
-            Affected stocks
-            <small className="num ml-auto">{time(end, true)} ET</small>
+            Affected assets
+            <small className="num ml-auto">{time(end, true)} UTC</small>
           </div>
           <div className="affected-scroll">
             {rows.map(({ s, move }) => (
@@ -239,7 +239,7 @@ export default function Atlas() {
                   <small>{s.name}</small>
                 </div>
                 <div className="ml-auto text-right num">
-                  <b>{price(tape[end].quotes[s.id].p)}</b>
+                  <b>{quote(s.id, tape[end].quotes[s.id].p)}</b>
                   <small className={dir(move)}>{pct(move)}</small>
                 </div>
                 <ArrowUpRight size={14} />
@@ -277,13 +277,11 @@ function WindowStats({
     <div className="event-stats">
       <div>
         <small>Before release</small>
-        <span className="num">${price(initial.p)}</span>
+        <span className="num">${quote(symbol, initial.p)}</span>
       </div>
       <div>
-        <small>Shares traded</small>
-        <span className="num">
-          {(last.v - initial.v).toLocaleString("en-US")}
-        </span>
+        <small>Volume · {symbol}</small>
+        <span className="num">{compactUnits(symbol, last.v - initial.v)}</span>
       </div>
       <div className="event-range">
         <small>Range since release</small>
@@ -295,8 +293,8 @@ function WindowStats({
           />
         </i>
         <div className="num flex justify-between">
-          <span>${price(lo)}</span>
-          <span>${price(hi)}</span>
+          <span>${quote(symbol, lo)}</span>
+          <span>${quote(symbol, hi)}</span>
         </div>
       </div>
     </div>

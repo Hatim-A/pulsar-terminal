@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { Nebula } from "./Space";
-import { stocks } from "./market";
+import { assets } from "./market";
 import { tape } from "./store";
 
 export default function Boot() {
-  const [active, show] = useState(!sessionStorage.booted);
+  const [active, show] = useState(!sessionStorage.cryptoBoot);
   const reduced = useReducedMotion();
   const [index, stage] = useState(0);
   useEffect(() => {
     if (!active) return;
-    sessionStorage.booted = "1";
+    sessionStorage.cryptoBoot = "1";
     const skip = () => show(false);
     const timers = [
       setTimeout(() => stage(1), 530),
@@ -24,9 +24,9 @@ export default function Boot() {
     };
   }, [active, reduced]);
   const captions = [
-    "Simulated market · " + stocks.length + " equities",
+    "Simulated market · " + assets.length + " spot pairs",
     tape.length.toLocaleString("en-US") + " observations loaded",
-    "Paper account online",
+    "Paper wallet online",
   ];
   return (
     <AnimatePresence>

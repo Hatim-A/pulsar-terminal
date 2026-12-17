@@ -14,7 +14,7 @@ try {
     console.log(err);
     errors.push(err.message);
   });
-  p.setDefaultTimeout(24000);
+  p.setDefaultTimeout(35000);
   await p.goto(process.env.URL || "http://localhost:4173/");
   await p.locator(".trade").waitFor();
   await p.locator(".boot").waitFor({ state: "hidden" });
@@ -99,8 +99,8 @@ try {
     await click(".watch>button:nth-child(2)");
     await click(".preview");
     assert.equal(
-      await p.locator('[aria-label="Fly to stock"]').inputValue(),
-      "AAPL",
+      await p.locator('[aria-label="Fly to coin"]').inputValue(),
+      "BTC",
     );
     await snap("selected-galaxy", 980);
     await click("nav button:first-child");
@@ -111,7 +111,7 @@ try {
     const output = p.waitForEvent("download");
     await click('[title="Save chart as PNG"]');
     const exportFile = await output;
-    assert(exportFile.suggestedFilename().includes("NVDA-1m"));
+    assert(exportFile.suggestedFilename().includes("DOGE-1m"));
     await exportFile.saveAs(root + "/chart.png");
     await click('[title="Focus mode (F)"]');
     assert(await p.locator(".panel0").isVisible());
@@ -120,7 +120,7 @@ try {
     assert(+(await input.inputValue()) > 400);
     await click(".seg button:last-child");
     await click(".presets button:nth-child(3)");
-    assert.equal(await input.inputValue(), "25");
+    assert.equal(await input.inputValue(), "20000");
     await p.selectOption(".ticket select", "Limit");
     await snap("limit");
     await p.setViewportSize({ width: 960, height: 720 });

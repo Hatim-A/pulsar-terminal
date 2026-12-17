@@ -6,13 +6,13 @@ import {
   X,
   ChartNoAxesCombined,
 } from "lucide-react";
-import { pct, time, dir, stocks } from "./market";
+import { pct, time, dir, assets } from "./market";
 import { useDesk, tape, set } from "./store";
 import { benchmarks, performanceLine } from "./studies";
 
 const colors = ["var(--accent)", "var(--blue)", "var(--gold)"];
 const lineStyle = (value: number) => ({ top: value / 3 + "%" });
-const elapsed = (tick: number) => time(tick, true) + " ET";
+const elapsed = (tick: number) => time(tick, true) + " UTC";
 function ComparisonPlot({
   symbols,
   window,
@@ -79,7 +79,7 @@ function ComparisonPlot({
                 <>
                   <ChevronDown size={12} />
                   <select
-                    aria-label={i === 1 ? "Benchmark" : "Peer stock"}
+                    aria-label={i === 1 ? "Benchmark" : "Peer coin"}
                     value={symbols[i]}
                     onChange={(e) =>
                       i === 1
@@ -89,7 +89,7 @@ function ComparisonPlot({
                   >
                     {(i === 1
                       ? benchmarks
-                      : stocks.filter((st) => st.id !== symbols[0])
+                      : assets.filter((st) => st.id !== symbols[0])
                     ).map(({ id }) => (
                       <option key={id}>{id}</option>
                     ))}
@@ -227,12 +227,12 @@ export function Compare({
   const symbol = useDesk((s) => s.symbol),
     benchmark = useDesk((s) => s.comparison);
   const [period, choose] = useState(0),
-    [peer, changePeer] = useState("AAPL");
+    [peer, changePeer] = useState("BTC");
   const symbols = useMemo(
     () => [
       symbol,
       benchmark,
-      peer === symbol ? (symbol === "NVDA" ? "AAPL" : "NVDA") : peer,
+      peer === symbol ? (symbol === "DOGE" ? "BTC" : "DOGE") : peer,
     ],
     [symbol, benchmark, peer],
   );

@@ -109,7 +109,7 @@ try {
     assert.equal(await p.locator(".flow-scroll button").count(), 1);
     await snap("open");
     await click(".replay");
-    await p.getByLabel("Flow symbol").selectOption("T");
+    await p.getByLabel("Flow symbol").selectOption("BTC");
     await click(".flow-follow");
     const bid = await p
       .locator(".flow-buttons button:first-child b")
@@ -119,7 +119,7 @@ try {
       await p.getByLabel("Limit price", { exact: true }).inputValue(),
       bid,
     );
-    await p.getByLabel("Limit price", { exact: true }).fill("1.123");
+    await p.getByLabel("Limit price", { exact: true }).fill("100.15");
     assert(await p.locator(".trade").isDisabled());
     await p.keyboard.press("Shift+Enter");
     await p
@@ -131,7 +131,7 @@ try {
       /0$/,
     );
     await p.getByLabel("Order type").selectOption("Market");
-    await p.getByLabel("Quantity", { exact: true }).fill("2700");
+    await p.getByLabel("Quantity", { exact: true }).fill("0.7");
     await click(".trade");
     await p.locator(".fill-link").waitFor({ timeout: 8000 });
     const toast = await p.locator(".toast").boundingBox();
@@ -155,7 +155,7 @@ try {
       );
     assert.equal(
       legs.reduce((sum, [take]) => sum + take, 0),
-      2700,
+      70000,
     );
     assert.equal(
       legs.reduce((sum, [take, price]) => sum + take * price, 0),
@@ -163,7 +163,7 @@ try {
     );
     await click(".receipt-actions button:first-child");
     assert.equal(await tick(), fillTick);
-    assert.equal(await p.getByLabel("Flow symbol").inputValue(), "T");
+    assert.equal(await p.getByLabel("Flow symbol").inputValue(), "BTC");
     await snap("flow-replay");
     await click(".replay");
     await p.keyboard.press("5");

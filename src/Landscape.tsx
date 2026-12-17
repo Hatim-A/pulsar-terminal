@@ -16,7 +16,7 @@ import {
   Scan,
   Rotate3D,
 } from "lucide-react";
-import { depth, price, time } from "./market";
+import { depth, quote, compactUnits, time } from "./market";
 import { useDesk, tape } from "./store";
 import { Logo } from "./Common";
 import {
@@ -28,7 +28,6 @@ import {
 } from "./depthMesh";
 import "./landscape.css";
 
-const number = (value: number) => value.toLocaleString("en-US");
 const tone = (side: Side) => (side === "bids" ? "up" : "down");
 const label = (side: Side) => (side === "bids" ? "Bid" : "Ask");
 
@@ -41,6 +40,7 @@ function Ladder({
   cursor?: Cursor;
   pin: (c: Cursor) => void;
 }) {
+  const symbol = useDesk((s) => s.symbol);
   const high = Math.max(...[...row.bids, ...row.asks].map((l) => l.size));
   const cell = (side: Side, index: number) => {
     const level = row[side][index];
@@ -56,15 +56,16 @@ function Ladder({
           " " +
           (index + 1) +
           " at $" +
-          price(level.p) +
+          quote(symbol, level.p) +
           ", " +
-          level.size +
-          " shares"
+          compactUnits(symbol, level.size) +
+          " " +
+          symbol
         }
       >
         <i style={{ width: (level.size / high) * 100 + "%" }} />
-        <span>{price(level.p)}</span>
-        <span>{number(level.size)}</span>
+        <span>{quote(symbol, level.p)}</span>
+        <span>{compactUnits(symbol, level.size)}</span>
       </button>
     );
   };
@@ -72,7 +73,7 @@ function Ladder({
     <aside className="depth-ladder">
       <div>
         <b>Book snapshot</b>
-        <time>{time(row.tick, true)} ET</time>
+        <time>{time(row.tick, true)} UTC</time>
       </div>
       <div className="depth-columns">
         <span>Size</span>
@@ -170,7 +171,7 @@ function Surface({ symbol }: { symbol: string }) {
       if (node.clientWidth !== lastWidth || node.clientHeight !== lastHeight) {
         lastWidth = node.clientWidth;
         lastHeight = node.clientHeight;
-        measure(drawMesh(node, rows, yaw));
+        measure(drawMesh(node, rows, yaw, symbol));
       }
     };
     update();
@@ -240,10 +241,10 @@ function Surface({ symbol }: { symbol: string }) {
     <div className={"landscape depth-mesh" + (wide ? " immersive" : "")}>
       <div className="depth-totals">
         <span className="up">
-          Bids <b className="num">{number(bid)}</b>
+          Bids <b className="num">{compactUnits(symbol, bid)}</b>
         </span>
         <span className="down">
-          <b className="num">{number(ask)}</b> Asks
+          <b className="num">{compactUnits(symbol, ask)}</b> Asks
         </span>
         <div>
           <i style={{ width: bidPct + "%" }} />
@@ -275,9 +276,11 @@ function Surface({ symbol }: { symbol: string }) {
         {marker && level ? (
           <>
             <b className={"num " + tone(marker.side)}>
-              {label(marker.side)} ${price(level.p)}
+              {label(marker.side)} ${quote(symbol, level.p)}
             </b>
-            <span className="num">{number(level.size)} sh</span>
+            <span className="num">
+              {compactUnits(symbol, level.size)} {symbol}
+            </span>
             <time>{time(marker.tick, true)}</time>
             {pinned && (
               <button title="Clear selection" onClick={clear}>
@@ -329,7 +332,7 @@ function Surface({ symbol }: { symbol: string }) {
             >
               <ChevronLeft size={15} />
             </button>
-            <time>{time(row.tick, true)} ET</time>
+            <time>{time(row.tick, true)} UTC</time>
             <button
               title="Later snapshot"
               disabled={!old}
@@ -375,12 +378,12 @@ function Surface({ symbol }: { symbol: string }) {
           <Logo id={symbol} size={30} />
           <b>{symbol}</b>
           <strong className="num">
-            ${price(tape[row.tick].quotes[symbol].p)}
+            ${quote(symbol, tape[row.tick].quotes[symbol].p)}
           </strong>
           <span>
             {pinned
-              ? "Pinned · " + time(row.tick, true) + " ET"
-              : "Size in shares · 5s snapshots"}
+              ? "Pinned · " + time(row.tick, true) + " UTC"
+              : "Size in " + symbol + " · 5s snapshots"}
           </span>
           <div>
             {[30, 60, 120].map((n) => (

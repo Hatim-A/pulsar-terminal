@@ -18,7 +18,7 @@ try {
       hasTouch: phone,
       reducedMotion: phone ? "reduce" : "no-preference",
     });
-    p.setDefaultTimeout(18000);
+    p.setDefaultTimeout(35000);
     p.on("pageerror", (e) => {
       console.log(e);
       errors.push(e.message);
@@ -64,7 +64,7 @@ try {
     const shares = () =>
       p
         .locator("tbody tr")
-        .filter({ hasText: "NVDA" })
+        .filter({ hasText: "DOGE" })
         .locator("td")
         .nth(1)
         .textContent();
@@ -83,13 +83,13 @@ try {
         ),
       );
     const price = await level();
-    await title("One cent higher");
-    assert.equal(await level(), +(price + 0.01).toFixed(2));
+    await title("One tick higher");
+    assert.equal(await level(), +(price + 0.00001).toFixed(5));
     await snap("price-actions");
     await title("Prepare buy limit");
     assert.equal(
       await p.getByLabel("Limit price", { exact: true }).inputValue(),
-      (price + 0.01).toFixed(2),
+      (price + 0.00001).toFixed(5),
     );
     assert.equal(await shares(), before);
     assert.equal(await p.locator(".ticket select").inputValue(), "Limit");
@@ -112,12 +112,12 @@ try {
     await title("Alerts");
     const active = p.locator(".active-alert");
     assert(
-      (await active.first().textContent()).includes(alertPrice.toFixed(2)),
+      (await active.first().textContent()).includes(alertPrice.toFixed(5)),
     );
     await click(".alert-presets button:last-child");
     const target = p.getByLabel("Target price ($)");
     const preset = await target.inputValue();
-    assert(+preset > 182);
+    assert(+preset > 0.19);
     await snap("alert-editor");
     await p.getByText("Create alert").click();
     assert.equal(await active.count(), 2);

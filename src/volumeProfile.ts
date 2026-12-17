@@ -4,8 +4,8 @@ import type {
   IPrimitivePaneView,
   ISeriesPrimitive,
 } from "lightweight-charts";
-import { flowWindow, profile, compact } from "./flow";
-import { price } from "./market";
+import { flowWindow, profile } from "./flow";
+import { quote, byId, compactUnits } from "./market";
 import { get, tape } from "./store";
 
 // A native Lightweight Charts primitive keeps the profile in the price space
@@ -44,15 +44,18 @@ export function volumeProfile(
                   : undefined;
               key = id;
               if (caption) {
-                caption.textContent = data ? "POC " + price(data.poc.low) : "";
+                caption.textContent = data
+                  ? "POC " + quote(symbol, data.poc.low)
+                  : "";
                 caption.title = data
                   ? "Most traded price range · $" +
-                    price(data.poc.low) +
+                    quote(symbol, data.poc.low) +
                     " – $" +
-                    price(data.poc.high) +
+                    quote(symbol, data.poc.high) +
                     " · " +
-                    compact(data.poc.total) +
-                    " shares"
+                    compactUnits(symbol, data.poc.total) +
+                    " " +
+                    symbol
                   : "";
               }
             }
@@ -62,8 +65,12 @@ export function volumeProfile(
             ctx.save();
             for (const row of data.rows) {
               if (!row.total) continue;
-              const a = main.priceToCoordinate((row.high + 0.5) / 100),
-                b = main.priceToCoordinate((row.low - 0.5) / 100);
+              const a = main.priceToCoordinate(
+                  (row.high + 0.5) / byId[symbol].scale,
+                ),
+                b = main.priceToCoordinate(
+                  (row.low - 0.5) / byId[symbol].scale,
+                );
               if (a == null || b == null || a > height || b < 0) continue;
               const y = Math.round(a),
                 h = Math.max(0.6, Math.round(b) - y - 1);

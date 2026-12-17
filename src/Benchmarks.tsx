@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useDesk, select, compareWith, tape } from "./store";
-import { stocks, dir, pct, price, move } from "./market";
+import { assets, dir, pct, price, quote, move } from "./market";
 import { benchmarks, performanceLine, quoteFor } from "./studies";
 
 function IndexTrace({ id, tick }: { id: string; tick: number }) {
@@ -55,7 +55,7 @@ export function Ticker() {
   const frame = useDesk((s) => s.frame),
     symbol = useDesk((s) => s.symbol);
   const current = useDesk((s) => (s.view === "Terminal" ? s.comparison : ""));
-  const values = stocks.slice(0, 12).map((s) => ({
+  const values = assets.slice(0, 12).map((s) => ({
     id: s.id,
     p: frame.quotes[s.id].p,
     v: move(s, frame.quotes[s.id].p),
@@ -116,7 +116,7 @@ export function Ticker() {
                   onClick={() => select(id)}
                 >
                   <strong>{id}</strong>
-                  <span className="num">{price(p)}</span>
+                  <span className="num">{quote(id, p)}</span>
                   <span className={"num " + dir(v)}>
                     {v >= 0 ? "▴" : "▾"} {pct(v)}
                   </span>

@@ -55,29 +55,29 @@ try {
     assert.equal(await page.locator(".rank-scroll .up").count(), 0);
     await click(".rank-list .compact-tabs button:first-child");
     await page
-      .getByRole("button", { name: "Inspect MSFT", exact: true })
+      .getByRole("button", { name: "Inspect SOL", exact: true })
       .click();
-    await page.getByText("Trade MSFT", { exact: true }).waitFor();
+    await page.getByText("Trade SOL", { exact: true }).waitFor();
     await click(".sector-list button:last-child");
     await click(".scanner .compact-tabs button:first-child");
     await snap("radar-filter");
     const selected = await page.locator(".target-id strong").innerText();
     await click(".radar-body .enter-market");
     assert.equal(
-      (await page.locator(".instrument b").innerText()).trim(),
-      selected,
+      (await page.locator(".instrument b").textContent()).trim(),
+      selected + "/USDT",
     );
     await page.keyboard.press("Control+k");
-    await page.locator(".finder input:focus").fill("NVDA");
+    await page.locator(".finder input:focus").fill("DOGE");
     assert.match(
       await page.locator(".results .highlight").innerText(),
-      /NVDA.*NVIDIA/s,
+      /DOGE.*Dogecoin/s,
     );
     await page.keyboard.press("Enter");
     await page.locator(".dialog").waitFor({ state: "hidden" });
     assert.equal(
-      (await page.locator(".instrument b").innerText()).trim(),
-      "NVDA",
+      (await page.locator(".instrument b").textContent()).trim(),
+      "DOGE/USDT",
     );
     {
       await menu("Portfolio");

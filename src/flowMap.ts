@@ -1,4 +1,4 @@
-import { depth, time, price, type Frame } from "./market";
+import { depth, time, quote, byId, type Frame } from "./market";
 import { flowWindow, profile } from "./flow";
 
 export function mapData(
@@ -15,7 +15,7 @@ export function mapData(
   }));
   const distribution = profile(samples, 52);
   const maxVolume = Math.max(...points.map((p) => p.volume));
-  // Use the actual ladder spacing, even when a stock trades above $400.
+  // Use the actual ladder spacing, even when a coin trades above $400.
   const step = Math.max(1, points[0].book.asks[1].p - points[0].book.asks[0].p);
   const low = Math.min(...points.map((p) => p.book.bids[15].p)) - step * 3;
   const high = Math.max(...points.map((p) => p.book.asks[15].p)) + step * 3;
@@ -25,7 +25,8 @@ export function mapData(
   let peak = 0;
   const heat = points.map(({ book }) => {
     const levels = new Map<number, number>();
-    for (const [p, size] of last) if (size > 225) levels.set(p, size * 0.77);
+    for (const [p, size] of last)
+      if (size > 0.075 * peak) levels.set(p, size * 0.77);
     for (const side of [book.bids, book.asks]) {
       for (const { p, size } of side) {
         const cell = Math.round(p / step) * step;
@@ -37,7 +38,17 @@ export function mapData(
     last = levels;
     return levels;
   });
-  return { points, distribution, maxVolume, low, high, peak, step, heat };
+  return {
+    symbol,
+    points,
+    distribution,
+    maxVolume,
+    low,
+    high,
+    peak,
+    step,
+    heat,
+  };
 }
 export type Model = ReturnType<typeof mapData>;
 export type Modes = { depth: boolean; volume: boolean; trades: boolean };
@@ -61,7 +72,12 @@ export function paint(node: HTMLCanvasElement, m: Model, mode: Modes) {
     ink = c("ink");
   const { points, distribution, low, high, step, heat, peak } = m;
   const slim = width < 520;
-  const right = width - (slim ? 55 : 70),
+  const right =
+      width -
+      Math.max(
+        slim ? 60 : 74,
+        (byId[m.symbol].precision + 3) * (slim ? 6.7 : 7.4),
+      ),
     bars = slim ? 53 : Math.min(105, height * 0.19);
   const bottom = height - 26,
     chartHeight = bottom - bars;
@@ -120,7 +136,7 @@ export function paint(node: HTMLCanvasElement, m: Model, mode: Modes) {
     rect(0, Math.round(row), right, 1, axis, 0.1);
     if (row < 11 || row > chartHeight - 11 || Math.abs(row - y(current.p)) < 20)
       continue;
-    label(price(p), width - 8, row + 3, axis, "right");
+    label(quote(m.symbol, p), width - 8, row + 3, axis, "right");
   }
   const span = Math.max(
     1,
@@ -255,7 +271,7 @@ export function paint(node: HTMLCanvasElement, m: Model, mode: Modes) {
     ctx.stroke();
   });
   rect(right + 2, y(current.p) - 10, width - right - 3, 20, ink);
-  label(price(current.p), width - 7, y(current.p) + 3, bg, "right");
+  label(quote(m.symbol, current.p), width - 7, y(current.p) + 3, bg, "right");
   label("VOL", width - 8, chartHeight + 18, accent, "right");
   return { field, chartHeight, stride, offset, width, height };
 }

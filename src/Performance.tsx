@@ -1,3 +1,4 @@
+import { quote, compactUnits } from "./market";
 import { useState, useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -31,7 +32,7 @@ const palette = [
 const cash = (value: number) => "$" + price(value);
 type Slice = { name: string; amount: number; color: string };
 function Allocation({ slices, total }: { slices: Slice[]; total: number }) {
-  const [selected, setSlice] = useState("Cash");
+  const [selected, setSlice] = useState("USDT");
   const reduced = useReducedMotion();
   const active = slices.find((row) => row.name === selected) ?? slices[0];
   let offset = 0;
@@ -154,7 +155,7 @@ export default function Performance() {
     .map(([id, pos]) => ({ id, ...pos, value: frame.quotes[id].p * pos.qty }))
     .sort((a, b) => b.value - a.value);
   const slices = [
-    { name: "Cash", amount: account.cash, color: palette[0] },
+    { name: "USDT", amount: account.cash, color: palette[0] },
     ...rows.map(({ id, value }, i) => ({
       name: id,
       amount: value,
@@ -241,7 +242,7 @@ export default function Performance() {
       <section className="performance-table">
         <div className="heading">
           <Wallet />
-          Holdings <small className="ml-auto">Paper account · USD</small>
+          Holdings <small className="ml-auto">Paper wallet · USDT</small>
         </div>
         {rows.length ? (
           <div className="tablewrap">
@@ -250,7 +251,7 @@ export default function Performance() {
                 <tr>
                   {[
                     "Symbol",
-                    "Shares",
+                    "Amount",
                     "Average",
                     "Last",
                     "Value",
@@ -271,10 +272,10 @@ export default function Performance() {
                         <ArrowUpRight size={14} />
                       </button>
                     </td>
-                    <td>{qty}</td>
-                    <td>{price(cost / qty)}</td>
+                    <td>{compactUnits(id, qty)}</td>
+                    <td>{quote(id, cost / qty)}</td>
                     <td>
-                      <Last p={frame.quotes[id].p} />
+                      <Last id={id} p={frame.quotes[id].p} />
                     </td>
                     <td>{cash(value)}</td>
                     <td className={dir(value - cost)}>{money(value - cost)}</td>
@@ -289,7 +290,7 @@ export default function Performance() {
         ) : (
           <div className="no-data">
             <Wallet />
-            The account is all cash.
+            The account is all in USDT.
           </div>
         )}
       </section>
@@ -328,7 +329,8 @@ export default function Performance() {
                     {o.status === "Canceled" ? "Canceled" : o.side} {o.symbol}
                   </b>
                   <small>
-                    {o.qty} shares · {time(o.tick, true)}
+                    {compactUnits(o.symbol, o.qty)} {o.symbol} ·{" "}
+                    {time(o.tick, true)}
                   </small>
                 </div>
                 <div className="ml-auto text-right">

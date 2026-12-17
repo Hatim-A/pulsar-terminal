@@ -17,7 +17,18 @@ import {
   Layers,
 } from "lucide-react";
 import { useDesk, set, tape, seek, select } from "./store";
-import { time, price, pct, dir, stocks, byId, move } from "./market";
+import {
+  time,
+  quote,
+  quoteInput,
+  compactUnits,
+  units,
+  pct,
+  dir,
+  assets,
+  byId,
+  move,
+} from "./market";
 import { Logo } from "./Common";
 import { prefillLimit } from "./priceActions";
 import { compact } from "./flow";
@@ -40,7 +51,8 @@ function Surface({
   const ref = useRef<HTMLCanvasElement>(null);
   const [shape, size] = useState<ReturnType<typeof paint>>();
   const theme = useDesk((s) => s.theme + Number(s.alarm));
-  const live = useDesk((s) => !s.replay && s.frame.t < 4679);
+  const live = useDesk((s) => !s.replay);
+  const symbol = model.symbol;
   const { points, low, high } = model;
   const target =
     cursor == null
@@ -90,7 +102,9 @@ function Surface({
         aria-valuemin={points[0].tick}
         aria-valuemax={points.at(-1)!.tick}
         aria-valuenow={point.tick}
-        aria-valuetext={time(point.tick, true) + " at $" + price(point.p)}
+        aria-valuetext={
+          time(point.tick, true) + " at $" + quote(symbol, point.p)
+        }
         onPointerMove={(e) => {
           if (e.pointerType === "mouse") hover(pick(e) ?? null);
         }}
@@ -131,9 +145,13 @@ function Surface({
           >
             <strong>
               {time(point.tick, true)} ·{" "}
-              <span className={dir(point.direction)}>${price(point.p)}</span>
+              <span className={dir(point.direction)}>
+                ${quote(symbol, point.p)}
+              </span>
             </strong>
-            <span>{point.volume.toLocaleString("en-US")} shares</span>
+            <span>
+              {compactUnits(symbol, point.volume)} {symbol}
+            </span>
           </div>
         </>
       )}
@@ -202,7 +220,7 @@ export default function Flow() {
     set({ comparison: "" });
     if (p) prefillLimit(p, buy);
   };
-  const closed = frame.t >= 4679;
+
   const at = move(byId[symbol], latest.p);
   const trade = (buy: boolean) => {
     const p = (buy ? bids : asks)[0].p,
@@ -210,15 +228,17 @@ export default function Flow() {
     return (
       <button
         className={buy ? "up" : "down"}
-        disabled={replay || closed}
-        title={"Prepare " + (buy ? "buy" : "sell") + " limit at $" + price(p)}
+        disabled={replay}
+        title={
+          "Prepare " + (buy ? "buy" : "sell") + " limit at $" + quote(symbol, p)
+        }
         onClick={() => enter(p, buy)}
       >
         <span>
           <Icon size={14} />
           {buy ? "Bid" : "Ask"}
         </span>
-        <b className="num">{price(p)}</b>
+        <b className="num">{quote(symbol, p)}</b>
       </button>
     );
   };
@@ -238,11 +258,12 @@ export default function Flow() {
                 reset();
                 set({
                   symbol: id,
-                  limit: (frame.quotes[id].p / 100).toFixed(2),
+                  qty: byId[id].defaultQty,
+                  limit: quoteInput(id, frame.quotes[id].p),
                 });
               }}
             >
-              {stocks.map((s) => (
+              {assets.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.id} · {s.name}
                 </option>
@@ -250,7 +271,7 @@ export default function Flow() {
             </select>
           </label>
           <div className="flow-quote num">
-            <strong>${price(latest.p)}</strong>
+            <strong>${quote(symbol, latest.p)}</strong>
             <span className={dir(at)}>{pct(at)}</span>
           </div>
           <div className="flow-windows compact-tabs">
@@ -278,7 +299,7 @@ export default function Flow() {
             {pinned ? "Resume" : "Freeze"}
           </button>
           <button className="flow-enter" onClick={() => enter()}>
-            {replay || closed ? "Chart" : "Trade"}
+            {replay ? "Chart" : "Trade"}
             <ChevronRight size={15} />
           </button>
         </div>
@@ -332,14 +353,14 @@ export default function Flow() {
             <p>
               <b>Price &amp; volume</b> The line traces the last price. Each
               bubble and bar represents five seconds of simulated trading.
-              Larger means more shares. When space is tight, only the largest
+              Larger means higher volume. When space is tight, only the largest
               bubbles in each group appear. Green marks an uptick, red a
               downtick. Flat prices keep the last direction.
             </p>
             <p>
-              <b>Profile</b> The right edge totals shares at each price. The
-              point of control (POC) is the busiest price band. Delta subtracts
-              downtick volume from uptick volume.
+              <b>Profile</b> The right edge totals token volume at each price.
+              The point of control (POC) is the busiest price band. Delta
+              subtracts downtick volume from uptick volume.
             </p>
             <p>
               Select a point to freeze the window. Use ← and → to inspect nearby
@@ -357,33 +378,35 @@ export default function Flow() {
         <div className="flow-stats">
           <div>
             <small>Volume</small>
-            <b className="num">{compact(d.total)}</b>
+            <b className="num">{compact(units(symbol, d.total))}</b>
           </div>
           <div>
             <small>Volume delta</small>
             <b className={"num " + dir(d.delta)}>
               {d.delta > 0 ? "+" : ""}
-              {compact(d.delta)}
+              {compact(units(symbol, d.delta))}
             </b>
           </div>
           <div
             title={
               "Most traded band · $" +
-              price(d.poc.low) +
+              quote(symbol, d.poc.low) +
               " to $" +
-              price(d.poc.high)
+              quote(symbol, d.poc.high)
             }
           >
             <small>
               <span>Point of control</span>
               <span>POC</span>
             </small>
-            <b className="num">${price(d.poc.low)}</b>
+            <b className="num">${quote(symbol, d.poc.low)}</b>
           </div>
           <div className="flow-split">
             <div className="num">
-              <span className="up">Uptick {compact(d.up)}</span>
-              <span className="down">Downtick {compact(d.down)}</span>
+              <span className="up">Uptick {compact(units(symbol, d.up))}</span>
+              <span className="down">
+                Downtick {compact(units(symbol, d.down))}
+              </span>
             </div>
             <div className="flow-ratio">
               <i style={{ width: (100 * d.up) / d.total + "%" }} />
@@ -400,7 +423,7 @@ export default function Flow() {
             : over !== null
               ? "Book snapshot"
               : "Order book"}
-          <time className="ml-auto">{time(row.tick, true)} ET</time>
+          <time className="ml-auto">{time(row.tick, true)} UTC</time>
         </div>
         <div className="snap-content">
           <div className="flow-buttons">
@@ -439,7 +462,7 @@ export default function Flow() {
           Time &amp; sales <span className="micro ml-auto">5s intervals</span>
         </div>
         <div className="flow-tape-row flow-columns">
-          <span>Time (ET)</span>
+          <span>Time (UTC)</span>
           <span>Price ($)</span>
           <span>Volume</span>
         </div>
@@ -470,9 +493,9 @@ export default function Flow() {
                 <time>{time(q.tick, true)}</time>
                 <b>
                   {q.direction > 0 ? "↗ " : q.direction < 0 ? "↘ " : ""}
-                  {price(q.p)}
+                  {quote(symbol, q.p)}
                 </b>
-                <span>{q.volume.toLocaleString("en-US")}</span>
+                <span>{compactUnits(symbol, q.volume)}</span>
               </button>
             ))}
         </div>

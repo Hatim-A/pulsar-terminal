@@ -86,7 +86,7 @@ try {
   await p.locator(".universe div canvas").waitFor();
   await p.mouse.move(0, 0);
   await take(125, "galaxy", 650);
-  await click('[aria-label="Fly to AAPL"]');
+  await click('[aria-label="Fly to BTC"]');
   for (let i = 0; i < 5; i++) await take(13);
   await take(100, "flight", 800);
   await click("nav button:nth-child(3)");

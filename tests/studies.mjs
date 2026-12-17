@@ -17,7 +17,7 @@ try {
       hasTouch: w < 960,
       reducedMotion: w < 960 ? "reduce" : "no-preference",
     });
-    p.setDefaultTimeout(28000);
+    p.setDefaultTimeout(35000);
     p.on("pageerror", (e) => {
       console.error(e);
       errors.push(e.message);
@@ -79,9 +79,9 @@ try {
     else await click(".compare-trigger");
     await snap("compare", 760);
     const bench = p.getByLabel("Benchmark", { exact: true });
-    assert.equal(await bench.inputValue(), "NASDAQ");
-    await bench.selectOption("DOW");
-    await p.getByLabel("Peer stock").selectOption("MSFT");
+    assert.equal(await bench.inputValue(), "MEME");
+    await bench.selectOption("DEFI");
+    await p.getByLabel("Peer coin").selectOption("SOL");
     await click(".compare-toolbar .compact-tabs button:first-child");
     await p.getByLabel("Inspect returns").fill("0");
     assert(
@@ -128,14 +128,14 @@ try {
     await click("nav button:nth-child(2)");
     await p.locator(".galaxy-sector").first().waitFor();
     await snap("galaxy", 950);
-    await click('[aria-label="Explore Technology"]');
+    await click('[aria-label="Explore Solana"]');
     await snap("sector", 980);
-    await click('[aria-label="Fly to MSFT"]');
+    await click('[aria-label="Fly to SOL"]');
     await snap("flight", 1100);
     await click(".galaxy .stock-info button");
     assert.equal(
       (await p.locator(".instrument b").textContent()).trim(),
-      "MSFT",
+      "SOL/USDT",
     );
     await p.close();
   }

@@ -1,3 +1,4 @@
+import { quote, amount as quantity, byId } from "./market";
 import { memo } from "react";
 import { BadgeCheck, RotateCcw, ChartCandlestick } from "lucide-react";
 import { select, seek, set, tape, useDesk } from "./store";
@@ -8,13 +9,6 @@ import { Logo } from "./Common";
 import "./receipt.css";
 
 const amount = (n: number) => "$" + price(n);
-const average = (cents: number) =>
-  (cents / 100).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
-const count = (n: number) => n.toLocaleString("en-US");
-
 // The trace stops at the execution tick. The dashed rule is the actual
 // weighted price of the fill, which can sit outside the last-trade range.
 function FillTrace({ entry }: { entry: Entry }) {
@@ -41,7 +35,7 @@ function FillTrace({ entry }: { entry: Entry }) {
           time(first, true) +
           " until fill. Average " +
           "$" +
-          average(avg)
+          quote(symbol, avg, 2)
         }
       >
         <defs>
@@ -87,11 +81,11 @@ function FillTrace({ entry }: { entry: Entry }) {
             textAnchor="middle"
             y="4"
             fontFamily="var(--mono)"
-            fontSize="12.5"
+            fontSize={byId[symbol].precision > 6 ? 9 : 12.5}
             fontWeight="600"
             fill="var(--up)"
           >
-            {average(avg)}
+            {quote(symbol, avg, 2)}
           </text>
         </g>
         <circle cx="300" cy={end} r="8.5" fill="var(--accent)" opacity=".24" />
@@ -134,10 +128,10 @@ const Details = memo(function Details({ entry }: { entry: Entry }) {
         <Logo id={symbol} size={40} />
         <div>
           <h3>
-            {side} {count(qty)} {symbol}
+            {side} {quantity(symbol, qty)} {symbol}
           </h3>
           <small>
-            {orderLabel(entry)} · {time(tick, true)} ET
+            {orderLabel(entry)} · {time(tick, true)} UTC
           </small>
         </div>
         <div className="receipt-id">
@@ -151,7 +145,7 @@ const Details = memo(function Details({ entry }: { entry: Entry }) {
       <div className="receipt-totals">
         <div>
           <small>Average fill</small>
-          <b className="num">${average(value / qty)}</b>
+          <b className="num">${quote(symbol, value / qty, 2)}</b>
         </div>
         <div>
           <small>{buy ? "Total cost" : "Proceeds"}</small>
@@ -161,7 +155,7 @@ const Details = memo(function Details({ entry }: { entry: Entry }) {
       <div className="receipt-levels">
         <div>
           <span>{buy ? "Ask" : "Bid"} price</span>
-          <span>Shares</span>
+          <span>Amount</span>
           <span>Value</span>
         </div>
         {legs.map(({ p, take }, i) => (
@@ -177,8 +171,8 @@ const Details = memo(function Details({ entry }: { entry: Entry }) {
                 animationDelay: i * 45 + "ms",
               }}
             />
-            <span>{amount(p)}</span>
-            <span>{count(take)}</span>
+            <span>{"$" + quote(symbol, p)}</span>
+            <span>{quantity(symbol, take)}</span>
             <span>{amount(p * take)}</span>
           </div>
         ))}
@@ -186,20 +180,20 @@ const Details = memo(function Details({ entry }: { entry: Entry }) {
       <div className="receipt-lines">
         <div>
           Best {buy ? "ask" : "bid"}
-          <b>{amount(best)}</b>
+          <b>{"$" + quote(symbol, best)}</b>
         </div>
-        <div title="Total difference from filling every share at the best displayed quote">
+        <div title="Total difference from filling every unit at the best displayed quote">
           Cost beyond best price<b>{amount(slippage)}</b>
         </div>
         {improvement !== undefined && (
           <div>
-            Saved vs. {amount(entry.limit!)} limit
+            Saved vs. {"$" + quote(symbol, entry.limit!)} limit
             <b className="up">{amount(improvement)}</b>
           </div>
         )}
         {entry.triggered && (
           <div>
-            Stop trigger<b>{amount(entry.stop!)}</b>
+            Stop trigger<b>{"$" + quote(symbol, entry.stop!)}</b>
           </div>
         )}
         {!buy && (

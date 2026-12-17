@@ -256,7 +256,7 @@ export default function Earth({
         ctx.font = '10px "JetBrains Mono Variable",monospace';
         ctx.textAlign = "center";
         ctx.fillStyle = "#d9e5ff";
-        ctx.fillText("NYSE", ax, ay + 20);
+        ctx.fillText("SGP", ax, ay + 20);
       }
     };
     const resize = () => {

@@ -1,3 +1,4 @@
+import { quote, compactUnits } from "./market";
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { BadgeCheck, TriangleAlert, Radio, Clock3 } from "lucide-react";
@@ -83,6 +84,7 @@ export function DepthRibbon({
   book: ReturnType<typeof depth>;
   onLimit: (p: number, buy: boolean) => void;
 }) {
+  const symbol = useDesk((s) => s.symbol);
   const [level, hover] = useState(-1);
   const reduced = useReducedMotion();
   const levels = [...book.bids.slice().reverse(), ...book.asks];
@@ -185,7 +187,8 @@ export function DepthRibbon({
       </svg>
       {current && (
         <span className="num">
-          ${price(current.p)} · {current.total.toLocaleString("en-US")} sh
+          ${quote(symbol, current.p)} · {compactUnits(symbol, current.total)}{" "}
+          {symbol}
         </span>
       )}
     </button>

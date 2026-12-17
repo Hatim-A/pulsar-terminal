@@ -1,4 +1,4 @@
-import { depth, price, type Level } from "./market";
+import { depth, quote, compactUnits, type Level } from "./market";
 
 export type Side = "bids" | "asks";
 export type Sample = ReturnType<typeof depth> & { tick: number };
@@ -13,6 +13,7 @@ export function drawMesh(
   canvas: HTMLCanvasElement,
   rows: Sample[],
   angle: number,
+  symbol: string,
 ) {
   const hits: Hit[] = [];
   const ctx = canvas.getContext("2d")!;
@@ -49,7 +50,7 @@ export function drawMesh(
         ),
       ) / 1000,
     ) * 1000;
-  const project = (x: number, shares: number, z: number): Point => ({
+  const project = (x: number, inventory: number, z: number): Point => ({
     x:
       width / 2 +
       (W * (x * cosine + (z - 0.5) * sine)) / (2 * cosine + Math.abs(sine)),
@@ -57,7 +58,7 @@ export function drawMesh(
       height -
       bottom -
       H *
-        ((0.53 * shares) / ceiling +
+        ((0.53 * inventory) / ceiling +
           (0.47 * (z * cosine - x * sine + Math.abs(sine))) /
             (cosine + 2 * Math.abs(sine))),
   });
@@ -108,7 +109,7 @@ export function drawMesh(
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   const rear = -sign;
-  // Graticule behind the book. Shares use the same scale on both sides.
+  // Graticule behind the book. Quantities use the same scale on both sides.
   for (let i = 0; i <= 16; i++) {
     const x = i / 8 - 1;
     line([project(x, 0, 0), project(x, 0, 1)], grid, 0.75);
@@ -124,7 +125,7 @@ export function drawMesh(
   for (let i = 0; i <= 8; i++) {
     line([project(-1, 0, i / 8), project(1, 0, i / 8)], grid, 0.7);
   }
-  for (let i = 0; i <= ceiling; i += 1000) {
+  for (let i = 0; i <= ceiling; i += ceiling / 4) {
     line(
       [project(rear, i, 0), project(rear, i, 1), project(-rear, i, 1)],
       grid,
@@ -133,7 +134,7 @@ export function drawMesh(
     if (wide || (labels && (i === 0 || i === ceiling))) {
       const position = project(rear, i, angle === 0 ? 1 : 0);
       label(
-        i ? i / 1000 + "k" : "0",
+        compactUnits(symbol, i),
         position,
         7 * rear,
         3,
@@ -144,14 +145,7 @@ export function drawMesh(
   }
   if (wide) {
     const position = project(rear, ceiling, angle === 0 ? 1 : 0);
-    label(
-      "Shares",
-      position,
-      5 * rear,
-      -17,
-      muted,
-      rear < 0 ? "right" : "left",
-    );
+    label(symbol, position, 5 * rear, -17, muted, rear < 0 ? "right" : "left");
     for (const z of [0, 0.5, 1]) {
       const elapsed = Math.round((rows.length - 1) * z) * 5;
       const pos = project(-rear, 0, z);
@@ -256,7 +250,7 @@ export function drawMesh(
     );
     for (const i of wide ? [3, 8, 13] : [10]) {
       label(
-        "$" + price(rows[0][side][i].p),
+        "$" + quote(symbol, rows[0][side][i].p),
         project(xAt(side, i), 0, 0),
         0,
         wide ? 20 : 15,

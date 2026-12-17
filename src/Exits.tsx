@@ -1,35 +1,45 @@
+import {
+  tickSize,
+  toLots,
+  toTicks,
+  quoteInput,
+  MAX_LOTS,
+  amountInput,
+  amount,
+} from "./market";
 import { useState } from "react";
 import { ShieldCheck, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { linkExit, useDesk, tape } from "./store";
 import { byId, money } from "./market";
-import { shares } from "./broker";
+import { inventory } from "./broker";
 import { Logo, Last } from "./Common";
 import { sampleSeries } from "./analytics";
 
-const level = (mark: number, percent: number) =>
-  (Math.round(mark * (1 + percent / 100)) / 100).toFixed(2);
+const level = (id: string, mark: number, percent: number) =>
+  quoteInput(id, Math.round(mark * (1 + percent / 100)));
 export function Exits() {
   const symbol = useDesk((s) => s.symbol),
     account = useDesk((s) => s.account),
     frame = useDesk((s) => s.frame);
   const p = frame.quotes[symbol].p;
-  const held = Math.min(shares(account, symbol), 10000);
-  const [qty, size] = useState(String(held)),
-    [stop, setStop] = useState(() => level(p, -0.5)),
-    [target, setTarget] = useState(() => level(p, 1)),
+  const held = Math.min(inventory(account, symbol), MAX_LOTS);
+  const [qty, size] = useState(amountInput(symbol, held)),
+    [stop, setStop] = useState(() => level(symbol, p, -0.5)),
+    [target, setTarget] = useState(() => level(symbol, p, 1)),
     [error, warn] = useState("");
-  const lo = Math.round(+stop * 100),
-    hi = Math.round(+target * 100);
-  const risk = (p - lo) * +qty,
-    reward = (hi - p) * +qty;
+  const lots = toLots(symbol, qty);
+  const lo = toTicks(symbol, stop),
+    hi = toTicks(symbol, target);
+  const risk = (p - lo) * lots,
+    reward = (hi - p) * lots;
   const valid =
     lo > 0 &&
     lo < p &&
     hi > p &&
     hi <= 1e8 &&
-    +qty > 0 &&
-    +qty <= held &&
-    Number.isInteger(+qty);
+    lots > 0 &&
+    lots <= held &&
+    Number.isInteger(lots);
   const data = sampleSeries(
     Math.max(0, frame.t - 360),
     frame.t,
@@ -38,7 +48,7 @@ export function Exits() {
   );
   const vals = data.map((d) => d.value);
   const min = Math.min(...vals, lo || p),
-    range = Math.max(hi, ...vals) - min || 1;
+    range = Math.max(hi || p, ...vals) - min || 1;
   const y = (v: number) => 141 - (119 * (v - min)) / range;
   const path = vals
     .map(
@@ -52,7 +62,7 @@ export function Exits() {
       onSubmit={(e) => {
         e.preventDefault();
         try {
-          linkExit(+qty, lo, hi);
+          linkExit(lots, lo, hi);
         } catch (err) {
           warn((err as Error).message);
         }
@@ -66,9 +76,9 @@ export function Exits() {
         </div>
         <div className="ml-auto text-right">
           <strong className="num">
-            $<Last p={p} />
+            $<Last id={symbol} p={p} />
           </strong>
-          <small>{held} available</small>
+          <small>{amount(symbol, held)} available</small>
         </div>
       </div>
       <div className="exit-plot">
@@ -144,13 +154,13 @@ export function Exits() {
       </div>
       <div className="exit-quantity">
         <label>
-          Shares
+          {symbol}
           <input
             aria-label="Exit quantity"
             type="number"
-            min="1"
-            max={held}
-            step="1"
+            min={byId[symbol].lot}
+            max={amountInput(symbol, held)}
+            step={byId[symbol].lot}
             required
             value={qty}
             onChange={(e) => size(e.target.value)}
@@ -161,7 +171,9 @@ export function Exits() {
             key={n}
             type="button"
             onClick={() =>
-              size(String(Math.max(1, Math.floor((held * n) / 100))))
+              size(
+                amountInput(symbol, Math.max(1, Math.floor((held * n) / 100))),
+              )
             }
           >
             {n === 100 ? "Max" : n + "%"}
@@ -180,9 +192,9 @@ export function Exits() {
                 <input
                   type="number"
                   aria-label={name}
-                  step=".01"
-                  min=".01"
-                  max="1000000"
+                  step={tickSize(symbol)}
+                  min={tickSize(symbol)}
+                  max={quoteInput(symbol, 1e8)}
                   required
                   value={isTarget ? target : stop}
                   onChange={(e) => setPrice(e.target.value)}
@@ -193,7 +205,9 @@ export function Exits() {
                   <button
                     type="button"
                     key={n}
-                    onClick={() => setPrice(level(p, isTarget ? n : -n))}
+                    onClick={() =>
+                      setPrice(level(symbol, p, isTarget ? n : -n))
+                    }
                   >
                     {isTarget ? "+" : "−"}
                     {n}%
@@ -210,7 +224,7 @@ export function Exits() {
         </div>
       ) : (
         <div role="alert" className="down">
-          Choose available shares, a stop below market and a target above it.
+          Choose an available amount, a stop below market and a target above it.
         </div>
       )}
       <small>

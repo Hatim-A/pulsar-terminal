@@ -1,3 +1,4 @@
+import { compactUnits } from "./market";
 import {
   useState,
   useLayoutEffect,
@@ -8,7 +9,7 @@ import {
 } from "react";
 import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
 import { X, Zap, RotateCcw, Ruler } from "lucide-react";
-import { byId, start, pct, dir, time, money, type Bar } from "./market";
+import { byId, start, pct, dir, time, type Bar } from "./market";
 import { seek, tape, useDesk } from "./store";
 import { measure } from "./studies";
 import { wire } from "./events";
@@ -142,7 +143,7 @@ export function Events({
               >
                 <div>
                   <Zap size={12} />
-                  {item.tag} · {time(id, true)} ET{" "}
+                  {item.tag} · {time(id, true)} UTC{" "}
                   <button
                     className="ml-auto"
                     title="Close event"
@@ -192,6 +193,7 @@ export function MeasureTool({
   bars: Bar[];
   exit: () => void;
 }) {
+  const symbol = useDesk((s) => s.symbol);
   const [range, mark] = useState<Range>({});
   const [box, position] = useState<Box>();
   const { from, to, fixed } = range;
@@ -324,12 +326,16 @@ export function MeasureTool({
               }}
             >
               <strong>
-                {money(Math.round(measurement.delta * 100))} ·{" "}
-                {pct(measurement.returnPct)}
+                {(measurement.delta >= 0 ? "+" : "−") +
+                  "$" +
+                  Math.abs(measurement.delta).toFixed(
+                    byId[symbol].precision,
+                  )}{" "}
+                · {pct(measurement.returnPct)}
               </strong>
               <span>
                 {measurement.seconds / 60}m ·{" "}
-                {(measurement.volume / 1e6).toFixed(2)}M vol
+                {compactUnits(symbol, measurement.volume)} vol
               </span>
               {fixed && (
                 <button

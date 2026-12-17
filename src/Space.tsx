@@ -18,14 +18,14 @@ import {
 import { motion, useReducedMotion } from "framer-motion";
 import {
   sectors,
-  stocks,
+  assets,
   rng,
   pct,
-  price,
+  quote,
   dir,
   move,
   byId,
-  type Stock,
+  type Asset,
 } from "./market";
 import { momentum } from "./analytics";
 import { useDesk, select, set, tape } from "./store";
@@ -53,8 +53,8 @@ const portraitCenters = [
   [0.75, 0.846],
 ];
 function galaxyPoints(portrait = false, compact = false) {
-  return stocks.map((s, i) => {
-    const group = stocks.filter((o) => o.sector === s.sector),
+  return assets.map((s, i) => {
+    const group = assets.filter((o) => o.sector === s.sector),
       j = group.indexOf(s);
     const a = ((j - 1) * Math.PI * 2) / (group.length - 1) + s.sector * 0.48;
     const [x, y] = (portrait ? portraitCenters : centers)[s.sector];
@@ -253,12 +253,12 @@ export function Preview() {
         </motion.g>
       </svg>
       <div className="space-foot">
-        37 stocks <i /> 6 sectors <ChevronRight className="ml-auto" size={14} />
+        37 coins <i /> 6 sectors <ChevronRight className="ml-auto" size={14} />
       </div>
     </button>
   );
 }
-function Info({ stock: s, minutes = 0 }: { stock: Stock; minutes?: number }) {
+function Info({ stock: s, minutes = 0 }: { stock: Asset; minutes?: number }) {
   const p = useDesk((d) => d.frame.quotes[s.id].p);
   const tick = useDesk((d) => d.frame.t);
   const change = momentum(tape, s, tick, minutes);
@@ -270,7 +270,7 @@ function Info({ stock: s, minutes = 0 }: { stock: Stock; minutes?: number }) {
         <small>{s.name}</small>
       </div>
       <div>
-        <b className="num">${price(p)}</b>
+        <b className="num">${quote(s.id, p)}</b>
         <small className={"num " + dir(change)}>{pct(change)}</small>
       </div>
       <div>
@@ -484,13 +484,13 @@ export function Galaxy() {
       </div>
       <div className="map-bottom">
         <div className="galaxy-jump">
-          <button title="Previous stock" onClick={() => step(-1)}>
+          <button title="Previous coin" onClick={() => step(-1)}>
             <ChevronLeft size={16} />
           </button>
           <select
             className="option"
             value={sector < 0 ? focus : "sector" + sector}
-            aria-label="Fly to stock"
+            aria-label="Fly to coin"
             onChange={(e) => {
               const value = e.target.value;
               if (value.startsWith("sector")) explore(Number(value.slice(6)));
@@ -505,13 +505,13 @@ export function Galaxy() {
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Stocks">
+            <optgroup label="Coins">
               {stars.map((s) => (
                 <option key={s.id}>{s.id}</option>
               ))}
             </optgroup>
           </select>
-          <button title="Next stock" onClick={() => step(1)}>
+          <button title="Next coin" onClick={() => step(1)}>
             <ChevronRight size={16} />
           </button>
         </div>
@@ -546,17 +546,17 @@ export function Heatmap() {
     observer.observe(surface.current!);
     return () => observer.disconnect();
   }, []);
-  const boxes = useMemo(() => capMap(stocks, aspect), [aspect]);
+  const boxes = useMemo(() => capMap(assets, aspect), [aspect]);
   const scale = minutes === 5 ? 0.5 : minutes === 30 ? 1.5 : 4;
   const returns = Object.fromEntries(
-    stocks.map((s) => [s.id, momentum(tape, s, frame.t, minutes)]),
+    assets.map((s) => [s.id, momentum(tape, s, frame.t, minutes)]),
   );
   const ranking = minutes ? minutes + "m move" : "Daily move";
   const reduced = useReducedMotion();
   const order =
     mode === "Sector"
-      ? stocks.slice().sort((a, b) => a.sector - b.sector || b.cap - a.cap)
-      : stocks
+      ? assets.slice().sort((a, b) => a.sector - b.sector || b.cap - a.cap)
+      : assets
           .slice()
           .sort((a, b) =>
             mode === "Market cap"

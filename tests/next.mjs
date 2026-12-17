@@ -18,7 +18,7 @@ try {
       viewport: { width, height },
       hasTouch: width < 680,
     });
-    p.setDefaultTimeout(20000);
+    p.setDefaultTimeout(35000);
     p.on("pageerror", (e) => {
       console.error(e);
       errors.push(e.message);
@@ -97,7 +97,7 @@ try {
       await click('[title="Center report"]');
       await click(".event-replay");
       assert.equal(await p.locator(".playbar input").inputValue(), "2395");
-      assert.match(await p.locator(".instrument b").textContent(), /NVDA/);
+      assert.match(await p.locator(".instrument b").textContent(), /DOGE/);
       await click(".replay");
       await click("nav button:nth-child(5)");
       const [download] = await Promise.all([

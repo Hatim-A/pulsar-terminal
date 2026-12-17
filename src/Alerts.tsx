@@ -1,3 +1,4 @@
+import { quote, quoteInput, toTicks, tickSize } from "./market";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -7,7 +8,7 @@ import {
   X,
   Radio,
 } from "lucide-react";
-import { byId, price, dir, pct, move } from "./market";
+import { byId, dir, pct, move } from "./market";
 import { Logo, Last } from "./Common";
 import { sampleSeries } from "./analytics";
 import { useDesk, set, tape } from "./store";
@@ -94,12 +95,12 @@ function Preview({
       </svg>
       {!!target && (
         <span className="num" style={{ top: yTarget / 1.2 + "%" }}>
-          <BellRing size={13} />${price(target)}
+          <BellRing size={13} />${quote(symbol, target)}
         </span>
       )}
       {(!target || Math.abs(y(mark) - yTarget) > 23) && (
         <span className="num here" style={{ top: y(mark) / 1.2 + "%" }}>
-          ${price(mark)}
+          ${quote(symbol, mark)}
         </span>
       )}
     </div>
@@ -109,11 +110,11 @@ export function Alerts() {
   const { symbol, frame, alerts, messages, replay } = useDesk();
   const p = frame.quotes[symbol].p,
     change = move(byId[symbol], p);
-  const at = (v: number) => (Math.round(p * (1 + v / 100)) / 100).toFixed(2);
+  const at = (v: number) => quoteInput(symbol, Math.round(p * (1 + v / 100)));
   const [threshold, value] = useState(() => at(1));
-  const target = Math.round(Number(threshold) * 100);
+  const target = toTicks(symbol, threshold);
   const valid = target >= 1 && target <= 1e8;
-  const locked = replay || frame.t >= 4679;
+  const locked = replay;
   const duplicate = alerts.some(
     (a) => a.symbol === symbol && a.threshold === target,
   );
@@ -128,7 +129,7 @@ export function Alerts() {
         </div>
         <div className="ml-auto text-right">
           <strong className="num">
-            $<Last p={p} />
+            $<Last id={symbol} p={p} />
           </strong>
           <small className={"num " + dir(change)}>{pct(change)}</small>
         </div>
@@ -167,9 +168,9 @@ export function Alerts() {
               aria-label="Target price ($)"
               type="number"
               required
-              min=".01"
-              max="1000000"
-              step=".01"
+              min={tickSize(symbol)}
+              max={quoteInput(symbol, 1e8)}
+              step={tickSize(symbol)}
               placeholder="Price"
               disabled={locked}
               value={threshold}
@@ -182,13 +183,7 @@ export function Alerts() {
           </button>
         </div>
       </form>
-      {locked && (
-        <p>
-          {replay
-            ? "Alerts are paused during replay."
-            : "Market closed for this session."}
-        </p>
-      )}
+      {locked && <p>Alerts are paused during replay.</p>}
       {alerts.length > 0 && (
         <div className="armed" aria-live="polite">
           <h4>
@@ -202,7 +197,7 @@ export function Alerts() {
                 <Logo id={a.symbol} size={24} />
                 <strong>{a.symbol}</strong>
                 <span className="num">
-                  {a.above ? "≥" : "≤"} ${price(a.threshold)}
+                  {a.above ? "≥" : "≤"} ${quote(a.symbol, a.threshold)}
                 </span>
                 <span className={"num " + dir(delta)}>
                   <Icon size={13} />

@@ -1,3 +1,4 @@
+import { quote, quoteInput } from "./market";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -47,8 +48,8 @@ import {
   submit,
   type View,
 } from "./store";
-import { price, money, stocks, dir, pct, time, sectors } from "./market";
-import { STARTING_CASH, summary, shares } from "./broker";
+import { price, money, assets, dir, pct, time, sectors } from "./market";
+import { STARTING_CASH, summary, inventory } from "./broker";
 import { Receipt } from "./Receipt";
 import { Alerts } from "./Alerts";
 import { Exits } from "./Exits";
@@ -139,13 +140,13 @@ export function keys(e: KeyboardEvent) {
     return;
   if (k === "b" || k === "s") trade(k === "b");
   if (k === "c" && s.view === "Terminal" && !s.editing)
-    compareWith(s.comparison ? "" : "NASDAQ");
+    compareWith(s.comparison ? "" : "MEME");
   if (k === "r") replay();
   if (k === "f" && s.view === "Terminal" && !s.editing) toggleFocus();
   if (k === "m" || k === "l")
     set({
       kind: k === "m" ? "Market" : "Limit",
-      limit: (s.frame.quotes[s.symbol].p / 100).toFixed(2),
+      limit: quoteInput(s.symbol, s.frame.quotes[s.symbol].p),
       view: "Terminal",
     });
   if (["1", "2", "3", "4", "5", "6", "7"].includes(k))
@@ -161,10 +162,9 @@ export function Header() {
     focusMode,
     alarm,
     replay: back,
-    closed,
   } = useDesk(
     useShallow(
-      ({ view, sound, unread, editing, focusMode, alarm, replay, frame }) => ({
+      ({ view, sound, unread, editing, focusMode, alarm, replay }) => ({
         editing,
         focusMode,
         view,
@@ -172,7 +172,6 @@ export function Header() {
         unread,
         alarm,
         replay,
-        closed: frame.t >= 4679,
       }),
     ),
   );
@@ -261,7 +260,7 @@ export function Header() {
           </button>
           <button
             className="crash"
-            disabled={back || (closed && !alarm)}
+            disabled={back}
             onClick={() => (alarm ? set({ alarm: false }) : crash())}
             title="Market crash"
           >
@@ -332,15 +331,9 @@ export function Footer() {
       <footer>
         <span className={alarm ? "down" : "up"}>
           <Activity />
-          {alarm
-            ? "Crash alert"
-            : back
-              ? "Replay"
-              : frame.t >= 4679
-                ? "Session closed"
-                : "System online"}
+          {alarm ? "Crash alert" : back ? "Replay" : "Spot · 24/7"}
         </span>
-        <span className="num">{time(frame.t, true)} ET</span>
+        <span className="num">{time(frame.t, true)} UTC</span>
         <button
           className="headline"
           title="Market news"
@@ -433,14 +426,10 @@ export function Modal() {
       () => navigate(v),
       String(i + 1),
     ]),
-    [
-      "Compare " + symbol + " with the market",
-      () => compareWith("NASDAQ"),
-      "C",
-    ],
+    ["Compare " + symbol + " with the market", () => compareWith("MEME"), "C"],
     ["Buy " + symbol, () => trade(true), "B"],
     ["Sell " + symbol, () => trade(false), "S"],
-    ...(shares(account, symbol) > 0 && !s.replay && frame.t < 4679
+    ...(inventory(account, symbol) > 0 && !s.replay
       ? [
           ["Link exits for " + symbol, () => open("exits")] as [
             string,
@@ -499,8 +488,8 @@ export function Modal() {
     overlay === "command" ? commands.filter(([title]) => filter(title)) : [];
   // An exact ticker wins over actions that happen to mention the symbol.
   // Keep the keyboard index in the same order as the visible results.
-  const exact = stocks.find((stock) => stock.id === query.trim().toUpperCase());
-  const tickers = stocks.filter(
+  const exact = assets.find((stock) => stock.id === query.trim().toUpperCase());
+  const tickers = assets.filter(
     (stock) => stock !== exact && filter(stock.id + " " + stock.name),
   );
   const offset = exact ? 1 : 0;
@@ -509,13 +498,13 @@ export function Modal() {
     ...actions.map((a) => a[1]),
     ...tickers.map((st) => () => select(st.id)),
   ];
-  const stockRow = ({ id, name }: (typeof stocks)[number], i: number) => (
+  const stockRow = ({ id, name }: (typeof assets)[number], i: number) => (
     <div key={id} className={"result " + (cursor === i ? "highlight" : "")}>
       <button onClick={() => select(id)}>
         <Logo id={id} size={25} />
         {id}
         <small>{name}</small>
-        <span className="num ml-auto">{price(frame.quotes[id].p)}</span>
+        <span className="num ml-auto">{quote(id, frame.quotes[id].p)}</span>
       </button>
       <button
         className="icon"
@@ -564,7 +553,7 @@ export function Modal() {
                 value={query}
                 placeholder={
                   overlay === "symbols"
-                    ? "Find a stock · star to edit watchlist"
+                    ? "Find a coin · star to edit watchlist"
                     : "Search symbols and commands…"
                 }
                 onChange={(e) => {
@@ -607,7 +596,7 @@ export function Modal() {
                   {key && <kbd className="ml-auto">{key}</kbd>}
                 </button>
               ))}
-              {actions.length > 0 && tickers.length > 0 && <h4>Stocks</h4>}
+              {actions.length > 0 && tickers.length > 0 && <h4>Coins</h4>}
               {tickers.map((stock, i) =>
                 stockRow(stock, i + actions.length + offset),
               )}
@@ -719,7 +708,7 @@ export function Modal() {
                   </span>
                 </div>
               ))}
-            <p>Simulated events · All times ET</p>
+            <p>Simulated events · All times UTC</p>
             <button
               className="option open-atlas"
               onClick={() => navigate("Atlas")}
@@ -732,8 +721,8 @@ export function Modal() {
         {overlay === "account" && (
           <div className="settings">
             {Object.entries({
-              "Starting cash": STARTING_CASH,
-              Cash: account.cash,
+              "Starting USDT": STARTING_CASH,
+              USDT: account.cash,
               Holdings: total - account.cash,
               Equity: total,
               "Realized P&L": account.realized,
@@ -747,7 +736,7 @@ export function Modal() {
                 </strong>
               </div>
             ))}
-            <p>Simulated USD · Long only · Full fills · No fees</p>
+            <p>Simulated USDT · Long only · Full fills · No fees</p>
           </div>
         )}
       </motion.div>

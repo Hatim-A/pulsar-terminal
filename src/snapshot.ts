@@ -1,4 +1,4 @@
-import { price, time } from "./market";
+import { quote, time } from "./market";
 
 // Use Lightweight Charts' composite canvas so annotations, series visibility,
 // panning and DPR match the view the trader chose. Never capture other panels.
@@ -32,7 +32,7 @@ export function saveChart(
   ctx.fillRect(0, 0, width, banner);
   ctx.fillStyle = color("ink");
   ctx.font = "600 " + (slim ? 16 : 21) + 'px "Geist Mono"';
-  ctx.fillText(symbol + "  $" + price(p), 14, slim ? 28 : 39);
+  ctx.fillText(symbol + "/USDT  $" + quote(symbol, p), 14, slim ? 28 : 39);
   ctx.fillStyle = color("accent");
   ctx.font = "700 12px Geist";
   ctx.textAlign = slim ? "left" : "right";
@@ -44,7 +44,7 @@ export function saveChart(
   ctx.fillStyle = color("muted");
   ctx.font = '500 11px "Geist Mono"';
   ctx.fillText(
-    interval + "m   ·   " + time(tick, true) + " ET",
+    interval + "m   ·   " + time(tick, true) + " UTC",
     slim ? 14 : width - 14,
     slim ? 64 : 44,
   );

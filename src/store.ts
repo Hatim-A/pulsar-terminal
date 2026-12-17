@@ -1,5 +1,6 @@
+import { byId, amount, quoteInput, toLots, toTicks } from "./market";
 import { create } from "zustand";
-import { generate, step, stocks, initialTick, type Frame } from "./market";
+import { generate, step, assets, initialTick, type Frame } from "./market";
 import {
   place,
   protect,
@@ -49,13 +50,13 @@ type Desk = {
 export const useDesk = create<Desk>(() => ({
   frame: tape[initialTick],
   account: starter(tape),
-  symbol: "NVDA",
+  symbol: "DOGE",
   comparison: "",
   flyTo: "",
   focusMode: false,
   privateMode: false,
   side: "Buy",
-  qty: "10",
+  qty: byId.DOGE.defaultQty,
   limit: "",
   kind: "Market",
   tab: 0,
@@ -64,9 +65,9 @@ export const useDesk = create<Desk>(() => ({
   receipt: 0,
   view: "Terminal",
   theme: localStorage.theme || "Pulsar",
-  watch: localStorage.watch
-    ? JSON.parse(localStorage.watch)
-    : stocks.slice(0, 8).map((s) => s.id),
+  watch: localStorage.cryptoWatch
+    ? JSON.parse(localStorage.cryptoWatch)
+    : assets.slice(0, 8).map((s) => s.id),
   overlay: "",
   replay: false,
   crash: -1,
@@ -109,9 +110,10 @@ export function compareWith(id: string) {
 export function select(symbol: string) {
   set({
     symbol,
+    qty: get().symbol === symbol ? get().qty : byId[symbol].defaultQty,
     limit:
       get().kind === "Limit"
-        ? (get().frame.quotes[symbol].p / 100).toFixed(2)
+        ? quoteInput(symbol, get().frame.quotes[symbol].p)
         : "",
     overlay: "",
     view: "Terminal",
@@ -123,7 +125,7 @@ export function select(symbol: string) {
 }
 export function advance(force = false) {
   const s = get();
-  if (s.replay || s.frame.t >= 4679) return;
+  if (s.replay) return;
   const frame = step(
     s.frame,
     force,
@@ -147,31 +149,30 @@ export function advance(force = false) {
   });
   if (frame.news) alertUser(frame.news.headline);
   fired.forEach((a) =>
-    alertUser(a.symbol + " reached $" + (a.threshold / 100).toFixed(2)),
+    alertUser(a.symbol + " reached $" + quoteInput(a.symbol, a.threshold)),
   );
   for (const o of account.history.slice(
     0,
     account.history.length - s.account.history.length,
   )) {
     if (o.status === "Filled")
-      alertUser(orderLabel(o) + " filled · " + o.qty + " " + o.symbol, o.id);
+      alertUser(
+        orderLabel(o) + " filled · " + amount(o.symbol, o.qty) + " " + o.symbol,
+        o.id,
+      );
   }
 }
 export function request(s: Desk): Request {
-  // Apply the same penny increment to the form and the Shift+Enter shortcut.
-  const dollars = Number(s.limit);
-  const cents = Math.round(dollars * 100);
   return {
     symbol: s.symbol,
-    qty: Number(s.qty),
     side: s.side,
-    limit:
-      s.kind === "Limit" ? (dollars === cents / 100 ? cents : NaN) : undefined,
+    qty: toLots(s.symbol, s.qty),
+    limit: s.kind === "Limit" ? toTicks(s.symbol, s.limit) : undefined,
   };
 }
 export function submit() {
   const s = get();
-  if (s.replay || s.frame.t >= 4679) return;
+  if (s.replay) return;
   try {
     const account = place(s.account, request(s), s.frame);
     const filled = account.history !== s.account.history;
@@ -244,7 +245,7 @@ document.documentElement.dataset.theme = get().theme;
 useDesk.subscribe((s, old) => {
   if (!s.replay && s.account !== old.account)
     snapshots.set(s.frame.t, s.account);
-  if (s.watch !== old.watch) localStorage.watch = JSON.stringify(s.watch);
+  if (s.watch !== old.watch) localStorage.cryptoWatch = JSON.stringify(s.watch);
   if (s.theme !== old.theme) {
     localStorage.theme = s.theme;
     document.documentElement.dataset.theme = s.theme;
@@ -272,7 +273,7 @@ export function replay() {
 }
 let last = 0;
 export function crash() {
-  if (get().replay || get().frame.t >= 4679 || Date.now() - last < 1000) return;
+  if (get().replay || Date.now() - last < 1000) return;
   last = Date.now();
   set({ overlay: "" });
   advance(true);
@@ -290,8 +291,8 @@ export function start() {
 
 export function linkExit(qty: number, stop: number, target: number) {
   const s = get();
-  if (s.replay || s.frame.t >= 4679) throw Error("Trading paused");
+  if (s.replay) throw Error("Trading paused");
   const account = protect(s.account, s.symbol, qty, stop, target, s.frame);
   set({ account, tab: 1, overlay: "" });
-  notify("Linked exit open · " + qty + " " + s.symbol);
+  notify("Linked exit open · " + amount(s.symbol, qty) + " " + s.symbol);
 }

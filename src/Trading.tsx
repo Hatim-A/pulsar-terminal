@@ -1,3 +1,12 @@
+import {
+  compactUnits,
+  amount,
+  amountInput,
+  MAX_LOTS,
+  quote,
+  quoteInput,
+  tickSize,
+} from "./market";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDownRight,
@@ -21,7 +30,7 @@ import {
   orderLabel,
   available,
   execution,
-  shares,
+  inventory,
   summary,
 } from "./broker";
 import { depth, price, money, dir, pct, byId, time } from "./market";
@@ -72,7 +81,7 @@ export function Book() {
           <button
             key={i}
             className="bookline num"
-            title={"Set limit at $" + price(p)}
+            title={"Set limit at $" + quote(symbol, p)}
             onClick={() => prefillLimit(p, buy)}
           >
             <i
@@ -85,9 +94,9 @@ export function Book() {
                   ) + "%",
               }}
             />
-            <span className={buy ? "up" : "down"}>{price(p)}</span>
-            <span>{size.toLocaleString("en-US")}</span>
-            <span>{total.toLocaleString("en-US")}</span>
+            <span className={buy ? "up" : "down"}>{quote(symbol, p)}</span>
+            <span>{compactUnits(symbol, size)}</span>
+            <span>{compactUnits(symbol, total)}</span>
           </button>
         ))}
       </div>
@@ -123,8 +132,8 @@ export function Book() {
       ) : (
         <>
           <div className="bookline labels">
-            <span>Price (USD)</span>
-            <span>Size</span>
+            <span>Price · USDT</span>
+            <span>{symbol}</span>
             <span>Total</span>
           </div>
           <div ref={ref} className="ladder">
@@ -135,11 +144,14 @@ export function Book() {
                   "num flex items-center gap-1 " + (up ? "up" : "down")
                 }
               >
-                <Readout value={p} />
+                <Readout value={p} label={quote(symbol, p)} />
                 {up ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
               </b>
               <span>
-                Spread <strong className="num">$0.02</strong>
+                Spread{" "}
+                <strong className="num">
+                  {quote(symbol, asks[0].p - bids[0].p)}
+                </strong>
               </span>
             </div>
             {levels(bids, true)}
@@ -179,7 +191,7 @@ export function Ticket() {
     p = frame.quotes[symbol].p;
   const draft = request(s);
   const validQty =
-    Number.isInteger(draft.qty) && draft.qty > 0 && draft.qty <= 10000;
+    Number.isInteger(draft.qty) && draft.qty > 0 && draft.qty <= MAX_LOTS;
   const valid =
     validQty &&
     (draft.limit === undefined ||
@@ -188,19 +200,19 @@ export function Ticket() {
   const fill = valid ? execution(draft, frame) : 0;
   // Marketable limits can improve on the limit. Otherwise show the resting reservation.
   const value = valid ? fill || (draft.limit ?? 0) * draft.qty : 0;
-  const owned = shares(account, symbol);
+  const owned = inventory(account, symbol);
   const used = buy ? value : valid ? draft.qty : 0;
   const funds = buy ? power : owned;
   const over = used > funds;
   const utilization = used ? (funds ? (100 * used) / funds : 100) : 0;
-  const fillPrice = fill ? "$" + price(fill / draft.qty) : "";
+  const fillPrice = fill ? "$" + quote(symbol, fill / draft.qty) : "";
   const warning = over
     ? buy
       ? "Insufficient buying power"
-      : "Not enough shares"
+      : "Insufficient " + symbol + " balance"
     : "";
   const issue = !validQty
-    ? "Enter 1–10,000 whole shares"
+    ? "Step · " + amount(symbol, 1) + " " + symbol
     : !valid
       ? "Enter a valid limit price"
       : !fill && kind === "Market"
@@ -208,21 +220,22 @@ export function Ticket() {
         : warning;
   const step = (n: number) =>
     set({
-      qty: String(
-        Math.min(10000, Math.max(1, Math.floor(Number(qty) || 0) + n)),
+      qty: amountInput(
+        symbol,
+        Math.min(MAX_LOTS, Math.max(1, (draft.qty || 0) + n)),
       ),
     });
-  const closed = frame.t === 4679;
+
   return (
     <>
       <div className="heading ticket-title">
         <ArrowLeftRight />
         Order entry
-        <span className="micro paper">Paper</span>
+        <span className="micro paper">Spot</span>
         {owned > 0 && (
           <button
             className="exit-btn"
-            disabled={closed || replay}
+            disabled={replay}
             title="Link exits"
             onClick={() => set({ overlay: "exits" })}
           >
@@ -247,8 +260,8 @@ export function Ticket() {
               aria-pressed={v === side}
               title={
                 v === "Buy"
-                  ? "Buy · Best ask $" + price(asks[0].p)
-                  : "Sell · Best bid $" + price(bids[0].p)
+                  ? "Buy · Best ask $" + quote(symbol, asks[0].p)
+                  : "Sell · Best bid $" + quote(symbol, bids[0].p)
               }
               className={v === side ? (buy ? "buy" : "sell") : ""}
               onClick={() => set({ side: v })}
@@ -264,7 +277,7 @@ export function Ticket() {
                 {v === "Buy" ? <ArrowUpRight /> : <ArrowDownRight />}
                 {v}
                 <b className="num side-price">
-                  {price(v === "Buy" ? asks[0].p : bids[0].p)}
+                  {quote(symbol, v === "Buy" ? asks[0].p : bids[0].p)}
                 </b>
               </span>
             </button>
@@ -280,7 +293,7 @@ export function Ticket() {
                 onChange={(e) =>
                   set({
                     kind: e.target.value as typeof kind,
-                    limit: (p / 100).toFixed(2),
+                    limit: quoteInput(symbol, p),
                   })
                 }
               >
@@ -291,7 +304,7 @@ export function Ticket() {
             </div>
           </label>
           <label className="flex-1">
-            Quantity
+            Quantity · {symbol}
             <div className="field">
               <button
                 type="button"
@@ -302,9 +315,9 @@ export function Ticket() {
               </button>
               <input
                 type="number"
-                min={1}
-                max={10000}
-                step={1}
+                min={byId[symbol].lot}
+                max={amountInput(symbol, MAX_LOTS)}
+                step={byId[symbol].lot}
                 required
                 aria-label="Quantity"
                 value={qty}
@@ -327,8 +340,8 @@ export function Ticket() {
               <input
                 aria-label="Limit price"
                 type="number"
-                step=".01"
-                min=".01"
+                step={tickSize(symbol)}
+                min={tickSize(symbol)}
                 value={limit}
                 required
                 onChange={(e) => set({ limit: e.target.value })}
@@ -338,21 +351,22 @@ export function Ticket() {
         )}
         <div className="presets" role="group" aria-label="Size paper order">
           {[10, 25, 50, 100].map((portion) => {
-            const amount = sizeFor(account, draft, frame, portion);
+            const portionLots = sizeFor(account, draft, frame, portion);
             return (
               <button
                 type="button"
                 key={portion}
-                disabled={!amount || replay || closed}
+                disabled={!portionLots || replay}
                 title={
                   portion +
                   "% of " +
-                  (buy ? "buying power" : "available shares") +
+                  (buy ? "buying power" : "token balance") +
                   " · " +
-                  amount +
-                  " shares"
+                  amount(symbol, portionLots) +
+                  " " +
+                  symbol
                 }
-                onClick={() => set({ qty: String(amount) })}
+                onClick={() => set({ qty: amountInput(symbol, portionLots) })}
               >
                 {portion === 100 ? "Max" : portion + "%"}
               </button>
@@ -361,8 +375,8 @@ export function Ticket() {
         </div>
         <div className={"costs" + (over ? " over" : "")}>
           <div>
-            {buy ? "Buying power" : "Available shares"}
-            <span>{buy ? "$" + price(power) : owned}</span>
+            {buy ? "Buying power" : "Available " + symbol}
+            <span>{buy ? "$" + price(power) : amount(symbol, owned)}</span>
           </div>
           <div
             title={
@@ -391,7 +405,7 @@ export function Ticket() {
               warning ||
               utilization.toFixed(1) +
                 "% of " +
-                (buy ? "buying power" : "available shares")
+                (buy ? "buying power" : "token balance")
             }
           >
             <i
@@ -402,20 +416,18 @@ export function Ticket() {
           </div>
         </div>
         <button
-          disabled={replay || closed || !!issue}
+          disabled={replay || !!issue}
           className={"trade " + (buy ? "" : "red")}
         >
           {replay ? (
             "Replay · Read only"
-          ) : closed ? (
-            "Market closed"
           ) : issue ? (
             issue
           ) : (
             <>
               {side +
                 " " +
-                (valid ? draft.qty.toLocaleString("en-US") + " " : "") +
+                (valid ? amount(symbol, draft.qty) + " " : "") +
                 symbol}
               <ArrowRight size={16} />
             </>
@@ -518,7 +530,7 @@ export function Portfolio() {
                           }
                           title={"Link exits for " + id}
                           aria-label={"Link exits for " + id}
-                          disabled={replay || frame.t >= 4679 || !shares(a, id)}
+                          disabled={replay || !inventory(a, id)}
                           onClick={() => {
                             select(id);
                             set({ overlay: "exits" });
@@ -527,10 +539,10 @@ export function Portfolio() {
                           <ShieldCheck size={14} />
                         </button>
                       </td>
-                      <td>{qty}</td>
-                      <td>{price(cost / qty)}</td>
+                      <td>{compactUnits(id, qty)}</td>
+                      <td>{quote(id, cost / qty)}</td>
                       <td>
-                        <Last p={p} />
+                        <Last id={id} p={p} />
                       </td>
                       <td>{price(v)}</td>
                       <td className={dir(pl)}>
@@ -562,22 +574,28 @@ export function Portfolio() {
                     <td className={o.side === "Buy" ? "up" : "down"}>
                       {o.side}
                     </td>
-                    <td>{o.qty}</td>
+                    <td title={amount(o.symbol, o.qty)}>
+                      {compactUnits(o.symbol, o.qty)}
+                    </td>
                     <td>{orderLabel(o)}</td>
                     <td>
                       {o.stop && !("value" in o) ? (
                         <span className="linked-prices">
-                          <span className="up">TP {price(o.limit!)}</span>
-                          <span className="down">SL {price(o.stop)}</span>
+                          <span className="up">
+                            TP {quote(o.symbol, o.limit!)}
+                          </span>
+                          <span className="down">
+                            SL {quote(o.symbol, o.stop)}
+                          </span>
                         </span>
                       ) : "value" in o ? (
                         o.value ? (
-                          price(Number(o.value) / o.qty)
+                          quote(o.symbol, Number(o.value) / o.qty)
                         ) : (
                           "—"
                         )
                       ) : (
-                        price(o.limit!)
+                        quote(o.symbol, o.limit!)
                       )}
                     </td>
                     <td>{time(o.tick, true)}</td>

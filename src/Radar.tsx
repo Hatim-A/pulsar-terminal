@@ -1,3 +1,4 @@
+import { quote } from "./market";
 import { useMemo, useState } from "react";
 import {
   Radio,
@@ -24,14 +25,7 @@ const bearing = (a: number, d: number) => {
   const { x, y } = polar(a, d);
   return { left: x / 6 + "%", top: y / 6 + "%" };
 };
-const captions = [
-  "Technology",
-  "Consumer",
-  "Comms",
-  "Financials",
-  "Healthcare",
-  "Energy",
-];
+const captions = sectors;
 function rangeTitle(span: number) {
   return span ? span + "m" : "Day";
 }
@@ -270,7 +264,7 @@ export default function Radar() {
       <section className="rank-list">
         <div className="heading">
           <ChartNoAxesCombined />
-          Momentum <small className="ml-auto num">{list.length} stocks</small>
+          Momentum <small className="ml-auto num">{list.length} assets</small>
         </div>
         <div className="compact-tabs">
           {(["Movers", "Rising", "Falling"] as const).map((v) => (
@@ -285,7 +279,7 @@ export default function Radar() {
         </div>
         <div className="rank-scroll">
           {!list.length && (
-            <div className="no-data">No {order.toLowerCase()} stocks</div>
+            <div className="no-data">No {order.toLowerCase()} assets</div>
           )}
           {list.map(({ s, value }, i) => (
             <motion.button
@@ -327,7 +321,7 @@ export default function Radar() {
             <ScanLine />
             {focus < 0 ? "All sectors" : sectors[focus]}
           </span>
-          <time>{time(frame.t, true)} ET</time>
+          <time>{time(frame.t, true)} UTC</time>
         </div>
         <Dial
           span={span}
@@ -374,7 +368,7 @@ export default function Radar() {
             </div>
             <div className="focus-price">
               <strong className="num">
-                <Readout value={p} />
+                <Readout value={p} label={quote(symbol, p)} />
               </strong>
               <span className={"num " + dir(current)}>
                 {pct(current)} · {rangeTitle(span)}
@@ -384,11 +378,12 @@ export default function Radar() {
               key={span}
               points={series}
               shade={"var(--" + dir(current) + ")"}
+              format={(v) => quote(symbol, v)}
               title={symbol}
             />
             <div className="focus-endpoints">
               <time>{time(start)}</time>
-              <span>Day {pct(move(s, p))}</span>
+              <span>Net {pct(move(s, p))}</span>
               <time>{time(frame.t)}</time>
             </div>
             <button className="enter-market" onClick={() => select(symbol)}>
