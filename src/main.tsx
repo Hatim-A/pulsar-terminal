@@ -25,8 +25,8 @@ import { Layout } from "./Layout";
 import { Header, Footer, Modal, keys } from "./Controls";
 import { Notice } from "./Motion";
 import "./polish.css";
-import Performance from "./Performance";
-import Radar from "./Radar";
+const Performance = lazy(() => import("./Performance"));
+const Radar = lazy(() => import("./Radar"));
 import "./deck.css";
 import "./navigation.css";
 import Boot from "./Boot";
@@ -40,6 +40,7 @@ const Atlas = lazy(() => import("./Atlas"));
 import "./bridge.css";
 import "./orbit.css";
 import "./studies.css";
+import "./price.css";
 import { Equity } from "./Equity";
 const mobileScreen = matchMedia("(max-width:959px)");
 function subscribeMobile(change: () => void) {
@@ -196,24 +197,28 @@ function App() {
             <Ticket />
           </Layout>
         </>
-      ) : view === "Galaxy" ? (
-        <Galaxy />
-      ) : view === "Radar" ? (
-        <Radar />
-      ) : view === "Atlas" ? (
+      ) : (
         <Suspense
           fallback={
             <section className="space">
-              <div className="no-data">Loading map…</div>
+              <div className="no-data" role="status">
+                Loading {view}…
+              </div>
             </section>
           }
         >
-          <Atlas />
+          {view === "Galaxy" ? (
+            <Galaxy />
+          ) : view === "Radar" ? (
+            <Radar />
+          ) : view === "Atlas" ? (
+            <Atlas />
+          ) : view === "Portfolio" ? (
+            <Performance />
+          ) : (
+            <Heatmap />
+          )}
         </Suspense>
-      ) : view === "Portfolio" ? (
-        <Performance />
-      ) : (
-        <Heatmap />
       )}
       {view === "Terminal" && <MobileNav />}
       <Footer />

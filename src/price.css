@@ -1,0 +1,321 @@
+/* Price picker and limit draft */
+.price-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+}
+.price-start,
+.price-card {
+  position: absolute;
+  transform: translateX(-50%);
+  width: min(242px, 97%);
+  cursor: default;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      158deg,
+      color-mix(in srgb, var(--tint) 58%, transparent),
+      transparent 65%
+    ),
+    color-mix(in srgb, var(--deep) 96%, transparent);
+  backdrop-filter: blur(15px);
+  box-shadow:
+    0 12px 32px #0007,
+    inset 0 1px #ffffff12;
+}
+.price-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  top: 62%;
+  left: 50%;
+  font-size: 12px;
+  color: var(--accent);
+  padding: 10px 5px;
+  cursor: pointer;
+}
+.pick-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--accent);
+  pointer-events: none;
+}
+.pick-line i {
+  position: absolute;
+  top: -5px;
+  margin-left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--base);
+  box-shadow: 0 0 0 5px var(--tint);
+}
+.price-card {
+  padding: 5px 9px 9px;
+  font-size: 12px;
+}
+.price-card button,
+.picked-heading,
+.picked-actions,
+.picked-level {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.picked-heading {
+  justify-content: flex-start;
+  gap: 7px;
+}
+.picked-heading button {
+  margin-left: auto;
+  height: 25px;
+  width: 25px;
+  color: var(--muted);
+}
+.picked-level {
+  justify-content: space-between;
+  gap: 0;
+  margin: 5px 0 8px;
+  background: var(--deep);
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  font-size: 17px;
+}
+.picked-level strong {
+  font-weight: 600;
+}
+.picked-level button {
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+}
+.picked-level button:hover,
+.picked-heading button:hover {
+  color: var(--accent);
+}
+.picked-actions button {
+  flex: auto;
+  min-height: 33px;
+  font-size: 11.5px;
+  font-weight: 550;
+  letter-spacing: -0.015em;
+  gap: 2px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 11%, var(--deep));
+  border: 1px solid color-mix(in srgb, currentColor 22%, var(--border));
+}
+.picked-actions button:last-child {
+  color: var(--gold);
+}
+.picked-actions button:hover {
+  border-color: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .price-card,
+  .active-alert {
+    animation: price-open 0.14s ease-out both;
+  }
+  @keyframes price-open {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+}
+/* Alerts */
+.alerts {
+  overflow: auto;
+  padding: 17px 18px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.alert-caption,
+.alert-presets,
+.alert-inputs,
+.alert-inputs label,
+.alert-inputs button,
+.active-alert,
+.alert-feed > div,
+.alerts h4,
+.alert-feed button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.alert-caption {
+  color: var(--muted);
+  font-size: 11.5px;
+  justify-content: space-between;
+  margin: 15px 0 6px;
+}
+.alert-caption b {
+  color: var(--gold);
+  font-weight: 550;
+}
+.alert-preview {
+  position: relative;
+  height: 120px;
+  background: var(--deep);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.dialog .alerts .alert-preview > svg {
+  width: 100%;
+  height: 100%;
+}
+.alert-preview span {
+  position: absolute;
+  transform: translateY(-50%);
+  right: 6px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  padding: 2px 5px;
+  background: var(--deep);
+  border-radius: 4px;
+  color: var(--gold);
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+}
+.alert-preview span.here {
+  color: var(--accent);
+  box-shadow: none;
+}
+.alert-presets {
+  gap: 5px;
+  margin: 10px 0;
+}
+.alert-presets button {
+  flex: 1;
+  min-height: 31px;
+  background: color-mix(in srgb, currentColor 7%, var(--deep));
+  border: 1px solid color-mix(in srgb, currentColor 12%, var(--border));
+  border-radius: 6px;
+  font-size: 12px;
+}
+.alert-presets button:hover {
+  border-color: currentColor;
+}
+.alert-inputs label,
+.alert-inputs button {
+  height: 40px;
+  border-radius: 7px;
+  justify-content: center;
+}
+.alert-inputs label {
+  border: 1px solid var(--border);
+  background: var(--deep);
+  padding: 0 12px;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.alert-inputs label:focus-within {
+  border-color: var(--accent);
+}
+.alert-inputs input {
+  font-size: 15px;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  outline: none;
+}
+.alert-inputs button {
+  color: var(--deep);
+  background: var(--accent);
+  font-weight: 650;
+  width: 39%;
+  font-size: 13px;
+}
+.alert-inputs button:hover:not([disabled]) {
+  filter: brightness(1.1);
+}
+.alerts h4 {
+  font-weight: 620;
+  margin: 16px 0 8px;
+  font-size: 13px;
+}
+.active-alert,
+.alert-feed > div {
+  border-top: 1px solid var(--border);
+  min-height: 44px;
+  font-size: 12px;
+}
+.active-alert strong {
+  font-weight: 600;
+  min-width: 46px;
+}
+.active-alert span.num:last-of-type {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.active-alert .icon {
+  color: var(--muted);
+  padding-inline: 4px;
+}
+.alert-feed button {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+  gap: 3px;
+}
+.alert-feed > div {
+  min-height: 37px;
+  padding: 6px 0;
+  color: var(--muted);
+}
+.alert-feed > div svg {
+  flex: none;
+  color: var(--accent);
+}
+.alerts .alert-feed p {
+  margin: 0;
+  color: var(--muted);
+}
+@media (max-width: 440px) {
+  .alerts {
+    padding: 13px;
+  }
+  .alert-inputs input {
+    font-size: 16px;
+  }
+  .alert-inputs button {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .alert-presets button {
+    font-size: 11px;
+    min-height: 36px;
+  }
+  .active-alert {
+    font-size: 11.5px;
+    gap: 5px;
+  }
+  .active-alert strong {
+    min-width: unset;
+  }
+  .active-alert .num svg {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .alert-inputs button svg {
+    display: none;
+  }
+  .active-alert .logo {
+    display: none;
+  }
+}

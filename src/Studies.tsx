@@ -13,11 +13,11 @@ import { seek, tape, useDesk } from "./store";
 import { measure } from "./studies";
 import { wire } from "./events";
 
-type Projector = RefObject<{
+export type Projector = RefObject<{
   chart: IChartApi;
   main: ISeriesApi<"Line"> | ISeriesApi<"Candlestick">;
 } | null>;
-function useProjection(plot: Projector) {
+export function useProjection(plot: Projector) {
   const [, refresh] = useState(0);
   useEffect(() => {
     const p = plot.current;

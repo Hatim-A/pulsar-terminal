@@ -32,33 +32,7 @@ import { motion } from "framer-motion";
 import { Landscape } from "./Landscape";
 import "./ticket.css";
 
-// Both book surfaces set only a draft. Recenter it on phones without opening the keyboard.
-function prefillLimit(p: number, buy: boolean) {
-  set({
-    kind: "Limit",
-    limit: (p / 100).toFixed(2),
-    side: buy ? "Buy" : "Sell",
-  });
-  requestAnimationFrame(() => {
-    const ticket = document.querySelector<HTMLElement>(".ticket");
-    const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
-    if (matchMedia("(max-width:959px)").matches)
-      ticket
-        ?.closest("section")
-        ?.scrollIntoView({
-          block: "center",
-          behavior: reduced ? "instant" : "smooth",
-        });
-    if (!reduced)
-      ticket?.querySelector(".limit-row .field")?.animate(
-        [
-          { borderColor: "var(--accent)", backgroundColor: "var(--tint)" },
-          { borderColor: "var(--border)", backgroundColor: "var(--deep)" },
-        ],
-        { duration: 1000, easing: "ease-out" },
-      );
-  });
-}
+import { prefillLimit } from "./priceActions";
 
 export function Book() {
   const [mode, toggle] = useState(false);

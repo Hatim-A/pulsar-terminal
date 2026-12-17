@@ -14,6 +14,7 @@ import {
 } from "lightweight-charts";
 import {
   Camera,
+  CirclePlus,
   Ruler,
   ChartNoAxesCombined,
   CandlestickChart,
@@ -37,6 +38,7 @@ import { Readout } from "./Motion";
 import { saveChart } from "./snapshot";
 import { MeasureTool, Events } from "./Studies";
 import { Compare } from "./Compare";
+import { PriceTool } from "./PriceTool";
 import { Logo } from "./Common";
 
 type Point = { time: UTCTimestamp; value: number };
@@ -57,13 +59,21 @@ const preferences = {
   enabled: [true, false, true, true, true, true],
 };
 const intervals = [1, 3, 5, 15, 30, 60];
-const tools = [Crosshair, TrendingUp, Minus, MoveRight, Ruler, Trash2];
+const tools = [
+  Crosshair,
+  TrendingUp,
+  Minus,
+  MoveRight,
+  Ruler,
+  CirclePlus,
+  Trash2,
+];
 const indicators = [
   "EMA 9",
   "VWAP",
   "SMA 20",
   "Volume",
-  "Trades & orders",
+  "Trades, orders & alerts",
   "News events",
 ];
 function series(data: Bar[]) {
@@ -94,6 +104,7 @@ export default function Chart() {
     frame = useDesk((s) => s.frame);
   const [interval, period] = useState(preferences.interval),
     [line, toggle] = useState(preferences.line),
+    [picked, pick] = useState<{ symbol: string; price: number; x: number }>(),
     [tool, activate] = useState(0),
     [menu, show] = useState(false);
   const [enabled, enable] = useState(preferences.enabled),
@@ -328,6 +339,33 @@ export default function Chart() {
       }
     };
   }, [theme, symbol, line, interval, enabled, account]);
+  const alerts = useDesk((s) => s.alerts),
+    replay = useDesk((s) => s.replay);
+  const locked = replay || frame.t >= 4679;
+  useLayoutEffect(() => {
+    if (replay || !enabled[4]) return;
+    const { main } = plot.current!;
+    const gold = colors()[3];
+    const lines = alerts
+      .filter((a) => a.symbol === symbol)
+      .map((a) =>
+        main.createPriceLine({
+          price: a.threshold / 100,
+          color: gold,
+          title: "Alert",
+          lineStyle: LineStyle.Dotted,
+          lineWidth: 1,
+        }),
+      );
+    return () => {
+      if (plot.current?.main === main)
+        lines.forEach((l) => main.removePriceLine(l));
+    };
+  }, [theme, symbol, line, interval, alerts, replay, enabled]);
+  useEffect(() => {
+    if (tool === 5 && locked) activate(0);
+    if (tool !== 5 || symbol !== picked?.symbol) pick(undefined);
+  }, [tool, locked, symbol, picked?.symbol]);
   const extend = tool
     ? 0
     : drawings.some((d) => d.id === symbol && (d.ray || d.b))
@@ -398,7 +436,7 @@ export default function Chart() {
         context.setAttribute(name, String(value));
     };
     const onClick = (event: PointerEvent) => {
-      if (!tool || tool === 4 || event.button !== 0) return;
+      if (!tool || tool >= 4 || event.button !== 0) return;
       const { x, y } = mouse(event);
       if (x > chart.timeScale().width() || y > chart.paneSize().height) return;
       const time = chart.timeScale().coordinateToTime(x);
@@ -684,13 +722,16 @@ export default function Chart() {
                     "Horizontal level",
                     "Trend ray",
                     "Measure closes",
+                    "Pick a price",
                     "Clear drawings",
                   ][i]
                 }
                 key={i}
+                disabled={i === 5 && locked}
+                aria-pressed={i < 6 ? i === tool : undefined}
                 className={i === tool ? "chosen" : ""}
                 onClick={() => {
-                  if (i === 5) {
+                  if (i === 6) {
                     drawings = drawings.filter((d) => d.id !== symbol);
                     redraw((v) => v + 1);
                     activate(0);
@@ -711,7 +752,36 @@ export default function Chart() {
               <ZoomOut />
             </button>
           </div>
-          <div className="relative min-w-0 flex-1">
+          <div
+            className="relative min-w-0 flex-1"
+            onContextMenu={(e) => {
+              if (
+                locked ||
+                comparison ||
+                !plot.current ||
+                tool === 4 ||
+                (e.target as HTMLElement).closest(
+                  ".price-start,.price-card,.news-note",
+                )
+              )
+                return;
+              const { chart, main } = plot.current;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = e.clientX - rect.left,
+                y = e.clientY - rect.top;
+              const value = main.coordinateToPrice(y);
+              if (
+                x >= chart.paneSize().width ||
+                y >= chart.paneSize().height ||
+                value === null ||
+                value <= 0
+              )
+                return;
+              e.preventDefault();
+              activate(5);
+              pick({ price: Math.round(value * 100), x, symbol });
+            }}
+          >
             <div ref={el} className="absolute inset-0" />
             <div
               ref={beacon}
@@ -721,7 +791,7 @@ export default function Chart() {
             </div>
             <svg
               ref={sketch}
-              className={"sketch " + (tool && tool !== 4 ? "drawing" : "")}
+              className={"sketch " + (tool && tool < 4 ? "drawing" : "")}
             >
               <line
                 stroke="var(--blue)"
@@ -729,6 +799,18 @@ export default function Chart() {
                 strokeDasharray="5 3"
               />
             </svg>
+            {tool === 5 && !comparison && !locked && (
+              <PriceTool
+                key={symbol + theme + interval + line}
+                plot={plot}
+                picked={symbol === picked?.symbol ? picked : undefined}
+                pick={pick}
+                exit={(draft) => {
+                  activate(0);
+                  if (draft) expand(false);
+                }}
+              />
+            )}
             {tool === 4 && !comparison && (
               <MeasureTool
                 key={symbol + theme + interval + line}
@@ -774,7 +856,7 @@ export default function Chart() {
                     ),
                 )}
               </div>
-              {!!tool && tool !== 4 && (
+              {!!tool && tool < 4 && (
                 <span className="hint" ref={status}>
                   {tool === 2 ? "Choose price" : "Choose first point"}
                 </span>

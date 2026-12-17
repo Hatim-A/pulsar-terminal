@@ -46,6 +46,7 @@ import {
 } from "./store";
 import { price, money, stocks, dir, pct, time, sectors } from "./market";
 import { STARTING_CASH, summary, shares } from "./broker";
+import { Alerts } from "./Alerts";
 import { Exits } from "./Exits";
 import "./exits.css";
 import { Timeline } from "./Timeline";
@@ -401,10 +402,9 @@ function ActionIcon({ title }: { title: string }) {
 }
 export function Modal() {
   const s = useDesk(),
-    { overlay, theme, watch, frame, alerts, messages, symbol, account } = s;
+    { overlay, theme, watch, frame, symbol, account } = s;
   const [query, search] = useState(""),
-    [cursor, highlight] = useState(0),
-    [threshold, value] = useState("");
+    [cursor, highlight] = useState(0);
   const panel = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = panel.current!;
@@ -683,66 +683,7 @@ export function Modal() {
             </a>
           </div>
         )}
-        {overlay === "alerts" && (
-          <div className="settings">
-            <h4>
-              {symbol} price alert · ${price(frame.quotes[symbol].p)}
-            </h4>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const target = Math.round(Number(threshold) * 100);
-                set({
-                  alerts: [
-                    ...alerts,
-                    {
-                      symbol,
-                      threshold: target,
-                      above: target >= frame.quotes[symbol].p,
-                    },
-                  ],
-                });
-                value("");
-              }}
-            >
-              <input
-                type="number"
-                className="field m-0 px-3 min-w-0 flex-1"
-                step=".01"
-                required
-                placeholder="Target price ($)"
-                min=".01"
-                value={threshold}
-                onChange={(e) => value(e.target.value)}
-              />
-              <button className="option chosen" disabled={s.replay}>
-                Create alert
-              </button>
-            </form>
-            {alerts.map((a, i) => (
-              <div className="result" key={i}>
-                {a.symbol} {a.above ? "≥" : "≤"} ${price(a.threshold)}
-                <button
-                  className="icon ml-auto"
-                  title="Delete alert"
-                  onClick={() => set({ alerts: alerts.filter((x) => x !== a) })}
-                >
-                  <X />
-                </button>
-              </div>
-            ))}
-            <h4>Activity</h4>
-            {messages.length ? (
-              messages.map((t, i) => <p key={i}>{t}</p>)
-            ) : (
-              <p>Price crossings, limit fills and news will appear here.</p>
-            )}
-            <button className="option" onClick={() => open("news")}>
-              View market news <ArrowUpRight size={16} />
-            </button>
-          </div>
-        )}
+        {overlay === "alerts" && <Alerts />}
         {overlay === "news" && (
           <div className="news">
             {tape
