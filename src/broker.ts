@@ -86,7 +86,8 @@ export function sizeFor(a: Account, r: Request, f: Frame, percent: number) {
   return qty;
 }
 // Walk the displayed ladder. Each snapshot is independent and fills are all-or-none.
-export function execution(o: Request, f: Frame) {
+type Leg = { p: number; size: number; take: number };
+function sweep(o: Request, f: Frame, legs?: Leg[]) {
   const book = depth(o.symbol, f.t, f.quotes[o.symbol].p);
   const buy = o.side === "Buy";
   let remaining = o.qty,
@@ -94,11 +95,35 @@ export function execution(o: Request, f: Frame) {
   for (const l of buy ? book.asks : book.bids) {
     if (o.limit !== undefined && (buy ? l.p > o.limit : l.p < o.limit)) break;
     const take = Math.min(remaining, l.size);
+    if (legs) legs.push({ p: l.p, size: l.size, take });
     value += take * l.p;
     remaining -= take;
     if (!remaining) return value;
   }
   return 0;
+}
+export function execution(o: Request, f: Frame) {
+  return sweep(o, f);
+}
+// Reconstruct fills from the exact same immutable book as the matching engine.
+export function explainFill(o: Entry, f: Frame) {
+  if (o.status !== "Filled" || o.tick !== f.t)
+    throw Error("Missing fill snapshot");
+  const legs: Leg[] = [];
+  const limit = o.triggered ? undefined : o.limit;
+  const value = sweep({ ...o, limit }, f, legs);
+  if (!value || o.value !== value)
+    throw Error("Snapshot does not match execution");
+  const sign = o.side === "Buy" ? 1 : -1;
+  const best = legs[0].p;
+  return {
+    legs,
+    best,
+    value,
+    slippage: sign * (value - best * o.qty),
+    improvement:
+      limit === undefined ? undefined : sign * (limit * o.qty - value),
+  };
 }
 function record(a: Account, o: Order, tick: number, value = 0): Account {
   const positions = { ...a.positions };
