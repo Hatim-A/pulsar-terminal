@@ -35,7 +35,9 @@ import {
 import {
   byId,
   dir,
-  move,
+  dayMove,
+  dayOpen,
+  dayBar,
   pct,
   quote,
   compactUnits,
@@ -97,6 +99,7 @@ function series(data: Bar[]) {
     ma = 0;
   return data.map((b, i) => {
     ema = 0.2 * b.close + 0.8 * ema;
+    if ((b.time - start) % 86400 === 0) sv = pv = 0;
     sv += b.volume;
     pv += ((b.high + b.low + b.close) / 3) * b.volume;
     ma += b.close - (data[i - 20]?.close ?? 0);
@@ -104,7 +107,7 @@ function series(data: Bar[]) {
       ...b,
       time: b.time as UTCTimestamp,
       ema,
-      vwap: pv / sv,
+      vwap: sv ? pv / sv : b.close,
       sma: ma / Math.min(i + 1, 20),
     };
   });
@@ -135,7 +138,7 @@ export default function Chart() {
     bar = data.find((b) => b.time === hover) ?? last;
   const p = frame.quotes[symbol].p,
     s = byId[symbol],
-    change = move(s, p);
+    change = dayMove(tape, symbol, frame.t);
   const colors = () => {
     const css = getComputedStyle(el.current!);
     return [
@@ -572,10 +575,7 @@ export default function Chart() {
     }
   }, [comparison]);
   const secondsLeft = interval * 60 - ((frame.t * 5) % (interval * 60));
-  const today = useMemo(
-    () => bars(tape, symbol, frame.t, 1 + Math.floor(frame.t / 12))[0],
-    [frame, symbol],
-  );
+  const today = useMemo(() => dayBar(tape, symbol, frame.t), [frame, symbol]);
   return (
     <div className={"chart-inner " + (expanded ? "expanded" : "")}>
       <div className="instrument" data-long={s.precision > 6}>
@@ -600,7 +600,7 @@ export default function Chart() {
           <span className={"num " + dir(change)}>
             <i className="quote-change">
               {change >= 0 ? "+" : ""}
-              {quote(symbol, p - s.base)}{" "}
+              {quote(symbol, p - dayOpen(tape, symbol, frame.t))}{" "}
             </i>
             {pct(change)}
           </span>
@@ -626,7 +626,7 @@ export default function Chart() {
         <div className="stats ml-auto">
           <div
             className="session-range"
-            title="Last trade relative to the session’s low and high"
+            title="Last trade relative to the UTC day’s low and high"
           >
             <div>
               Low <span className="num">{today.low.toFixed(s.precision)}</span>

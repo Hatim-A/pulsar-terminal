@@ -8,7 +8,7 @@ import {
   X,
   Radio,
 } from "lucide-react";
-import { byId, dir, pct, move } from "./market";
+import { byId, dir, pct, dayMove } from "./market";
 import { Logo, Last } from "./Common";
 import { sampleSeries } from "./analytics";
 import { useDesk, set, tape } from "./store";
@@ -109,7 +109,7 @@ function Preview({
 export function Alerts() {
   const { symbol, frame, alerts, messages, replay } = useDesk();
   const p = frame.quotes[symbol].p,
-    change = move(byId[symbol], p);
+    change = dayMove(tape, symbol, frame.t);
   const at = (v: number) => quoteInput(symbol, Math.round(p * (1 + v / 100)));
   const [threshold, value] = useState(() => at(1));
   const target = toTicks(symbol, threshold);

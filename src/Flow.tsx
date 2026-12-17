@@ -26,7 +26,7 @@ import {
   dir,
   assets,
   byId,
-  move,
+  dayMove,
 } from "./market";
 import { Logo } from "./Common";
 import { prefillLimit } from "./priceActions";
@@ -220,7 +220,7 @@ export default function Flow() {
     if (p) prefillLimit(p, buy);
   };
 
-  const at = move(byId[symbol], latest.p);
+  const at = dayMove(tape, symbol, latest.tick);
   const trade = (buy: boolean) => {
     const p = (buy ? bids : asks)[0].p,
       Icon = buy ? ArrowUpRight : ArrowDownRight;

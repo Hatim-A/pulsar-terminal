@@ -1,4 +1,11 @@
-import { byId, assets, type Frame, type Bar } from "./market";
+import {
+  byId,
+  assets,
+  windowStart,
+  dayStart,
+  type Frame,
+  type Bar,
+} from "./market";
 import { sampleSeries } from "./analytics";
 
 // Synthetic index levels in micro-units. Weights are fixed at session start.
@@ -40,6 +47,10 @@ export function quoteFor(frame: Frame, id: string) {
   }
   return quote;
 }
+export function openingQuote(tape: Frame[], id: string, tick: number) {
+  const previous = tape[dayStart(tick) - 1];
+  return previous ? quoteFor(previous, id) : (baskets[id] ?? byId[id]).base;
+}
 export function performanceLine(
   tape: Frame[],
   id: string,
@@ -47,10 +58,10 @@ export function performanceLine(
   minutes: number,
   limit = 360,
 ) {
-  const start = minutes ? Math.max(0, tick - minutes * 12) : 0;
+  const start = windowStart(tick, minutes);
   const base = minutes
     ? quoteFor(tape[start], id)
-    : (baskets[id] ?? byId[id]).base;
+    : openingQuote(tape, id, tick);
   return sampleSeries(
     start,
     tick,

@@ -6,8 +6,17 @@ import {
   ChevronRight,
   Activity,
 } from "lucide-react";
-import { useDesk, set } from "./store";
-import { money, price, pct, dir, time, assets, move } from "./market";
+import { useDesk, set, tape } from "./store";
+import {
+  money,
+  price,
+  pct,
+  dir,
+  time,
+  assets,
+  dayMove,
+  utcDate,
+} from "./market";
 import { summary, STARTING_CASH } from "./broker";
 import { Readout } from "./Motion";
 
@@ -69,14 +78,14 @@ export function Session() {
     >
       <i />
       <span>{alarm ? "Crash alert" : replay ? "Replay" : "Crypto · 24/7"}</span>
-      <time>{time(t, true)} UTC</time>
+      <time title={utcDate(t) + " UTC"}>{time(t, true)} UTC</time>
     </button>
   );
 }
 export function Breadth() {
   const frame = useDesk((s) => s.frame);
   const values = assets
-    .map((s) => move(s, frame.quotes[s.id].p))
+    .map((s) => dayMove(tape, s.id, frame.t))
     .sort((a, b) => b - a);
   const adv = values.filter((n) => n > 0).length,
     dec = values.filter((n) => n < 0).length;

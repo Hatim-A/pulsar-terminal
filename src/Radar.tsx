@@ -10,7 +10,7 @@ import {
   Crosshair,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { byId, sectors, move, dir, pct, time } from "./market";
+import { byId, sectors, windowStart, dir, pct, time } from "./market";
 import { tape, useDesk, select } from "./store";
 import { radarData, sampleSeries } from "./analytics";
 import { Logo } from "./Common";
@@ -233,7 +233,7 @@ export default function Radar() {
     const sector = rows.filter((r) => r.s.sector === i);
     return sector.reduce((sum, r) => sum + r.value, 0) / sector.length;
   });
-  const start = span ? Math.max(frame.t - span * 12, 0) : 0;
+  const start = windowStart(frame.t, span);
   const series = useMemo(
     () => sampleSeries(start, frame.t, (t) => tape[t].quotes[symbol].p),
     [frame, start, symbol],
@@ -383,7 +383,7 @@ export default function Radar() {
             />
             <div className="focus-endpoints">
               <time>{time(start)}</time>
-              <span>Net {pct(move(s, p))}</span>
+              <span>Net {pct(current)}</span>
               <time>{time(frame.t)}</time>
             </div>
             <button className="enter-market" onClick={() => select(symbol)}>

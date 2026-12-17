@@ -17,8 +17,8 @@ import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
 } from "lucide-react";
-import { useDesk, start, set, select } from "./store";
-import { dir, move, byId, pct } from "./market";
+import { useDesk, start, set, select, tape } from "./store";
+import { dir, dayMove, byId, pct } from "./market";
 import { Logo, Last } from "./Common";
 import { MotionConfig, motion } from "framer-motion";
 import { MobileNav } from "./MobileNav";
@@ -82,7 +82,7 @@ function Watch({ mobile }: { mobile: boolean }) {
   const { watch, symbol, frame } = useDesk(
     useShallow(({ watch, symbol, frame }) => ({ watch, symbol, frame })),
   );
-  const change = (id: string) => move(byId[id], frame.quotes[id].p);
+  const change = (id: string) => dayMove(tape, id, frame.t);
   const ids = memes ? memeWatch : watch;
   const entries = direction
     ? [...ids].sort((a, b) => direction * (change(b) - change(a)))
@@ -156,7 +156,7 @@ function Watch({ mobile }: { mobile: boolean }) {
         {entries.map((id) => {
           const p = frame.quotes[id].p,
             s = byId[id],
-            v = move(s, p);
+            v = change(id);
           return (
             <motion.button
               layout="position"

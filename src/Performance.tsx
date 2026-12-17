@@ -1,4 +1,4 @@
-import { quote, compactUnits } from "./market";
+import { quote, compactUnits, windowStart } from "./market";
 import { useState, useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -141,7 +141,7 @@ export default function Performance() {
   const { total, open, pnl } = summary(account, frame);
   const [window, setWindow] = useState(0);
   const [display, mode] = useState<"Equity" | "P&L">("Equity");
-  const start = window ? Math.max(0, frame.t - window * 12) : 0;
+  const start = windowStart(frame.t, window);
   const curve = useMemo(
     () => perfSeries(tape, snapshots, frame.t, start),
     [frame, start, account],

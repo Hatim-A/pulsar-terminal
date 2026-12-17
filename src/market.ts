@@ -335,29 +335,51 @@ export type Bar = {
   close: number;
   volume: number;
 };
+// A UTC day opens at the previous day's final mark. Windowed studies
+// instead compare with the first available print inside the requested span.
+export const DAY_TICKS = 24 * 60 * 12;
+export const dayStart = (tick: number) => tick - (tick % DAY_TICKS);
+export const windowStart = (tick: number, minutes: number) =>
+  minutes ? Math.max(0, tick - minutes * 12) : dayStart(tick);
+export const dayOpen = (frames: Frame[], id: string, tick: number) =>
+  frames[dayStart(tick) - 1]?.quotes[id].p ?? byId[id].base;
+export const dayMove = (frames: Frame[], id: string, tick: number) =>
+  (frames[tick].quotes[id].p / dayOpen(frames, id, tick) - 1) * 100;
+export const utcDate = (t: number) =>
+  new Date((start + t * 5) * 1000).toISOString().slice(0, 10);
+
+function rangeBar(
+  frames: Frame[],
+  id: string,
+  first: number,
+  last: number,
+): Bar {
+  const scale = byId[id].scale;
+  const previous = frames[first - 1]?.quotes[id];
+  const open = previous?.p ?? byId[id].base;
+  let high = open,
+    low = open;
+  for (let i = first; i <= last; i++) {
+    const p = frames[i].quotes[id].p;
+    high = Math.max(high, p);
+    low = Math.min(low, p);
+  }
+  return {
+    time: start + first * 5,
+    open: open / scale,
+    high: high / scale,
+    low: low / scale,
+    close: frames[last].quotes[id].p / scale,
+    volume: frames[last].quotes[id].v - (previous?.v ?? 0),
+  };
+}
+export const dayBar = (frames: Frame[], id: string, tick: number) =>
+  rangeBar(frames, id, dayStart(tick), tick);
 export function bars(frames: Frame[], id: string, end: number, interval = 1) {
   const result: Bar[] = [];
-  const scale = byId[id].scale;
   const n = 12 * interval;
-  for (let i = 0; i <= end; i += n) {
-    const open = (frames[i - 1]?.quotes[id].p ?? byId[id].base) / scale;
-    const last = Math.min(end, i + n - 1);
-    let high = open,
-      low = open;
-    for (let j = i; j <= last; j++) {
-      const p = frames[j].quotes[id].p / scale;
-      high = Math.max(high, p);
-      low = Math.min(low, p);
-    }
-    result.push({
-      time: start + i * 5,
-      open,
-      high,
-      low,
-      close: frames[last].quotes[id].p / scale,
-      volume: frames[last].quotes[id].v - (frames[i - 1]?.quotes[id].v ?? 0),
-    });
-  }
+  for (let i = 0; i <= end; i += n)
+    result.push(rangeBar(frames, id, i, Math.min(end, i + n - 1)));
   return result;
 }
 export type Level = { p: number; size: number; total: number };

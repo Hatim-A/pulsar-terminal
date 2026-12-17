@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useDesk, select, compareWith, tape } from "./store";
-import { assets, dir, pct, price, quote, move } from "./market";
-import { benchmarks, performanceLine, quoteFor } from "./studies";
+import { assets, dir, pct, price, quote, dayMove } from "./market";
+import { benchmarks, openingQuote, performanceLine, quoteFor } from "./studies";
 
 function IndexTrace({ id, tick }: { id: string; tick: number }) {
   const key = useId();
@@ -58,7 +58,7 @@ export function Ticker() {
   const values = assets.slice(0, 12).map((s) => ({
     id: s.id,
     p: frame.quotes[s.id].p,
-    v: move(s, frame.quotes[s.id].p),
+    v: dayMove(tape, s.id, frame.t),
   }));
   return (
     <div className="ticker">
@@ -67,9 +67,9 @@ export function Ticker() {
         Simulated
       </div>
       <div className="benchmarks">
-        {benchmarks.map(({ id, base }) => {
+        {benchmarks.map(({ id }) => {
           const p = quoteFor(frame, id),
-            v = (p / base - 1) * 100;
+            v = (p / openingQuote(tape, id, frame.t) - 1) * 100;
           return (
             <button
               key={id}
@@ -93,9 +93,9 @@ export function Ticker() {
         <div>
           {[0, 1].map((i) => (
             <div className="strip" key={i} aria-hidden={!!i}>
-              {benchmarks.map(({ id, base }) => {
+              {benchmarks.map(({ id }) => {
                 const p = quoteFor(frame, id),
-                  v = (p / base - 1) * 100;
+                  v = (p / openingQuote(tape, id, frame.t) - 1) * 100;
                 return (
                   <button
                     className="compact-index"

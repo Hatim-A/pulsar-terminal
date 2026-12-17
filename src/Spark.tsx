@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { windowStart } from "./market";
 import { tape } from "./store";
 export const Spark = memo(
   function Spark({
@@ -12,7 +13,7 @@ export const Spark = memo(
     color: string;
     minutes?: number;
   }) {
-    const start = minutes ? Math.max(0, t - minutes * 12) : 0;
+    const start = windowStart(t, minutes);
     const points = Array.from(
       { length: 56 },
       (_, i) => tape[start + Math.floor(((t - start) * i) / 55)].quotes[id].p,

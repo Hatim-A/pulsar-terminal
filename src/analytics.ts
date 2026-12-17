@@ -1,5 +1,5 @@
 import { summary, type Account } from "./broker";
-import { assets, type Frame, type Asset } from "./market";
+import { assets, windowStart, dayMove, type Frame, type Asset } from "./market";
 
 export type Sample = { tick: number; value: number };
 export function sampleSeries(
@@ -40,10 +40,8 @@ export function momentum(
   end: number,
   minutes: number,
 ) {
-  const initial =
-    minutes && end >= minutes * 12
-      ? tape[end - minutes * 12].quotes[stock.id].p
-      : stock.base;
+  if (!minutes) return dayMove(tape, stock.id, end);
+  const initial = tape[windowStart(end, minutes)].quotes[stock.id].p;
   return (tape[end].quotes[stock.id].p / initial - 1) * 100;
 }
 const bearings = assets.map((s) => {

@@ -1,5 +1,5 @@
 import { orderLabel, type Account, type Order, type Entry } from "./broker";
-import { time, MICRO, byId, quoteInput, amountInput } from "./market";
+import { time, utcDate, MICRO, byId, quoteInput, amountInput } from "./market";
 
 function usd(micros?: number) {
   return micros === undefined ? "" : (micros / MICRO).toFixed(6);
@@ -16,7 +16,7 @@ export function journal(account: Account) {
     return [
       "Simulated",
       o.id,
-      time(o.tick, true),
+      utcDate(o.tick) + " " + time(o.tick, true),
       o.symbol + "/USDT",
       o.side,
       orderLabel(o),

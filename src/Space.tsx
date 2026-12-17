@@ -26,7 +26,7 @@ import {
   pct,
   quote,
   dir,
-  move,
+  dayMove,
   byId,
   type Asset,
 } from "./market";
@@ -222,7 +222,7 @@ export function Preview() {
                 cx={x}
                 cy={y}
                 r={s.r * 0.168}
-                className={dir(move(s, frame.quotes[s.id].p))}
+                className={dir(dayMove(tape, s.id, frame.t))}
                 fill="currentColor"
               />
               {s.x === c[0] && (
@@ -233,7 +233,7 @@ export function Preview() {
                     r={9.5}
                     fill="#121128"
                     stroke="currentColor"
-                    className={dir(move(s, frame.quotes[s.id].p))}
+                    className={dir(dayMove(tape, s.id, frame.t))}
                     strokeWidth="1.6"
                   />
                   <image

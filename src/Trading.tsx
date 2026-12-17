@@ -3,6 +3,7 @@ import {
   amount,
   amountInput,
   MAX_LOTS,
+  dayOpen,
   quote,
   quoteInput,
   tickSize,
@@ -42,6 +43,7 @@ import {
   request,
   inspectFill,
   removeOrder,
+  tape,
 } from "./store";
 import { Logo, Last } from "./Common";
 
@@ -102,7 +104,7 @@ export function Book() {
       </div>
     );
   }
-  const up = p >= byId[symbol].base;
+  const up = p >= dayOpen(tape, symbol, frame.t);
   return (
     <>
       <div className="heading">

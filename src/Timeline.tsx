@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { sampleSeries } from "./analytics";
 import { tape, useDesk, seek, set } from "./store";
-import { time } from "./market";
+import { time, utcDate } from "./market";
 
 // A retrospective overview of the paused session. Events never include ungenerated ticks.
 export function Timeline({ tick }: { tick: number }) {
@@ -65,8 +65,8 @@ export function Timeline({ tick }: { tick: number }) {
       <input
         type="range"
         aria-label="Replay time"
-        aria-valuetext={time(tick, true)}
-        title={symbol + " session · drag to rewind"}
+        aria-valuetext={utcDate(tick) + " " + time(tick, true) + " UTC"}
+        title={symbol + " · " + utcDate(tick) + " UTC · drag to rewind"}
         min={0}
         max={end}
         value={tick}
