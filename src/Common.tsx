@@ -133,9 +133,11 @@ export function Last({ p }: { p: number }) {
       );
     prev.current = p;
   }, [p]);
+  const formatted = price(p);
   return (
-    <span ref={el} className="num">
-      {price(p)}
+    <span className="num">
+      {formatted.slice(0, -2)}
+      <span ref={el}>{formatted.slice(-2)}</span>
     </span>
   );
 }

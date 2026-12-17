@@ -37,7 +37,7 @@ export function drawMesh(
     cosine = Math.cos(radians),
     sign = angle < 0 ? -1 : 1;
   const left = wide ? 60 : labels ? 24 : 8,
-    bottom = wide ? 38 : labels ? 22 : 9,
+    bottom = wide ? 38 : 22,
     top = wide ? 24 : labels ? 12 : 8;
   const W = width - 2 * left,
     H = height - bottom - top;

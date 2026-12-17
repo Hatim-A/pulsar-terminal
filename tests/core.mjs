@@ -18,7 +18,7 @@ try {
     await p.locator("tbody tr").first().locator("td").nth(1).textContent(),
     "60",
   );
-  await p.selectOption("select", "Limit");
+  await p.selectOption(".ticket select", "Limit");
   await p.getByLabel("Limit price", { exact: true }).fill("100");
   await p.locator(".trade").click();
   await p.getByText("Cancel", { exact: true }).click();

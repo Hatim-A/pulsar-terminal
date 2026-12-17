@@ -17,6 +17,7 @@ export const tape = generate();
 export type View =
   "Terminal" | "Galaxy" | "Heatmap" | "Radar" | "Portfolio" | "Atlas";
 type Desk = {
+  comparison: string;
   flyTo: string;
   focusMode: boolean;
   privateMode: boolean;
@@ -47,6 +48,7 @@ export const useDesk = create<Desk>(() => ({
   frame: tape[initialTick],
   account: starter(tape),
   symbol: "NVDA",
+  comparison: "",
   flyTo: "",
   focusMode: false,
   privateMode: false,
@@ -80,6 +82,13 @@ export function notify(toast: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => set({ toast: "" }), 3000);
 }
+export function compareWith(id: string) {
+  set({ view: "Terminal", comparison: id, overlay: "", editing: false });
+  if (window.innerWidth < 960)
+    requestAnimationFrame(() =>
+      document.querySelector(".instrument")?.scrollIntoView({ block: "start" }),
+    );
+}
 export function select(symbol: string) {
   set({
     symbol,
@@ -90,7 +99,7 @@ export function select(symbol: string) {
     overlay: "",
     view: "Terminal",
   });
-  if (window.innerWidth < 900)
+  if (window.innerWidth < 960)
     requestAnimationFrame(() =>
       document.querySelector(".instrument")?.scrollIntoView({ block: "start" }),
     );

@@ -1,0 +1,746 @@
+/* Quotes stay fixed while individual instruments cross the tape. */
+.benchmarks,
+.benchmarks button,
+.benchmarks button > div {
+  display: flex;
+}
+.benchmarks {
+  align-self: stretch;
+}
+.benchmarks button {
+  padding: 0 clamp(12px, 1.1vw, 22px);
+  position: relative;
+  align-items: center;
+  gap: 14px;
+  border-right: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.28;
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 580;
+}
+.benchmarks button > div {
+  flex-direction: column;
+  gap: 3px;
+}
+.benchmarks button > div:first-child {
+  min-width: 62px;
+}
+.benchmarks b {
+  font-size: 12px;
+  letter-spacing: -0.035em;
+  font-weight: 540;
+  color: var(--ink);
+}
+.benchmarks button:hover,
+.benchmarks button[aria-pressed="true"] {
+  background: linear-gradient(0deg, var(--tint), transparent);
+  color: var(--accent);
+}
+.benchmarks button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.benchmarks button .index-change {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  align-items: center;
+  font-size: 12px;
+}
+.index-trace {
+  width: clamp(52px, 4.7vw, 104px);
+  height: 28px;
+  overflow: visible;
+  filter: drop-shadow(
+    0 2px 5px color-mix(in srgb, currentColor 15%, transparent)
+  );
+}
+.index-trace circle {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.ticker .tape {
+  flex: 1;
+  position: relative;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 32px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+.ticker .strip button {
+  padding-inline: 14px;
+  gap: 9px;
+}
+.ticker .strip button:focus-visible {
+  outline-offset: 0;
+}
+@media (min-width: 960px) {
+  .ticker {
+    height: 57px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--primary) 3%, var(--deep)),
+      var(--deep) 41%,
+      var(--panel)
+    );
+  }
+  .ticker .sim {
+    display: flex;
+    gap: 9px;
+    font-size: 10px;
+    padding-inline: 14px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--primary) 13%, transparent),
+      transparent
+    );
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+  }
+}
+@media (min-width: 960px) and (max-height: 810px) {
+  .ticker {
+    height: 46px;
+  }
+  .benchmarks button > div {
+    gap: 1px;
+  }
+  :root {
+    --top: 54px;
+  }
+}
+@media (min-width: 960px) and (max-width: 1380px) {
+  .benchmarks button,
+  .benchmarks button .index-change {
+    gap: 9px;
+    font-size: 11px;
+  }
+  .benchmarks button {
+    padding-inline: 12px;
+  }
+  .benchmarks b {
+    font-size: 11.5px;
+  }
+}
+@media (min-width: 960px) and (max-width: 1199px) {
+  .benchmarks button .index-change {
+    flex-direction: column-reverse;
+    gap: 0;
+  }
+  .index-trace {
+    height: 17px;
+    width: 56px;
+  }
+}
+@media (max-width: 959px) {
+  .ticker .benchmarks {
+    display: none;
+  }
+}
+.plot-slot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.plot-slot.comparing > :not(.comparison) {
+  visibility: hidden;
+  pointer-events: none;
+}
+.comparison {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70% 65% at 15% 5%,
+    color-mix(in srgb, var(--primary) 8%, transparent),
+    transparent
+  );
+}
+.compare-toolbar,
+.compare-caption,
+.comparison-quotes,
+.comparison-quotes label {
+  display: flex;
+  align-items: center;
+}
+.compare-toolbar {
+  padding: 6px var(--pad);
+  gap: 9px;
+  border-bottom: 1px solid var(--border);
+}
+.compare-toolbar > b {
+  font-weight: 580;
+  font-size: 13px;
+  margin-right: 10px;
+}
+.compare-toolbar .icon {
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+  padding: 4px;
+}
+.compare-toolbar svg {
+  color: var(--accent);
+}
+.compare-toolbar .icon svg {
+  color: currentColor;
+}
+.comparison-quotes {
+  gap: 10px;
+  padding: 12px var(--pad) 0;
+  font-size: 12px;
+}
+.comparison-quotes > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex: 1;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--series) 20%, transparent);
+  background: color-mix(in srgb, var(--series) 5%, var(--panel));
+  border-radius: 9px;
+}
+.comparison-quotes label {
+  gap: 6px;
+  font-weight: 610;
+  position: relative;
+}
+.comparison-quotes label i {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--series);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--series) 48%, transparent);
+}
+.comparison-quotes label svg {
+  color: var(--muted);
+}
+.comparison-quotes label select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.comparison-quotes div:focus-within {
+  outline: 1px solid var(--series);
+}
+.comparison-quotes strong {
+  font-weight: 550;
+  color: var(--series);
+  font-size: 14px;
+}
+.compare-plot {
+  min-height: 0;
+  flex: 1;
+  margin: 12px 62px 31px var(--pad);
+  position: relative;
+}
+.compare-plot svg,
+.compare-plot input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  inset: 0;
+}
+.compare-plot input {
+  cursor: crosshair;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.compare-plot:focus-within {
+  outline: 1px dotted var(--accent);
+}
+.compare-plot small,
+.compare-plot i {
+  position: absolute;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 10px;
+  pointer-events: none;
+}
+.compare-level {
+  left: calc(100% + 10px);
+  translate: 0 -50%;
+}
+.compare-time {
+  top: calc(100% + 6px);
+}
+.compare-guide {
+  top: 0;
+  height: 100%;
+  border-right: 1px dashed var(--muted);
+}
+.compare-plot .compare-node {
+  height: 9px;
+  width: 9px;
+  border: 2px solid var(--panel);
+  background: currentColor;
+  border-radius: 50%;
+  translate: -50% -50%;
+  box-shadow: 0 0 8px currentColor;
+}
+.compare-caption {
+  padding: 7px var(--pad);
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  gap: 9px;
+  color: var(--muted);
+}
+.compare-caption button {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--accent);
+}
+.compare-caption button:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.comparison-series path:last-child {
+  animation: plot-returns 0.52s cubic-bezier(0.23, 0.73, 0.28, 1);
+  stroke-dasharray: 1;
+}
+.comparison-series path:first-child {
+  animation: fill-returns 0.5s ease-out;
+}
+@keyframes plot-returns {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fill-returns {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@container (max-width:630px) {
+  .comparison-quotes {
+    padding: 7px 8px 0;
+    gap: 6px;
+  }
+  .comparison-quotes > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 6px 9px;
+  }
+  .comparison-quotes strong {
+    font-size: 12px;
+  }
+  .compare-toolbar {
+    gap: 5px;
+    padding: 5px 9px;
+  }
+  .compare-toolbar b {
+    font-size: 12px;
+    margin-right: 4px;
+  }
+  .compare-caption {
+    font-size: 11px;
+    gap: 5px;
+    padding-inline: 10px;
+  }
+  .compare-caption button {
+    font-size: 10px;
+  }
+  .comparison-quotes label {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .compare-plot {
+    margin-right: 51px;
+    margin-left: 12px;
+  }
+  .compare-time:nth-last-of-type(even) {
+    display: none;
+  }
+}
+@container (max-width:365px) {
+  .comparison-quotes > div {
+    padding: 5px 6px;
+  }
+  .comparison-quotes label {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .comparison-quotes strong {
+    font-size: 11px;
+  }
+  .comparison-quotes label i {
+    width: 6px;
+    height: 6px;
+  }
+  .compare-toolbar > svg {
+    display: none;
+  }
+  .compare-caption,
+  .compare-caption button {
+    font-size: 9px;
+  }
+  .compare-toolbar b {
+    font-size: 11px;
+  }
+}
+.toolbar .compare-trigger {
+  color: var(--accent);
+}
+@container (max-width:655px) {
+  .toolbar .compare-trigger span {
+    display: none;
+  }
+}
+@container (max-width:540px) {
+  .toolbar > button {
+    padding-inline: 5px;
+  }
+  .toolbar i {
+    margin-inline: 2px;
+  }
+}
+@container (max-width:405px) {
+  .toolbar button[title="Save chart as PNG"] {
+    display: none;
+  }
+  .toolbar button[title="Fit chart"] {
+    margin-left: auto;
+  }
+  .toolbar button {
+    padding-inline: 4px;
+  }
+}
+@container (max-width:366px) {
+  .toolbar button:nth-child(2) {
+    display: none;
+  }
+}
+.chart-news,
+.measure-surface {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.news-point {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 50%;
+  translate: -50% -50%;
+  width: 22px;
+  height: 22px;
+  background: var(--tint);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 15px color-mix(in srgb, var(--primary) 38%, transparent);
+}
+.news-point:before {
+  content: "";
+  position: absolute;
+  width: 1px;
+  height: 44px;
+  bottom: 100%;
+  background: linear-gradient(transparent, currentColor);
+}
+.news-point.shock {
+  color: var(--down);
+  border-color: var(--down);
+}
+.news-point:hover,
+.news-point[aria-expanded="true"] {
+  background: var(--accent);
+  color: var(--deep);
+}
+.news-note {
+  pointer-events: auto;
+  position: absolute;
+  translate: -50% -100%;
+  padding: 11px 13px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 35px #0008;
+  width: min(96%, 248px);
+  display: grid;
+  gap: 6px;
+  z-index: 1;
+  animation: fill-returns 0.2s ease;
+}
+.news-note > div,
+.news-note > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 570;
+}
+.news-note > div button {
+  padding: 2px;
+  color: var(--muted);
+}
+.news-note strong {
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 550;
+}
+.news-note .event-reaction {
+  font-size: 11px;
+  color: var(--muted);
+  justify-content: space-between;
+}
+.news-note > button {
+  background: var(--tint);
+  border-radius: 6px;
+  justify-content: center;
+  padding: 6px 9px;
+}
+.measure-surface {
+  cursor: crosshair;
+  touch-action: none;
+  pointer-events: auto;
+}
+.measure-shape {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+.measure-output,
+.measure-start {
+  position: absolute;
+  display: flex;
+  border-radius: 8px;
+  font-size: 11px;
+  translate: -50% 0;
+  gap: 3px;
+  line-height: 1.4;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--deep) 96%, transparent);
+  box-shadow: 0 6px 22px #0007;
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+  pointer-events: none;
+}
+.measure-output {
+  flex-direction: column;
+  width: min(196px, 98%);
+  animation: fill-returns 0.13s ease;
+}
+.measure-output strong {
+  font-size: 12px;
+  font-weight: 620;
+}
+.measure-output span {
+  color: var(--muted);
+}
+.measure-output button {
+  color: var(--muted);
+  padding: 6px;
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  pointer-events: auto;
+}
+.measure-start {
+  left: 50%;
+  top: 65%;
+  align-items: center;
+  color: var(--accent);
+  gap: 6px;
+  white-space: nowrap;
+}
+@media (min-width: 960px) and (max-height: 810px) {
+  .chart-inner .tools {
+    padding-block: 5px;
+    gap: 2px;
+  }
+  .chart-inner .tools button {
+    min-height: 22px;
+    height: 25px;
+  }
+}
+.interval-picker,
+.mobile-range,
+.strip button.compact-index {
+  display: none;
+}
+@media (max-width: 959px) {
+  .strip button.compact-index {
+    display: flex;
+  }
+  .ticker .tape {
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 12px,
+      #000 calc(100% - 16px),
+      transparent
+    );
+  }
+  .chart-inner .tools {
+    width: 38px;
+    padding-block: 5px;
+    gap: 2px;
+  }
+  .chart-inner .tools button {
+    min-height: 24px;
+    height: 30px;
+    flex-shrink: 1;
+  }
+}
+@container (max-width:535px) {
+  .chart-inner .toolbar {
+    justify-content: space-between;
+    gap: 1px;
+    padding-inline: 6px;
+    border-top: 0;
+  }
+  .chart-inner .toolbar button[data-period],
+  .chart-inner .toolbar > i {
+    display: none;
+  }
+  .chart-inner .toolbar > button[title],
+  .chart-inner .toolbar .compare-trigger {
+    display: inline-flex;
+    padding: 0;
+    min-width: 26px;
+    height: 32px;
+    width: 10.75%;
+    margin: 0;
+  }
+  .toolbar button[title] span {
+    display: none;
+  }
+  .chart-inner .interval-picker {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    gap: 5px;
+    padding-inline: 7px;
+    align-items: center;
+    height: 30px;
+    border-radius: 7px;
+    background: var(--tint);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .interval-picker select {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .interval-picker:focus-within {
+    outline: 1px solid var(--accent);
+  }
+  .panel1 .instrument {
+    height: 62px;
+    border-bottom: 0;
+  }
+  .mobile-range {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    gap: 10px;
+    font-size: 11px;
+    padding: 0 13px 9px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mobile-range b {
+    font-weight: 550;
+    color: var(--ink);
+  }
+  .mobile-range > i {
+    position: relative;
+    display: block;
+    height: 3px;
+    border-radius: 4px;
+    flex: 1;
+    max-width: 96px;
+    background: linear-gradient(90deg, var(--down), var(--border), var(--up));
+  }
+  .mobile-range > i i {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    translate: -50% -25%;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 7px var(--ink);
+  }
+  .toolbar .popup {
+    left: auto;
+    right: 12px;
+  }
+  .chart-inner .expandedSim {
+    display: block;
+    position: static;
+    order: 1;
+    font-size: 8px;
+    color: var(--accent);
+  }
+}
+@container (max-width:350px) {
+  .mobile-range {
+    padding-inline: 10px;
+    gap: 7px;
+    font-size: 10px;
+  }
+  .chart-inner .toolbar {
+    padding-inline: 3px;
+  }
+  .chart-inner.expanded .instrument .logo {
+    display: none;
+  }
+}
+@container (max-width:268px) {
+  .chart-inner .interval-picker {
+    padding-inline: 2px;
+    font-size: 10px;
+  }
+  .chart-inner .toolbar > button[title] {
+    min-width: 20px;
+  }
+  .mobile-range > span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .panel1 {
+    height: clamp(394px, calc(100dvh - 420px), 475px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail .rail-tools button:hover svg,
+  .rail nav button:hover svg {
+    transform: translateY(-1px);
+  }
+  .rail button svg {
+    transition: transform 0.19s ease;
+  }
+  .benchmarks button:hover .index-trace path:last-of-type {
+    stroke-width: 1.8;
+  }
+}

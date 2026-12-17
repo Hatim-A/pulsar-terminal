@@ -121,12 +121,12 @@ try {
     await click(".seg button:last-child");
     await click(".presets button:nth-child(3)");
     assert.equal(await input.inputValue(), "25");
-    await p.selectOption("select", "Limit");
+    await p.selectOption(".ticket select", "Limit");
     await snap("limit");
     await p.setViewportSize({ width: 960, height: 720 });
     await snap("compact-limit");
     await p.setViewportSize({ width: 1440, height: 920 });
-    await p.selectOption("select", "Market");
+    await p.selectOption(".ticket select", "Market");
     await click(".seg button:first-child");
     await click(".mask-button");
     assert((await p.locator(".eq-gain").textContent()).includes("••••"));

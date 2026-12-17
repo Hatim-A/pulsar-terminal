@@ -1,6 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
+  ChartNoAxesCombined,
   Palette,
   Radar as RadarIcon,
   Globe2,
@@ -34,6 +35,7 @@ import {
   set,
   useDesk,
   select,
+  compareWith,
   tape,
   crash,
   replay,
@@ -42,23 +44,14 @@ import {
   submit,
   type View,
 } from "./store";
-import {
-  price,
-  money,
-  move,
-  stocks,
-  dir,
-  pct,
-  time,
-  byId,
-  sectors,
-} from "./market";
+import { price, money, stocks, dir, pct, time, sectors } from "./market";
 import { STARTING_CASH, summary, shares } from "./broker";
 import { Exits } from "./Exits";
 import "./exits.css";
 import { Timeline } from "./Timeline";
 import { Logo } from "./Common";
 import { motion } from "framer-motion";
+import { Ticker } from "./Benchmarks";
 import { Session, Breadth } from "./Equity";
 
 export const open = (overlay: string) =>
@@ -79,6 +72,7 @@ const views = [
 const shortcuts = [
   ["⌘ / Ctrl K", "Command palette"],
   ["F", "Toggle focused trading view"],
+  ["C", "Toggle market comparison"],
   ["B", "Buy ticket"],
   ["S", "Sell ticket"],
   ["M", "Market order type"],
@@ -110,7 +104,9 @@ export function keys(e: KeyboardEvent) {
     s = get();
   if (e.repeat || document.querySelector(".boot")) return;
   if (k === "escape") {
-    open("");
+    if (!s.overlay && s.view === "Terminal" && s.comparison)
+      set({ comparison: "" });
+    else open("");
     return;
   }
   if ((e.ctrlKey || e.metaKey) && k === "k") {
@@ -136,6 +132,8 @@ export function keys(e: KeyboardEvent) {
   )
     return;
   if (k === "b" || k === "s") trade(k === "b");
+  if (k === "c" && s.view === "Terminal" && !s.editing)
+    compareWith(s.comparison ? "" : "NASDAQ");
   if (k === "r") replay();
   if (k === "f" && s.view === "Terminal" && !s.editing) toggleFocus();
   if (k === "m" || k === "l")
@@ -300,60 +298,6 @@ export function Header() {
     </>
   );
 }
-function Ticker() {
-  const frame = useDesk((s) => s.frame);
-  const indices: [string, number, number[]][] = [
-    ["S&P 500", 646835, [0, 1, 2, 3, 4, 5]],
-    ["NASDAQ", 2167530, [0, 2]],
-    ["DOW", 4538571, [1, 3, 4, 5]],
-    ["RUSSELL", 231742, [1, 5]],
-  ];
-  const values = indices
-    .map(([name, price, sectors]) => {
-      const basket = stocks.filter((s) => sectors.includes(s.sector));
-      const v =
-        basket.reduce((n, s) => n + s.cap * move(s, frame.quotes[s.id].p), 0) /
-        basket.reduce((n, s) => n + s.cap, 0);
-      return { id: name, p: Math.round(price * (1 + v / 100)), v };
-    })
-    .concat(
-      stocks.slice(0, 8).map((s) => ({
-        id: s.id,
-        p: frame.quotes[s.id].p,
-        v: move(s, frame.quotes[s.id].p),
-      })),
-    );
-  return (
-    <div className="ticker">
-      <div className="sim micro">
-        <i />
-        Simulated
-      </div>
-      <div className="tape">
-        <div>
-          {[0, 1].map((i) => (
-            <div className="strip" key={i} aria-hidden={!!i}>
-              {values.map(({ id, p, v }) => (
-                <button
-                  key={id}
-                  tabIndex={i ? -1 : 0}
-                  disabled={!byId[id]}
-                  onClick={() => select(id)}
-                >
-                  <strong>{id}</strong>
-                  <span className="num">{price(p)}</span>
-                  <span className={"num " + dir(v)}>
-                    {v >= 0 ? "▴" : "▾"} {pct(v)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 export function Footer() {
   const s = useDesk();
   const { frame, account, alarm, replay: back, playing, privateMode } = s;
@@ -432,6 +376,7 @@ function ActionIcon({ title }: { title: string }) {
     views.find(([name]) => name === title)?.[1] ??
     (
       {
+        Compare: ChartNoAxesCombined,
         Buy: ArrowUpRight,
         Sell: ArrowDownRight,
         Link: ShieldCheck,
@@ -480,6 +425,11 @@ export function Modal() {
       () => navigate(v),
       String(i + 1),
     ]),
+    [
+      "Compare " + symbol + " with the market",
+      () => compareWith("NASDAQ"),
+      "C",
+    ],
     ["Buy " + symbol, () => trade(true), "B"],
     ["Sell " + symbol, () => trade(false), "S"],
     ...(shares(account, symbol) > 0 && !s.replay && frame.t < 4679
@@ -692,7 +642,12 @@ export function Modal() {
               <button
                 className="result"
                 onClick={() =>
-                  set({ overlay: "", view: "Terminal", editing: true })
+                  set({
+                    overlay: "",
+                    view: "Terminal",
+                    editing: true,
+                    focusMode: false,
+                  })
                 }
               >
                 Edit panel layout <PanelTop className="ml-auto" />

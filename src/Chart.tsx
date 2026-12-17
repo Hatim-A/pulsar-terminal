@@ -14,6 +14,8 @@ import {
 } from "lightweight-charts";
 import {
   Camera,
+  Ruler,
+  ChartNoAxesCombined,
   CandlestickChart,
   Activity,
   ChartSpline,
@@ -33,6 +35,8 @@ import { byId, dir, move, pct, price, bars, start, type Bar } from "./market";
 import { useDesk, tape, set, get } from "./store";
 import { Readout } from "./Motion";
 import { saveChart } from "./snapshot";
+import { MeasureTool, Events } from "./Studies";
+import { Compare } from "./Compare";
 import { Logo } from "./Common";
 
 type Point = { time: UTCTimestamp; value: number };
@@ -50,10 +54,18 @@ let drawings: Line[] = [];
 const preferences = {
   interval: 1,
   line: false,
-  enabled: [true, false, true, true, true],
+  enabled: [true, false, true, true, true, true],
 };
-const tools = [Crosshair, TrendingUp, Minus, MoveRight, Trash2];
-const indicators = ["EMA 9", "VWAP", "SMA 20", "Volume", "Trades & orders"];
+const intervals = [1, 3, 5, 15, 30, 60];
+const tools = [Crosshair, TrendingUp, Minus, MoveRight, Ruler, Trash2];
+const indicators = [
+  "EMA 9",
+  "VWAP",
+  "SMA 20",
+  "Volume",
+  "Trades & orders",
+  "News events",
+];
 function series(data: Bar[]) {
   let ema = data[0].close,
     sv = 0,
@@ -76,6 +88,7 @@ function series(data: Bar[]) {
 export default function Chart() {
   const el = useRef<HTMLDivElement>(null),
     plot = useRef<Plot | null>(null);
+  const comparison = useDesk((s) => s.comparison);
   const symbol = useDesk((s) => s.symbol),
     theme = useDesk((s) => s.theme + Number(s.alarm)),
     frame = useDesk((s) => s.frame);
@@ -138,7 +151,25 @@ export default function Chart() {
         fontSize: 11,
         fontFamily: "Geist Mono, monospace",
       },
-      grid: { vertLines: { color: grid }, horzLines: { color: grid } },
+      grid: {
+        vertLines: { color: grid + "a0" },
+        horzLines: { color: grid + "dd" },
+      },
+      localization: {
+        tickmarksPriceFormatter: (levels: number[]) => {
+          const gap = Math.abs((levels[1] ?? levels[0]) - levels[0]) * 0.43;
+          const { frame, account } = get();
+          const current = frame.quotes[symbol].p / 100;
+          const pos = account.positions[symbol];
+          const avg =
+            preferences.enabled[4] && pos ? pos.cost / pos.qty / 100 : Infinity;
+          return levels.map((n) =>
+            Math.min(Math.abs(n - avg), Math.abs(n - current)) < gap
+              ? ""
+              : n.toFixed(2),
+          );
+        },
+      },
       timeScale: {
         timeVisible: true,
         secondsVisible: false,
@@ -149,6 +180,7 @@ export default function Chart() {
       },
       rightPriceScale: {
         borderColor: grid,
+        entireTextOnly: true,
         scaleMargins: { top: 0.19, bottom: 0.2 },
       },
       crosshair: {
@@ -366,7 +398,7 @@ export default function Chart() {
         context.setAttribute(name, String(value));
     };
     const onClick = (event: PointerEvent) => {
-      if (!tool || event.button !== 0) return;
+      if (!tool || tool === 4 || event.button !== 0) return;
       const { x, y } = mouse(event);
       if (x > chart.timeScale().width() || y > chart.paneSize().height) return;
       const time = chart.timeScale().coordinateToTime(x);
@@ -437,7 +469,7 @@ export default function Chart() {
   const [expanded, expand] = useState(false);
   useEffect(() => {
     const exit = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !get().overlay) {
         expand(false);
         activate(0);
         show(false);
@@ -446,6 +478,12 @@ export default function Chart() {
     window.addEventListener("keydown", exit);
     return () => window.removeEventListener("keydown", exit);
   }, []);
+  useEffect(() => {
+    if (comparison) {
+      activate(0);
+      show(false);
+    }
+  }, [comparison]);
   const today = useMemo(
     () => bars(tape, symbol, frame.t, 390)[0],
     [frame, symbol],
@@ -509,152 +547,239 @@ export default function Chart() {
           </div>
         </div>
       </div>
-      <div className="toolbar">
-        {[1, 3, 5, 15, 30, 60].map((v) => (
-          <button
-            key={v}
-            className={interval === v ? "chosen" : ""}
-            onClick={() => period(v)}
-          >
-            {v === 60 ? "1h" : v + "m"}
-          </button>
-        ))}
-        <i />
-        <button title="Toggle chart type" onClick={() => toggle(!line)}>
-          {line ? <ChartSpline /> : <CandlestickChart />}
-          <ChevronDown size={12} />
-        </button>
-        <i />
-        <button title="Indicators" onClick={() => show(!menu)}>
-          <Activity />
-          <span>Indicators</span>
-        </button>
-        {menu && (
-          <>
-            <button
-              className="dismiss"
-              aria-label="Close indicators"
-              onClick={() => show(false)}
-            />
-            <div className="popup">
-              {indicators.map((ind, i) => (
-                <label key={ind}>
-                  <input
-                    type="checkbox"
-                    checked={enabled[i]}
-                    onChange={() =>
-                      enable(enabled.map((v, j) => (j === i ? !v : v)))
-                    }
-                  />
-                  {ind}
-                </label>
-              ))}
-            </div>
-          </>
-        )}
-        <button
-          className="ml-auto"
-          title="Save chart as PNG"
-          onClick={() => {
-            if (el.current && plot.current)
-              saveChart(
-                plot.current.chart.takeScreenshot(),
-                el.current,
-                symbol,
-                p,
-                frame.t,
-                interval,
-                get().replay,
-              );
-          }}
-        >
-          <Camera />
-        </button>
-        <button title="Fit chart" onClick={reset}>
-          <RotateCcw />
-        </button>
-        <button title="Expand chart" onClick={() => expand(!expanded)}>
-          {expanded ? <Minimize /> : <Maximize />}
-        </button>
+      <div className="mobile-range">
+        <span>
+          Low <b className="num">{today.low.toFixed(2)}</b>
+        </span>
+        <i>
+          <i
+            style={{
+              left:
+                Math.max(
+                  0,
+                  Math.min(
+                    100,
+                    ((p / 100 - today.low) * 100) /
+                      (today.high - today.low || 1),
+                  ),
+                ) + "%",
+            }}
+          />
+        </i>
+        <span>
+          High <b className="num">{today.high.toFixed(2)}</b>
+        </span>
+        <span>
+          Vol <b className="num">{(today.volume / 1e6).toFixed(1)}M</b>
+        </span>
       </div>
-      <div className="flex min-h-0 grow">
-        <div className="tools">
-          {tools.map((Icon, i) => (
+      <div className={"plot-slot " + (comparison ? "comparing" : "")}>
+        {comparison && <Compare expanded={expanded} expand={expand} />}
+        <div className="toolbar">
+          {intervals.map((v) => (
             <button
-              title={
-                [
-                  "Crosshair",
-                  "Trend line",
-                  "Horizontal level",
-                  "Trend ray",
-                  "Clear drawings",
-                ][i]
-              }
-              key={i}
-              className={i === tool ? "chosen" : ""}
-              onClick={() => {
-                if (i === 4) {
-                  drawings = drawings.filter((d) => d.id !== symbol);
-                  redraw((v) => v + 1);
-                  activate(0);
-                } else activate(i);
-              }}
+              key={v}
+              data-period={v}
+              className={interval === v ? "chosen" : ""}
+              onClick={() => period(v)}
             >
-              <Icon />
+              {v === 60 ? "1h" : v + "m"}
             </button>
           ))}
-          <button className="mt-auto" title="Zoom in" onClick={() => zoom(1.3)}>
-            <ZoomIn />
+          <label className="interval-picker">
+            {interval === 60 ? "1h" : interval + "m"}
+            <ChevronDown size={12} />
+            <select
+              aria-label="Candle interval"
+              value={interval}
+              onChange={(e) => period(Number(e.target.value))}
+            >
+              {intervals.map((n) => (
+                <option key={n} value={n}>
+                  {n === 60 ? "1 hour" : n === 1 ? "1 minute" : n + " minutes"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <i />
+          <button title="Toggle chart type" onClick={() => toggle(!line)}>
+            {line ? <ChartSpline /> : <CandlestickChart />}
           </button>
-          <button title="Zoom out" onClick={() => zoom(0.75)}>
-            <ZoomOut />
+          <i />
+          <button title="Indicators" onClick={() => show(!menu)}>
+            <Activity />
+            <span>Indicators</span>
+          </button>
+          <button
+            title="Compare performance (C)"
+            className="compare-trigger"
+            onClick={() => {
+              show(false);
+              activate(0);
+              set({ comparison: "NASDAQ" });
+            }}
+          >
+            <ChartNoAxesCombined />
+            <span>Compare</span>
+          </button>
+          {menu && (
+            <>
+              <button
+                className="dismiss"
+                aria-label="Close indicators"
+                onClick={() => show(false)}
+              />
+              <div className="popup">
+                {indicators.map((ind, i) => (
+                  <label key={ind}>
+                    <input
+                      type="checkbox"
+                      checked={enabled[i]}
+                      onChange={() =>
+                        enable(enabled.map((v, j) => (j === i ? !v : v)))
+                      }
+                    />
+                    {ind}
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+          <button
+            className="ml-auto"
+            title="Save chart as PNG"
+            onClick={() => {
+              if (el.current && plot.current)
+                saveChart(
+                  plot.current.chart.takeScreenshot(),
+                  el.current,
+                  symbol,
+                  p,
+                  frame.t,
+                  interval,
+                  get().replay,
+                );
+            }}
+          >
+            <Camera />
+          </button>
+          <button title="Fit chart" onClick={reset}>
+            <RotateCcw />
+          </button>
+          <button
+            title={comparison ? undefined : "Expand chart"}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? <Minimize /> : <Maximize />}
           </button>
         </div>
-        <div className="relative min-w-0 flex-1">
-          <div ref={el} className="absolute inset-0" />
-          <div ref={beacon} className={"beacon " + dir(last.close - last.open)}>
-            <i key={frame.t} />
+        <div className="flex min-h-0 grow">
+          <div className="tools">
+            {tools.map((Icon, i) => (
+              <button
+                title={
+                  [
+                    "Crosshair",
+                    "Trend line",
+                    "Horizontal level",
+                    "Trend ray",
+                    "Measure closes",
+                    "Clear drawings",
+                  ][i]
+                }
+                key={i}
+                className={i === tool ? "chosen" : ""}
+                onClick={() => {
+                  if (i === 5) {
+                    drawings = drawings.filter((d) => d.id !== symbol);
+                    redraw((v) => v + 1);
+                    activate(0);
+                  } else activate(i === tool ? 0 : i);
+                }}
+              >
+                <Icon />
+              </button>
+            ))}
+            <button
+              className="mt-auto"
+              title="Zoom in"
+              onClick={() => zoom(1.3)}
+            >
+              <ZoomIn />
+            </button>
+            <button title="Zoom out" onClick={() => zoom(0.75)}>
+              <ZoomOut />
+            </button>
           </div>
-          <svg ref={sketch} className={"sketch " + (tool ? "drawing" : "")}>
-            <line
-              stroke="var(--blue)"
-              strokeWidth={1.5}
-              strokeDasharray="5 3"
-            />
-          </svg>
-          <div className="legend num">
-            <div>
-              {["O", "H", "L", "C"].map((v, i) => (
-                <span key={v}>
-                  {v}{" "}
-                  <b className={dir(bar.close - bar.open)}>
-                    {[bar.open, bar.high, bar.low, bar.close][i].toFixed(2)}
-                  </b>
-                </span>
-              ))}
+          <div className="relative min-w-0 flex-1">
+            <div ref={el} className="absolute inset-0" />
+            <div
+              ref={beacon}
+              className={"beacon " + dir(last.close - last.open)}
+            >
+              <i key={frame.t} />
             </div>
-            <div>
-              {indicators.slice(0, 3).map(
-                (name, i) =>
-                  enabled[i] && (
-                    <span
-                      key={name}
-                      style={{
-                        color: ["var(--gold)", "var(--blue)", "var(--accent)"][
-                          i
-                        ],
-                      }}
-                    >
-                      {name} {[bar.ema, bar.vwap, bar.sma][i].toFixed(2)}
-                    </span>
-                  ),
+            <svg
+              ref={sketch}
+              className={"sketch " + (tool && tool !== 4 ? "drawing" : "")}
+            >
+              <line
+                stroke="var(--blue)"
+                strokeWidth={1.5}
+                strokeDasharray="5 3"
+              />
+            </svg>
+            {tool === 4 && !comparison && (
+              <MeasureTool
+                key={symbol + theme + interval + line}
+                plot={plot}
+                bars={data}
+                exit={() => activate(0)}
+              />
+            )}
+            {tool === 0 && enabled[5] && !comparison && (
+              <Events
+                key={symbol + theme + interval + line}
+                plot={plot}
+                interval={interval}
+              />
+            )}
+            <div className="legend num">
+              <div>
+                {["O", "H", "L", "C"].map((v, i) => (
+                  <span key={v}>
+                    {v}{" "}
+                    <b className={dir(bar.close - bar.open)}>
+                      {[bar.open, bar.high, bar.low, bar.close][i].toFixed(2)}
+                    </b>
+                  </span>
+                ))}
+              </div>
+              <div>
+                {indicators.slice(0, 3).map(
+                  (name, i) =>
+                    enabled[i] && (
+                      <span
+                        key={name}
+                        style={{
+                          color: [
+                            "var(--gold)",
+                            "var(--blue)",
+                            "var(--accent)",
+                          ][i],
+                        }}
+                      >
+                        {name} {[bar.ema, bar.vwap, bar.sma][i].toFixed(2)}
+                      </span>
+                    ),
+                )}
+              </div>
+              {!!tool && tool !== 4 && (
+                <span className="hint" ref={status}>
+                  {tool === 2 ? "Choose price" : "Choose first point"}
+                </span>
               )}
             </div>
-            {!!tool && (
-              <span className="hint" ref={status}>
-                {tool === 2 ? "Choose price" : "Choose first point"}
-              </span>
-            )}
           </div>
         </div>
       </div>

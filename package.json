@@ -14,7 +14,8 @@
     "check:upgrade": "node tests/upgrade.mjs",
     "check:next": "node tests/next.mjs",
     "map": "node scripts/land.mjs",
-    "check:orbit": "node tests/orbit.mjs"
+    "check:orbit": "node tests/orbit.mjs",
+    "check:studies": "node tests/studies.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
