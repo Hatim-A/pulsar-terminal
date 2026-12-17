@@ -53,7 +53,8 @@ try {
   await click(".tabs button:nth-child(3)");
   await click(".open-fill");
   await p.mouse.move(0, 0);
-  await take(135, "receipt", 720);
+  // The README uses a separate three-level capture from check:flow.
+  await take(135, "", 720);
   await click('[title="Close"]');
   await click(".tabs button:first-child");
   await click(".exit-btn");
