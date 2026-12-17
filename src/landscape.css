@@ -1,0 +1,478 @@
+.landscape.depth-mesh {
+  padding: 0;
+  gap: 0;
+  min-width: 0;
+  container-type: size;
+  color: var(--muted);
+  background:
+    radial-gradient(
+      ellipse 64% 59% at 50% 40%,
+      color-mix(in srgb, var(--primary) 8%, var(--panel)),
+      transparent
+    ),
+    var(--deep);
+}
+.depth-totals {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 10px 12px 0;
+  font-size: 11px;
+  align-items: center;
+}
+.depth-totals b {
+  font-weight: 550;
+}
+.depth-totals div {
+  height: 3px;
+  display: flex;
+  gap: 3px;
+  flex-basis: 100%;
+}
+.depth-totals i {
+  background: var(--up);
+  transition: width 0.6s;
+  border-radius: 3px;
+}
+.depth-totals div:after {
+  content: "";
+  flex: 1;
+  background: var(--down);
+  border-radius: 3px;
+}
+.depth-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.landscape.depth-mesh .depth-map canvas {
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  background: none;
+  cursor: crosshair;
+  outline-offset: -3px;
+}
+.depth-pin {
+  position: absolute;
+  pointer-events: none;
+  translate: -50% -50%;
+  width: 9px;
+  height: 9px;
+  box-shadow:
+    0 0 0 2px var(--deep),
+    0 0 18px 4px currentColor;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.depth-pin:before {
+  content: "";
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid;
+  position: absolute;
+}
+.depth-inspect,
+.depth-yaw {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 36px;
+  flex: none;
+}
+.depth-inspect {
+  font-size: 11px;
+  white-space: nowrap;
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--panel) 65%, transparent);
+  border-block: 1px solid var(--border);
+}
+.depth-inspect b,
+.depth-inspect > .num {
+  font-weight: 550;
+}
+.depth-inspect .num {
+  color: var(--ink);
+}
+.depth-inspect .num.up {
+  color: var(--up);
+}
+.depth-inspect .num.down {
+  color: var(--down);
+}
+.depth-inspect svg,
+.depth-yaw label svg,
+.depth-title > svg {
+  color: var(--accent);
+}
+.depth-inspect .depth-age {
+  margin-left: auto;
+}
+.depth-yaw {
+  height: 43px;
+  background: var(--panel);
+  gap: 5px;
+}
+.depth-mesh .depth-yaw label {
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+  font-size: 11px;
+}
+.depth-yaw input {
+  accent-color: var(--accent);
+  height: 4px;
+  cursor: pointer;
+  width: 0;
+}
+.depth-yaw button,
+.depth-title button,
+.depth-inspect button {
+  height: 26px;
+  width: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  flex: none;
+}
+.depth-yaw button:hover,
+.depth-title button:hover,
+.depth-inspect button:hover {
+  background: var(--raised);
+}
+.depth-yaw .depth-expand {
+  background: var(--tint);
+  color: var(--accent);
+}
+.depth-lab {
+  margin: auto;
+  max-width: none;
+  max-height: none;
+  color: var(--ink);
+  width: min(1360px, 95vw);
+  height: min(860px, 92dvh);
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  box-shadow: 0 30px 95px #0009;
+}
+.depth-lab::backdrop {
+  background: #02030aab;
+  backdrop-filter: blur(9px);
+}
+body:has(.depth-lab[open]) {
+  overflow: hidden;
+}
+.depth-lab-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.depth-title,
+.depth-bar,
+.depth-time,
+.depth-ladder > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.depth-title,
+.depth-bar {
+  height: 62px;
+  padding-inline: 22px;
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.depth-title {
+  background: linear-gradient(110deg, var(--tint), transparent 66%);
+}
+.depth-title h2 {
+  font-size: 17px;
+  font-weight: 620;
+}
+.depth-title button {
+  margin-left: auto;
+  height: 36px;
+  width: 36px;
+}
+.depth-bar b {
+  font-size: 17px;
+}
+.depth-bar strong {
+  font-size: 21px;
+  font-weight: 570;
+}
+.depth-bar > span:not(.logo) {
+  font-size: 12px;
+  color: var(--muted);
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+}
+.depth-bar > div {
+  margin-left: auto;
+  display: flex;
+  background: var(--deep);
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  gap: 4px;
+}
+.depth-bar button {
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 540;
+  color: var(--muted);
+  height: 27px;
+  padding-inline: 14px;
+}
+.depth-bar button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.depth-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.depth-ladder {
+  width: clamp(272px, 25vw, 320px);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.depth-ladder > div:first-child {
+  justify-content: space-between;
+  padding: 0 16px;
+  height: 52px;
+  font-size: 13px;
+}
+.depth-ladder time {
+  font-size: 12px;
+  color: var(--accent);
+}
+.depth-levels {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.depth-levels > div {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  padding: 1px 10px;
+  min-height: 28px;
+}
+.depth-columns {
+  display: grid;
+  grid-template-columns: 1fr auto auto 1fr;
+  align-items: center;
+  gap: 22px;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 0 18px;
+  height: 32px;
+  border-block: 1px solid var(--border);
+}
+.depth-columns span:last-child {
+  text-align: right;
+}
+.depth-levels button {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 8px;
+  font-size: 12px;
+}
+.depth-levels button span:last-child {
+  color: var(--ink);
+}
+.depth-levels button i {
+  position: absolute;
+  height: 100%;
+  left: 0;
+  background: currentColor;
+  opacity: 0.12;
+}
+.depth-levels button:hover,
+.depth-levels button.active {
+  box-shadow: inset 0 0 0 1px currentColor;
+  border-radius: 4px;
+}
+.depth-levels button.up {
+  flex-direction: row-reverse;
+}
+.depth-levels button.up i {
+  left: auto;
+  right: 0;
+}
+.depth-time {
+  gap: 2px;
+  font-size: 12px;
+}
+.depth-mesh.immersive .depth-totals {
+  padding: 22px 24px 0;
+  font-size: 14px;
+  gap: 12px;
+}
+.depth-mesh.immersive .depth-inspect {
+  padding-inline: 24px;
+  height: 46px;
+  justify-content: flex-start;
+  gap: 22px;
+  font-size: 13px;
+}
+.depth-mesh.immersive .depth-yaw {
+  height: 55px;
+  padding-inline: 24px;
+  gap: 12px;
+}
+.depth-mesh.immersive .depth-yaw label {
+  max-width: 400px;
+}
+.depth-mesh.immersive .depth-time {
+  margin-left: auto;
+}
+.depth-mesh.immersive .depth-yaw button {
+  height: 32px;
+  width: 32px;
+  background: var(--raised);
+}
+.depth-time time {
+  width: 103px;
+  text-align: center;
+}
+@container (max-width:271px) {
+  .depth-totals,
+  .depth-inspect,
+  .depth-yaw {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .depth-yaw label span,
+  .depth-inspect > svg {
+    display: none;
+  }
+  .depth-inspect,
+  .depth-totals {
+    font-size: 10px;
+  }
+  .depth-inspect button {
+    width: 18px;
+  }
+}
+@container (max-width:218px) {
+  .depth-inspect {
+    flex-wrap: wrap;
+    justify-content: center;
+    line-height: 1;
+  }
+  .depth-inspect .depth-age {
+    display: none;
+  }
+  .depth-inspect time {
+    min-width: 55%;
+  }
+}
+@container (max-height:270px) {
+  .depth-inspect {
+    height: 29px;
+  }
+  .depth-yaw {
+    height: 35px;
+  }
+  .depth-totals {
+    padding-top: 6px;
+  }
+}
+@media (max-width: 920px) {
+  .depth-ladder {
+    display: none;
+  }
+}
+@media (max-width: 630px) {
+  .depth-bar > span:not(.logo),
+  .depth-yaw label span {
+    display: none;
+  }
+  .depth-bar,
+  .depth-title {
+    padding-inline: 11px;
+    height: 51px;
+    gap: 8px;
+  }
+  .depth-bar b,
+  .depth-bar strong,
+  .depth-title h2 {
+    font-size: 14px;
+  }
+  .depth-bar button {
+    padding-inline: 7px;
+  }
+  .depth-title .micro {
+    font-size: 9px;
+  }
+  .depth-mesh.immersive .depth-yaw,
+  .depth-mesh.immersive .depth-inspect,
+  .depth-mesh.immersive .depth-totals {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .depth-mesh.immersive .depth-inspect,
+  .depth-mesh.immersive .depth-totals {
+    font-size: 12px;
+  }
+  .depth-mesh.immersive .depth-time time {
+    width: 83px;
+    font-size: 10px;
+  }
+  .depth-mesh.immersive .depth-yaw button {
+    width: 27px;
+  }
+}
+@media (max-width: 360px) {
+  .depth-bar > .logo,
+  .depth-title > svg {
+    display: none;
+  }
+  .depth-mesh.immersive .depth-yaw label svg {
+    display: none;
+  }
+}
+@media (max-height: 490px) {
+  .depth-bar,
+  .depth-title {
+    height: 42px;
+  }
+  .depth-mesh.immersive .depth-yaw,
+  .depth-mesh.immersive .depth-inspect {
+    height: 32px;
+  }
+  .depth-mesh.immersive .depth-totals {
+    padding-top: 4px;
+    font-size: 11px;
+    gap: 3px;
+  }
+}
+.depth-pin > i {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  border-left: 1px dashed currentColor;
+  filter: drop-shadow(0 0 2px var(--deep));
+}
+.depth-pin > i::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: -4px;
+  width: 7px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
