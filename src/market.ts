@@ -118,7 +118,8 @@ export const amountInput = (id: string, lots: number) =>
   String(units(id, lots));
 export const amount = (id: string, lots: number) =>
   format(units(id, lots), 0, Math.max(0, 6 - byId[id].precision));
-export const compactUnits = (id: string, lots: number) => {
+export const compactUnits = (id: string, lots: number): string => {
+  if (lots < 0) return "-" + compactUnits(id, -lots);
   const v = units(id, lots);
   return v >= 1e12
     ? (v / 1e12).toFixed(2) + "T"

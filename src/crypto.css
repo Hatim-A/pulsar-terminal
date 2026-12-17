@@ -374,3 +374,97 @@
 ) {
   background: #e8eaf8;
 }
+@container (max-width:284px) {
+  .ladder[data-long="true"] .spread > span {
+    display: flex;
+    flex-direction: column;
+    text-align: right;
+    line-height: 1.2;
+  }
+  .ladder[data-long="true"] .spread b {
+    font-size: 15px;
+  }
+  .ticket .order-fields label {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .ticket .order-fields label:last-child {
+    flex: 1.32;
+  }
+  .ticket .field input {
+    padding-inline: 2px;
+  }
+  .ticket[data-long="true"] .order-fields .field button {
+    padding-inline: 2px;
+  }
+  .ticket[data-long="true"] .limit-row .field {
+    width: 56%;
+  }
+}
+@container (max-width:230px) {
+  .ladder[data-long="true"] .spread b {
+    font-size: 13px;
+  }
+  .ladder[data-long="true"] .spread svg {
+    display: none;
+  }
+  .ladder[data-long="true"] .spread > span {
+    font-size: 10px;
+  }
+  .ticket .order-fields {
+    gap: 7px;
+  }
+  .ticket .order-fields label:last-child {
+    flex: 1.18;
+  }
+  .ticket .order-fields label:first-child select {
+    padding-right: 14px;
+  }
+  .ticket .order-fields label:first-child svg {
+    right: 3px;
+    width: 11px;
+  }
+  .ticket[data-long="true"] .field input {
+    font-size: 11px;
+  }
+  .ticket[data-long="true"] .order-fields .field button {
+    display: none;
+  }
+  .ticket[data-long="true"] .limit-row {
+    font-size: 11px;
+  }
+  .ticket[data-long="true"] .seg button {
+    padding: 0;
+  }
+  .ticket[data-long="true"] .seg button span {
+    font-size: 10px;
+    line-height: 1.05;
+  }
+  .ticket[data-long="true"] .seg .side-price {
+    font-size: 10px;
+  }
+}
+@container (max-width:188px) {
+  .ladder[data-long="true"] .spread b {
+    font-size: 11px;
+  }
+  .ladder[data-long="true"] .spread {
+    padding-inline: 5px;
+  }
+  .ladder[data-long="true"] .bookline {
+    font-size: 10px;
+    padding-inline: 6px;
+  }
+  .ticket .order-fields label:last-child {
+    flex: 1.08;
+  }
+  .ticket .order-fields .field button {
+    display: none;
+  }
+  .ticket .order-fields label:first-child select {
+    font-size: 11px;
+  }
+  .ticket[data-long="true"] .seg .side-price {
+    font-size: 9px;
+  }
+}

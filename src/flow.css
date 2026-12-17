@@ -666,3 +666,12 @@
     }
   }
 }
+.flow-tape[data-long="true"] .flow-tape-row {
+  grid-template-columns: minmax(65px, 1fr) minmax(max-content, 1.45fr) minmax(
+      58px,
+      1fr
+    );
+  white-space: nowrap;
+  font-size: clamp(10.75px, 0.85vw, 12.5px);
+  padding-inline: clamp(8px, 1vw, 16px);
+}

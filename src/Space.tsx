@@ -485,7 +485,9 @@ export function Galaxy() {
         </div>
       </div>
       <div
-        className={"universe" + (target ? " tracking" : "")}
+        className={
+          "universe" + (target ? " tracking" : "") + (focus ? " locked" : "")
+        }
         onClick={() => visit("")}
         style={shift}
       >
@@ -602,6 +604,65 @@ export function Galaxy() {
               </button>
             ))}
         </div>
+        {current && (
+          <div
+            className="flight-data"
+            key={current.id}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flight-panel flight-windows">
+              <div className="flight-caption">
+                <Orbit size={15} /> {current.id} returns
+              </div>
+              {[5, 30, 0].map((m) => {
+                const val = momentum(tape, current, frame.t, m);
+                return (
+                  <button
+                    key={m}
+                    aria-pressed={minutes === m}
+                    onClick={() => {
+                      period(m);
+                      route([]);
+                    }}
+                  >
+                    <span>{m ? m + "m" : "Day"}</span>
+                    <Spark
+                      id={focus}
+                      t={frame.t}
+                      minutes={m}
+                      color={"var(--" + dir(val) + ")"}
+                    />
+                    <b className={"num " + dir(val)}>{pct(val)}</b>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flight-panel flight-peers">
+              <div className="flight-caption">
+                <Grid2X2 size={14} />
+                {sectors[current.sector]} peers
+              </div>
+              {stars
+                .filter((s) => s.sector === current.sector && s.id !== focus)
+                .sort((a, b) => changes[b.id] - changes[a.id])
+                .slice(0, 3)
+                .map((peer) => (
+                  <button
+                    key={peer.id}
+                    title={"Visit " + peer.name}
+                    onClick={() => visit(peer.id)}
+                  >
+                    <Logo id={peer.id} size={20} />
+                    <span>{peer.id}</span>
+                    <b className={"num " + dir(changes[peer.id])}>
+                      {pct(changes[peer.id])}
+                    </b>
+                    <ChevronRight size={12} />
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
       </div>
       <div className="map-bottom">
         <div className="galaxy-jump">

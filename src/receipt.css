@@ -249,3 +249,12 @@
     letter-spacing: -0.03em;
   }
 }
+.receipt:has(.receipt-leg:nth-child(n + 7)) .receipt-leg {
+  padding-block: 4px;
+}
+.receipt:has(.receipt-leg:nth-child(n + 7)) .fill-trace {
+  margin: 11px 0;
+}
+.receipt:has(.receipt-leg:nth-child(n + 7)) .receipt-levels {
+  margin-block: 10px;
+}

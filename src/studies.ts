@@ -20,6 +20,13 @@ export const benchmarks = [
   };
 });
 export const baskets = Object.fromEntries(benchmarks.map((b) => [b.id, b]));
+export const benchmarkFor = (symbol: string) => {
+  const sector = byId[symbol].sector;
+  return (
+    benchmarks.find((b) => b.sectors.length === 1 && b.sectors[0] === sector)
+      ?.id ?? "TOTAL"
+  );
+};
 export function quoteFor(frame: Frame, id: string) {
   const benchmark = baskets[id];
   if (!benchmark) return frame.quotes[id].p;

@@ -29,7 +29,14 @@ try {
   await p.locator(".trade").waitFor();
   await p.locator(".boot").waitFor({ state: "hidden" });
   await p.evaluate(() => document.fonts.ready);
-  await take(110, "terminal", 260);
+  await take(125, "terminal", 260);
+  await click(".meme-tab");
+  await click(".watch button:nth-child(2)");
+  await p.mouse.move(1, 1);
+  await take(115, "", 680);
+  await click(".watch button:first-child");
+  await click(".watch-tab:first-child");
+  await p.waitForTimeout(400);
   await click(".benchmarks button:nth-child(2)");
   await p.mouse.move(1, 1);
   await take(130, "compare", 700);
@@ -53,7 +60,7 @@ try {
   await click(".tabs button:nth-child(3)");
   await click(".open-fill");
   await p.mouse.move(0, 0);
-  // The README uses a separate three-level capture from check:flow.
+  // A separate multi-level receipt comes from check:flow.
   await take(135, "", 720);
   await click('[title="Close"]');
   await click(".tabs button:first-child");
@@ -85,10 +92,14 @@ try {
   await click("nav button:nth-child(2)");
   await p.locator(".universe div canvas").waitFor();
   await p.mouse.move(0, 0);
-  await take(125, "galaxy", 650);
+  await take(200, "galaxy", 1150);
   await click('[aria-label="Fly to BTC"]');
   for (let i = 0; i < 5; i++) await take(13);
-  await take(100, "flight", 800);
+  await take(170, "flight", 1100);
+  await click(".tour");
+  await p.mouse.move(1, 1);
+  await take(20);
+  await take(110, "", 1150);
   await click("nav button:nth-child(3)");
   await p.mouse.move(0, 0);
   await take(120, "heatmap", 600);

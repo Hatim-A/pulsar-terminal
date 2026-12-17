@@ -22,7 +22,6 @@ import {
   quote,
   quoteInput,
   compactUnits,
-  units,
   pct,
   dir,
   assets,
@@ -31,7 +30,7 @@ import {
 } from "./market";
 import { Logo } from "./Common";
 import { prefillLimit } from "./priceActions";
-import { compact } from "./flow";
+
 import { type Model, type Modes, paint, mapData } from "./flowMap";
 import "./flow.css";
 
@@ -378,13 +377,13 @@ export default function Flow() {
         <div className="flow-stats">
           <div>
             <small>Volume</small>
-            <b className="num">{compact(units(symbol, d.total))}</b>
+            <b className="num">{compactUnits(symbol, d.total)}</b>
           </div>
           <div>
             <small>Volume delta</small>
             <b className={"num " + dir(d.delta)}>
               {d.delta > 0 ? "+" : ""}
-              {compact(units(symbol, d.delta))}
+              {compactUnits(symbol, d.delta)}
             </b>
           </div>
           <div
@@ -403,9 +402,9 @@ export default function Flow() {
           </div>
           <div className="flow-split">
             <div className="num">
-              <span className="up">Uptick {compact(units(symbol, d.up))}</span>
+              <span className="up">Uptick {compactUnits(symbol, d.up)}</span>
               <span className="down">
-                Downtick {compact(units(symbol, d.down))}
+                Downtick {compactUnits(symbol, d.down)}
               </span>
             </div>
             <div className="flow-ratio">
@@ -456,7 +455,7 @@ export default function Flow() {
           </button>
         </div>
       </section>
-      <section className="flow-tape">
+      <section className="flow-tape" data-long={byId[symbol].precision > 6}>
         <div className="heading">
           <ListFilter />
           Time &amp; sales <span className="micro ml-auto">5s intervals</span>

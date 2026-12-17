@@ -92,11 +92,3 @@ export function profile(points: Print[], maxRows: number) {
   );
   return { rows, step, poc, total, delta, up, down };
 }
-export function compact(n: number) {
-  const a = Math.abs(n);
-  return a >= 1e6
-    ? (n / 1e6).toFixed(2) + "M"
-    : a >= 1000
-      ? (n / 1e3).toFixed(1) + "K"
-      : String(n);
-}

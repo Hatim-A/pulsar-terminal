@@ -57,6 +57,7 @@ import "./exits.css";
 import { Timeline } from "./Timeline";
 import { Logo } from "./Common";
 import { motion } from "framer-motion";
+import { benchmarkFor } from "./studies";
 import { Ticker } from "./Benchmarks";
 import { Session, Breadth } from "./Equity";
 
@@ -140,7 +141,7 @@ export function keys(e: KeyboardEvent) {
     return;
   if (k === "b" || k === "s") trade(k === "b");
   if (k === "c" && s.view === "Terminal" && !s.editing)
-    compareWith(s.comparison ? "" : "MEME");
+    compareWith(s.comparison ? "" : benchmarkFor(s.symbol));
   if (k === "r") replay();
   if (k === "f" && s.view === "Terminal" && !s.editing) toggleFocus();
   if (k === "m" || k === "l")
@@ -426,7 +427,11 @@ export function Modal() {
       () => navigate(v),
       String(i + 1),
     ]),
-    ["Compare " + symbol + " with the market", () => compareWith("MEME"), "C"],
+    [
+      "Compare " + symbol + " with " + benchmarkFor(symbol),
+      () => compareWith(benchmarkFor(symbol)),
+      "C",
+    ],
     ["Buy " + symbol, () => trade(true), "B"],
     ["Sell " + symbol, () => trade(false), "S"],
     ...(inventory(account, symbol) > 0 && !s.replay

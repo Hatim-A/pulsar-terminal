@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   assets,
   amountInput,
+  compactUnits,
   price,
   quoteInput,
   toLots,
@@ -23,6 +24,7 @@ import {
   sizeFor,
 } from "../src/broker";
 import { journal } from "../src/journal";
+import { benchmarkFor } from "../src/studies";
 const f = generate(200)[200];
 it("round-trips price and quantity increments across every USDT pair", () => {
   for (const s of assets) {
@@ -34,6 +36,7 @@ it("round-trips price and quantity increments across every USDT pair", () => {
   }
   expect(toTicks("DOGE", "0.010005")).toBeNaN();
   expect(toTicks("PEPE", "0.0000123456")).toBe(123456);
+  expect(compactUnits("PEPE", -2_345_000)).toBe("-23.45B");
   expect(price(321)).toBe("0.000321");
   expect(toLots("BTC", "0.000015")).toBeNaN();
   expect(toLots("PEPE", "1")).toBeNaN();
@@ -78,4 +81,11 @@ it("continues the same UTC tape through midnight", () => {
   const after = step({ ...f, t: 17279 });
   expect(time(after.t, true)).toBe("00:00:00");
   expect(after.quotes.BTC.v).toBeGreaterThan(f.quotes.BTC.v);
+});
+
+it("picks the sector basket when available and otherwise the full market", () => {
+  expect(benchmarkFor("PEPE")).toBe("MEME");
+  expect(benchmarkFor("SOL")).toBe("SOL ECO");
+  expect(benchmarkFor("AAVE")).toBe("DEFI");
+  expect(benchmarkFor("BTC")).toBe("TOTAL");
 });

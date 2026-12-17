@@ -136,7 +136,11 @@ export function Book() {
             <span>{symbol}</span>
             <span>Total</span>
           </div>
-          <div ref={ref} className="ladder">
+          <div
+            ref={ref}
+            className="ladder"
+            data-long={byId[symbol].precision > 6}
+          >
             {levels(asks)}
             <div className="spread flex items-center justify-between">
               <b
@@ -284,7 +288,7 @@ export function Ticket() {
             </button>
           ))}
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 order-fields">
           <label className="flex-1">
             Order type
             <div className="field">

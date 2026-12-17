@@ -9,6 +9,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (/\/node_modules\/(react-dom|react|scheduler)\//.test(id))
+            return "react";
           if (id.includes("lightweight-charts") || id.includes("fancy-canvas"))
             return "charts";
           if (id.includes("/three/build/three.core")) return "three-core";

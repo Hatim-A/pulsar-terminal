@@ -49,6 +49,7 @@ import { Readout } from "./Motion";
 import { volumeProfile } from "./volumeProfile";
 import { saveChart } from "./snapshot";
 import { MeasureTool, Events } from "./Studies";
+import { benchmarkFor } from "./studies";
 import { Compare } from "./Compare";
 import { PriceTool } from "./PriceTool";
 import { Logo } from "./Common";
@@ -726,7 +727,7 @@ export default function Chart() {
             onClick={() => {
               show(false);
               activate(0);
-              set({ comparison: "MEME" });
+              set({ comparison: benchmarkFor(symbol) });
             }}
           >
             <ChartNoAxesCombined />
