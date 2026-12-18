@@ -19,6 +19,9 @@
 .toast:has(.fill-link) i {
   animation-duration: 5.2s;
 }
+.toast:has(.fill-link:is(:hover, :focus)) i {
+  animation-play-state: paused;
+}
 .panel4 .orders td .open-fill {
   gap: 2px;
   color: var(--accent);

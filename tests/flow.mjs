@@ -133,7 +133,9 @@ try {
     await p.getByLabel("Order type").selectOption("Market");
     await p.getByLabel("Quantity", { exact: true }).fill("0.7");
     await click(".trade");
-    await p.locator(".fill-link").waitFor({ timeout: 8000 });
+    const fillLink = p.locator(".fill-link");
+    await fillLink.waitFor({ timeout: 8000 });
+    await fillLink.focus();
     const toast = await p.locator(".toast").boundingBox();
     assert(toast.x >= 0 && toast.x + toast.width <= width + 1);
     assert(await p.locator(".trade").isDisabled());
@@ -142,7 +144,10 @@ try {
       "Insufficient buying power",
     );
     await snap("filled");
-    await click(".fill-link");
+    // Keyboard users must be able to inspect the receipt beyond its 5.2 s timeout.
+    if (!phone) await p.waitForTimeout(5500);
+    assert(await fillLink.isVisible());
+    await fillLink.click();
     const receipt = p.locator(".receipt");
     await receipt.waitFor();
     await snap("receipt");

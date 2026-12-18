@@ -93,7 +93,29 @@ export const useDesk = create<Desk>(() => ({
 }));
 export const set = useDesk.setState,
   get = useDesk.getState;
-let timer: number;
+let timer: number | undefined;
+let expiresAt = 0;
+let remaining = 0;
+
+function expireNoticeIn(ms: number) {
+  clearTimeout(timer);
+  expiresAt = performance.now() + ms;
+  timer = window.setTimeout(() => {
+    timer = undefined;
+    set({ toast: "", noticeFill: 0 });
+  }, ms);
+}
+
+// A new fill can replace the previous notice while it is animating out.
+// Ignore pointer and focus events from the old receipt in that case.
+export function holdReceipt(id: number, hold: boolean) {
+  if (!id || id !== get().noticeFill) return;
+  if (hold && timer !== undefined) {
+    remaining = Math.max(0, expiresAt - performance.now());
+    clearTimeout(timer);
+    timer = undefined;
+  } else if (!hold && timer === undefined) expireNoticeIn(remaining);
+}
 export function inspectFill(id: number) {
   if (get().account.history.some((o) => o.id === id && o.status === "Filled"))
     set({
@@ -106,11 +128,7 @@ export function inspectFill(id: number) {
 }
 export function notify(toast: string, noticeFill = 0) {
   set({ toast, noticeFill });
-  clearTimeout(timer);
-  timer = window.setTimeout(
-    () => set({ toast: "", noticeFill: 0 }),
-    noticeFill ? 5200 : 3000,
-  );
+  expireNoticeIn(noticeFill ? 5200 : 3000);
 }
 export function compareWith(id: string) {
   set({ view: "Terminal", comparison: id, overlay: "", editing: false });

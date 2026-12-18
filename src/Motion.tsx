@@ -3,7 +3,7 @@ import { memo, useLayoutEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { BadgeCheck, TriangleAlert, Radio, Clock3, X } from "lucide-react";
 import { depth, price, type Level } from "./market";
-import { useDesk, inspectFill, set } from "./store";
+import { useDesk, inspectFill, set, holdReceipt } from "./store";
 
 // Only the digits which changed remount. Prices stay aligned even on rapid ticks.
 export const Readout = memo(function Readout({
@@ -67,7 +67,16 @@ export function Notice({ message }: { message: string }) {
           <Icon size={19} />
           <div>{message}</div>
           {!!id && (
-            <button className="fill-link" onClick={() => inspectFill(id)}>
+            <button
+              className="fill-link"
+              onPointerEnter={() => holdReceipt(id, true)}
+              onPointerLeave={(e) =>
+                holdReceipt(id, e.currentTarget.matches(":focus"))
+              }
+              onFocus={() => holdReceipt(id, true)}
+              onBlur={(e) => holdReceipt(id, e.currentTarget.matches(":hover"))}
+              onClick={() => inspectFill(id)}
+            >
               View fill
             </button>
           )}
