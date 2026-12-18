@@ -4,19 +4,26 @@
 
 Pulsar is a client-side paper trading simulator for 37 crypto/USDT pairs. DOGE is the opening market. All prices, capitalization figures, news, orders, baskets and P&L are fictional. No secret, login, remote price feed, exchange connection, wallet extension or real-money path is required.
 
-The [README](README.md) contains setup, keyboard shortcuts, the architecture, the [36.5-second walkthrough](docs/demo.gif), 38 screenshots and instructions for the browser suites. The application builds as a static site with Vite. Keep the existing [Netlify](netlify.toml) and [Vercel](vercel.json) settings for automatic builds.
+The [README](README.md) contains setup, keyboard shortcuts, the architecture, the [38.3-second walkthrough](docs/demo.gif), 40 screenshots and instructions for the browser suites. The application builds as a static site with Vite. Keep the existing [Netlify](netlify.toml) and [Vercel](vercel.json) settings for automatic builds.
 
 | View | Delivered |
 | --- | --- |
 | Terminal | First-load intro, scrolling ticker, four synthetic baskets, editable watchlist, a ten-token Memes tab, chart, indicators, drawings, measurement, price actions, event pins, comparison, chart export, animated order book, depth history, paper ticket, positions and history |
 | Galaxy | Six sector clusters, local coin artwork, custom shader terrain, tilted rings, a procedural accretion disk, return windows, clickable peers, six-stop tour, trade handoff and selectable fallback map |
-| Heatmap | Sector, market-cap and return layouts with animated changes, 5m, 30m and session returns, traces and trade handoff |
+| Heatmap | Sector, market-cap and return layouts with animated changes, 5m, 30m and UTC day returns, traces and trade handoff |
 | Radar | Market breadth, ranked gainers and losers, sector filters, price history and instrument selection |
 | Portfolio | Paper equity and P&L, asset allocation, realized and open returns, position details, trade ledger and CSV export |
 | Atlas | Draggable globe, fictional reporting locations, event filters, price response and replay |
 | Flow | Liquidity by time and price, volume profile, time and sales, imbalance, volume delta, pinned snapshots and replay from receipts |
 
 The command palette, shortcuts, settings, sound, three themes, alerts, market crash and replay operate across the workspace. The desktop layout editor supports panel swaps, resized rows and columns and one saved arrangement. Mobile uses a stacked layout with jump controls.
+
+## Latest changes
+
+- [Markets](docs/images/markets.webp) accepts pair names, token names and cashtags. Search gives an exact ticker priority over commands and keeps the input in place when the result list shrinks. A shared star updates the watchlist in Markets, Galaxy and Heatmap.
+- [Order entry](docs/images/budget.webp) has a token or USDT switch on buys. A budget is a ceiling in micro-USDT. The ticket recalculates at submission, walks the current asks for a market order and sizes a limit order at its full limit price. Decimal parsing rejects off-step values even if a floating-point conversion would have rounded them onto a valid tick.
+- Changing coins resets the budget and draft size. Reselecting the same coin preserves the entered limit. Switching to a sell converts the current estimate to tokens and drops the cap. Keyboard submission checks the same limits and locks as the ticket.
+- Day returns now reset at 00:00 UTC against the previous close. Daily ranges, volume and VWAP start fresh while the wallet, resting orders and history carry over. Short return windows in early replay start at the first available quote. The CSV includes a UTC date and time on every order.
 
 ## Decisions
 
@@ -40,17 +47,23 @@ The command palette, shortcuts, settings, sound, three themes, alerts, market cr
 | [2 · Readability and navigation](docs/reviews/crypto-02.jpg) | Market caps made small nodes hard to identify. Reworked their radius, added icons, separated the major-coin orbits and adjusted contrast on dark marks. The original bright central glow became a dark core and a layered luminous disk. Added a guided flight and live return comparisons. |
 | [3 · Focus and execution](docs/reviews/crypto-03.jpg) | Neighboring planets competed with the selected one. Dimmed the periphery, added return traces and peer shortcuts and used a compact phone selector. Reflowed long spread and quantity fields on compact laptops. Reduced receipt row height for long fills and kept PEPE tape prices on a single line. |
 
+The follow-up review covered three more passes.
+
+1. Checked token quantities and USDT caps in desktop and stacked tickets. Concentrated the unit switch above the amount field to preserve space for the book.
+2. The [390 px palette comparison](docs/reviews/command-390.jpg) shows how shared sizing rules squeezed the coin badges and miniature charts. Each sparkline now has its own SVG gradient, so different time windows can show opposite trends on the same token. The input stays in place as the number of results changes.
+3. The [320 px limit ticket comparison](docs/reviews/ticket-320.jpg) shows how the bottom navigation covered the order button after a new price field appeared. The panel now centers when editing would obscure it and enough space is available. Phone notifications moved to the top and can be dismissed. The fill timer pauses while View fill is focused or hovered. The Flow check holds keyboard focus beyond the normal timeout before opening a receipt. The browser test checks icon dimensions, notification placement and whether a tap reaches the order button.
+
 ## Verification
 
-- The production TypeScript and Vite build passed. All 38 Vitest tests passed across eight files. They cover matching, reservations, stops, allocation of the cost basis, P&L reconciliation, replay cutoffs, indicator math, sector behavior, per-pair units, price precision, comparison defaults and UTC rollover.
-- Chromium ran the ten browser checks listed in the README. Desktop and phone checks covered all seven views, keyboard trading, mobile navigation, alerts, layouts, portfolio history, chart tools, depth, crash, linked exits, journal export and replay.
-- The crypto checks exercised 320, 390, 960 and 1440 pixel widths. They reject an off-step BTC order and cover a 0.001 BTC buy, a 50,000,000 PEPE purchase and a ten-decimal limit draft. The layout checks span 320 to 1920 pixels.
+- The production TypeScript and Vite build passed. All 45 Vitest tests passed across eleven files. They cover matching, reservations, stops, allocation of the cost basis, P&L reconciliation, replay cutoffs, indicator math, sector behavior, per-pair units, price precision, comparison defaults, USDT ceilings across all 37 assets, pair aliases and UTC rollover.
+- Chromium ran the eleven browser checks listed in the README. Desktop and phone checks covered all seven views, keyboard trading, mobile navigation, alerts, layouts, portfolio history, chart tools, depth, crash, linked exits, journal export and replay.
+- The crypto and budget checks exercised 320, 390, 960 and 1440 pixel widths. They reject an off-step BTC order and cover a 0.001 BTC buy, a 50,000,000 PEPE purchase and a ten-decimal limit draft. They also check a 100 USDT market buy against its fill receipt and a 125 USDT limit for 12,500,000 PEPE. The layout checks span 320 to 1920 pixels.
 - The galaxy suite captured eight states each with WebGL and with WebGL disabled, including peer changes, tour progression in 3D, reset, the Memecoins cluster and phone close-ups. The 2D path retains the map, controls and trade action.
 
 ## Remaining work and known limits
 
 - Confirm animation pacing, sustained frame rate, battery use and touch ergonomics on physical phones, Safari and integrated GPUs. The visual checks used Chromium with software graphics and emulated screen sizes. A sustained 60 fps has not been verified.
-- The simulation is designed for a portfolio session. Memory grows with the retained replay history. The clock crosses midnight, but Day returns and range statistics retain the original opening baseline. A multi-day version would need rolling windows, history retention and date labels.
+- The simulation is designed for a portfolio session. Memory grows with the retained replay history. An extended multi-day session would benefit from bounded replay storage and more date labels on the timeline.
 - The synthetic book has no queue position, partial execution, market impact, fees, leverage or funding. Orders at the same tick can reuse displayed liquidity. The per-order cap is 20 million internal lots. Quantities and prices follow the simulator's own increments.
 - On very narrow screens, some secondary statistics and step controls are hidden. Large journals and deep receipts scroll. Small tokens in the proportional treemap have limited label space. Sector and return layouts give them larger targets.
 - The hosted demo includes a source ZIP and a GIF in Settings. For another host, a normal build omits those links. Set `VITE_DOWNLOADS=1` at build time only when also serving `pulsar.zip` and `demo.gif` from the output root.

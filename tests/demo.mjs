@@ -30,12 +30,20 @@ try {
   await p.locator(".boot").waitFor({ state: "hidden" });
   await p.evaluate(() => document.fonts.ready);
   await take(125, "terminal", 260);
-  await click(".meme-tab");
-  await click(".watch button:nth-child(2)");
+  await click(".add-symbol");
+  await p.locator(".pair-filters").getByText("Memes", { exact: true }).click();
   await p.mouse.move(1, 1);
-  await take(115, "", 680);
+  await take(135, "markets", 440);
+  await p
+    .locator(".pair-result button:first-child")
+    .filter({ hasText: "PEPE" })
+    .click();
+  await click(".unit-picker button:last-child");
+  await p.getByLabel("USDT budget", { exact: true }).fill("100");
+  await p.keyboard.press("Tab");
+  await p.mouse.move(1, 1);
+  await take(155, "budget", 680);
   await click(".watch button:first-child");
-  await click(".watch-tab:first-child");
   await p.waitForTimeout(400);
   await click(".benchmarks button:nth-child(2)");
   await p.mouse.move(1, 1);

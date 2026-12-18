@@ -16,7 +16,7 @@ Press **2**. Each planet represents one token. Its radius scales logarithmically
 
 ## See it in motion
 
-The walkthrough switches from DOGE to PEPE, compares the meme basket, fills a paper order, inspects depth and flies into the galaxy. It also visits the heatmap, radar, portfolio, news globe, replay and crash simulation.
+The walkthrough opens the Memes filter, sets a 100 USDT cap on a PEPE draft, compares the meme basket, fills a DOGE paper order, inspects depth and flies into the galaxy. It also visits the heatmap, radar, portfolio, news globe, replay and crash simulation.
 
 ![Recorded walkthrough of all seven views](docs/demo.gif)
 
@@ -37,13 +37,29 @@ npm run build
 npm run preview -- --port 4173 --strictPort
 ```
 
+## Find a pair
+
+Press **Ctrl / Cmd + K** and type `BTC/USDT`, `SOLUSDT`, `ETH-USDT` or `$PEPE`. Exact symbols appear first, even when a command also mentions the coin. Press **Enter** to select it. The four shortcuts show the current coin followed by favorites, with other markets filling any gaps.
+
+Use **+** above Watchlist to open Markets. Filter by sector, **Memes** or **Starred**. The same star button saves a token from Galaxy or Heatmap without opening an order. Each miniature chart and percentage shows the simulated UTC day in the picker.
+
+| Markets | Spend cap |
+| --- | --- |
+| ![Ten memecoins with USDT prices, daily movement and watchlist stars](docs/images/markets.webp) | ![A PEPE buy sized by a 100 USDT spending cap](docs/images/budget.webp) |
+
 ## Try a trade
 
 1. Select **Memes** above the watchlist. It shows DOGE, PEPE, SHIB, WIF, BONK, FLOKI, TURBO, BRETT, PENGU and POPCAT. Return to **Watchlist** to see your own saved list. Use the arrows to sort by gain or loss.
-2. Pick PEPE and enter `50000000` in Quantity, or choose BTC and enter `0.001`. Check the best executable price, estimated total and buying power before submitting. A click on a price in the order book or a right-click on the chart prepares a limit order for review.
+2. Pick **PEPE**, select **Buy** and choose **USDT** above the size field. Enter `100`. The estimated quantity follows the book and the fill cannot exceed 100 USDT. To lock the token count instead, switch back to **PEPE**. Review the total before submitting.
 3. Choose **View fill** after submitting a market order. The execution receipt shows the quantity taken at each price, weighted average, total cost and difference from the best quote. Select **Replay fill in Flow** to jump to the exact book used for the fill. Press **R** to return to the current quote.
 4. Choose DOGE, open **Exits**, enter 10 and link a stop and target. The pair reserves those ten tokens once. Trigger **Market crash** and inspect History. A stop can execute below its trigger if prices gap down. Clearing alert mode keeps the simulated price movement and fills.
 5. Open **Portfolio** to see the equity curve, allocation, realized and unrealized P&L. Export a CSV journal of the current account. Refreshing the page starts the simulation again.
+
+### How the cap works
+
+- A market buy takes the largest valid quantity the visible asks can fill within your cap, subject to the per-order lot limit. The amount is recalculated when you submit. Rounding down can leave a small amount unspent.
+- A limit buy uses the limit price to size and reserve funds. For example, at `0.0000100000` USDT a cap of 125 USDT buys up to 12,500,000 PEPE. A better execution price saves the difference. Click a book level or right-click the chart to prepare a limit.
+- The budget accepts six decimal places. Values above available buying power or below one trading increment are rejected. Switching pairs clears the cap. Sells always use token quantities.
 
 ### Prices and quantities
 
@@ -77,7 +93,7 @@ The broker works in integer ticks and lots. The product of one tick and one lot 
 
 **Workspace.** On desktop, use Layout to drag panels, resize with dividers and save the arrangement. Press F for a larger chart. On phones, scroll to reveal panel shortcuts. The first-load intro is skippable. Pulsar, Solar and Glacier restyle the desk. Alerts can be set from a chart level or the bell. Optional sound starts off.
 
-**Replay.** Scrubbing restores quotes, balances, positions, orders and history at the selected observation. Paper trading pauses in replay. The UTC clock runs continuously through midnight. Day returns use the opening mark of this simulation, including in a session left running past midnight.
+**Replay.** Scrubbing restores quotes, balances, positions, orders and history at the selected observation. Paper trading pauses in replay. The UTC clock runs continuously through midnight. At midnight UTC, the previous closing mark becomes the new Day baseline. Daily ranges, volume and VWAP restart. Your wallet and open orders carry forward. Early 5m and 30m windows use the first available print when less history exists.
 
 ## Screens
 
@@ -124,7 +140,7 @@ The broker works in integer ticks and lots. The product of one tick and one lot 
 
 | Key | Action |
 | --- | --- |
-| Ctrl / Cmd + K | Search commands and symbols. Use arrows and Enter to select |
+| Ctrl / Cmd + K | Search pairs, coin names and commands. Use arrows and Enter to select |
 | C | Toggle comparison on the terminal |
 | F | Toggle Focus mode on the desktop terminal |
 | B / S | Focus the buy or sell ticket |
@@ -157,6 +173,7 @@ Letter shortcuts pause while typing into a field. The ticker stops on hover or k
 | [Motion.tsx](src/Motion.tsx), [Trace.tsx](src/Trace.tsx) and [Timeline.tsx](src/Timeline.tsx) | Quote changes, cumulative depth, SVG traces, event markers and replay controls |
 | [Exits.tsx](src/Exits.tsx) and [journal.ts](src/journal.ts) | Linked sell exits, reward and risk preview, CSV journal of open orders, fills and cancellations |
 | [Atlas.tsx](src/Atlas.tsx), [Earth.tsx](src/Earth.tsx) and [events.ts](src/events.ts) | Interactive globe, news filters, price reaction measurement and event replay |
+| [pairSearch.ts](src/pairSearch.ts) and [WatchStar.tsx](src/WatchStar.tsx) | USDT aliases, filters, shared Memes list and watchlist editing across views |
 | [Layout.tsx](src/Layout.tsx), [Controls.tsx](src/Controls.tsx) and [style.css](src/style.css) | React panels, layout persistence, keyboard commands, dialogs, Tailwind utilities, responsive rules and theme variables |
 
 The exchange clock advances five simulated seconds every 1.6 real seconds. Replay plays 30 simulated seconds every 150 ms. A browser may throttle timers in a background tab. Live quote updates use the chart's incremental series API. The galaxy renders on demand, CSS animates the ticker, and sparklines sample less frequently than the ledger. All fonts are bundled.
@@ -175,6 +192,7 @@ npm run check:studies
 npm run check:prices
 npm run check:flow
 npm run check:crypto
+npm run check:budget
 npm run check:galaxy
 npm run demo
 ```
@@ -190,6 +208,7 @@ npm run demo
 | `check:prices` | Touch and right-click selection, tick-level adjustments, draft-only behavior, alert presets, replay locks and treemap count |
 | `check:flow` | Volume profile, snapshot controls, tape boundaries, limit drafting, budget guards, fill reconciliation and receipt replay on desktop and phone |
 | `check:crypto` | Fractional BTC, memecoin lists, ten-decimal PEPE quotes, limit drafts, receipts, replay, alerts, exits and overflow |
+| `check:budget` | Pair aliases, watchlist filters, quote sizing, rejected shortcuts, market fill ceiling, limit reservation, cancellation and cross-view stars at four widths |
 | `check:galaxy` | Planet count, return windows, peer navigation, tour progression, keyboard escape, narrow screens and the 2D fallback |
 | `demo` | Records the walkthrough and main screenshots using Chromium, Bash and FFmpeg |
 
