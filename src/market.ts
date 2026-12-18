@@ -131,16 +131,33 @@ export const compactUnits = (id: string, lots: number): string => {
           ? (v / 1000).toFixed(1) + "K"
           : amount(id, lots);
 };
-export function toTicks(id: string, text: string) {
-  const n = Number(text),
-    p = Math.round(n * byId[id].scale);
-  return n === p / byId[id].scale && Number.isSafeInteger(p) ? p : NaN;
+// Convert the decimal text directly. Parsing to a float first can erase
+// off-step digits, especially after the tenth decimal of a meme pair.
+function scaledInteger(text: string, decimals: number) {
+  const raw = text.trim();
+  if (raw.length > 80) return NaN;
+  const parts = /^([+-]?)([0-9]*)(?:[.]([0-9]*))?(?:e([+-]?[0-9]+))?$/i.exec(
+    raw,
+  );
+  if (!parts || !(parts[2] || parts[3])) return NaN;
+  const fraction = parts[3] ?? "";
+  const digits = (parts[2] + fraction).replace(/^0+/, "");
+  if (!digits) return 0;
+  const shift = decimals + Number(parts[4] ?? 0) - fraction.length;
+  if (shift + digits.length < 1 || shift + digits.length > 16) return NaN;
+  if (shift < 0 && /[^0]/.test(digits.slice(shift))) return NaN;
+  const num = Number(
+    parts[1] +
+      (shift < 0 ? digits.slice(0, shift) : digits + "0".repeat(shift)),
+  );
+  return Number.isSafeInteger(num) ? num : NaN;
 }
-export function toLots(id: string, text: string) {
-  const n = Number(text),
-    lots = Math.round((n * MICRO) / byId[id].scale);
-  return n === units(id, lots) && Number.isSafeInteger(lots) ? lots : NaN;
-}
+export const toTicks = (id: string, text: string) =>
+  scaledInteger(text, byId[id].precision);
+export const toLots = (id: string, text: string) =>
+  scaledInteger(text, 6 - byId[id].precision);
+export const toMicros = (text: string) => scaledInteger(text, 6);
+export const cashInput = (micros: number) => String(micros / MICRO);
 export const money = (c: number) =>
   (c < 0 ? "−" : c > 0 ? "+" : "") + "$" + price(Math.abs(c));
 export const pct = (p: number) => (p > 0 ? "+" : "") + p.toFixed(2) + "%";

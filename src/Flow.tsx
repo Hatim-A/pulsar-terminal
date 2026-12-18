@@ -258,6 +258,7 @@ export default function Flow() {
                 set({
                   symbol: id,
                   qty: byId[id].defaultQty,
+                  budget: null,
                   limit: quoteInput(id, frame.quotes[id].p),
                 });
               }}

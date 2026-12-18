@@ -58,32 +58,49 @@ export function summary(a: Account, f: Frame) {
   }
   return { total, open, pnl: open + a.realized };
 }
-// A preset only prepares the ticket. Placement rechecks prices and reservations.
-export function sizeFor(a: Account, r: Request, f: Frame, percent: number) {
-  if (!Number.isFinite(percent) || percent <= 0 || percent > 100) return 0;
-  const buy = r.side === "Buy";
-  let budget = Math.floor((available(a) * percent) / 100);
-  const cap = buy
-    ? MAX_LOTS
-    : Math.min(MAX_LOTS, Math.floor((inventory(a, r.symbol) * percent) / 100));
-  if (r.limit !== undefined) {
-    if (!Number.isSafeInteger(r.limit) || r.limit < 1 || r.limit > 1e8)
-      return 0;
-    return buy ? Math.min(cap, Math.floor(budget / r.limit)) : cap;
+// The entered budget is a hard ceiling. A resting buy reserves its full
+// limit value. A market buy may use different prices at each level.
+export function lotsForBudget(
+  symbol: string,
+  budget: number,
+  f: Frame,
+  limit?: number,
+) {
+  if (!Number.isSafeInteger(budget) || budget < 1) return 0;
+  if (limit !== undefined) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1e8) return 0;
+    return Math.min(MAX_LOTS, Math.floor(budget / limit));
   }
-  const book = depth(r.symbol, f.t, f.quotes[r.symbol].p);
   let qty = 0;
-  for (const { size, p } of buy ? book.asks : book.bids) {
-    const take = Math.min(
-      cap - qty,
-      size,
-      buy ? Math.floor(budget / p) : Infinity,
-    );
+  for (const { size, p } of depth(symbol, f.t, f.quotes[symbol].p).asks) {
+    const take = Math.min(MAX_LOTS - qty, size, Math.floor(budget / p));
     qty += take;
     budget -= take * p;
-    if (qty === cap || take < size) break;
+    if (qty === MAX_LOTS || take < size) break;
   }
   return qty;
+}
+export function sizeFor(a: Account, r: Request, f: Frame, percent: number) {
+  if (!Number.isFinite(percent) || percent <= 0 || percent > 100) return 0;
+  if (r.side === "Buy")
+    return lotsForBudget(
+      r.symbol,
+      Math.floor((available(a) * percent) / 100),
+      f,
+      r.limit,
+    );
+  const cap = Math.min(
+    MAX_LOTS,
+    Math.floor((inventory(a, r.symbol) * percent) / 100),
+  );
+  if (r.limit !== undefined)
+    return Number.isSafeInteger(r.limit) && r.limit >= 1 && r.limit <= 1e8
+      ? cap
+      : 0;
+  return Math.min(
+    cap,
+    depth(r.symbol, f.t, f.quotes[r.symbol].p).bids.at(-1)!.total,
+  );
 }
 // Walk the displayed ladder. Each snapshot is independent and fills are all-or-none.
 type Leg = { p: number; size: number; take: number };

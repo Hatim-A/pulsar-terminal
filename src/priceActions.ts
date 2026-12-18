@@ -1,12 +1,12 @@
 import { quoteInput } from "./market";
-import { get, set } from "./store";
+import { get, set, chooseSide } from "./store";
 
 // Book and chart shortcuts only prepare a draft. Recenter it without opening the keyboard.
 export function prefillLimit(p: number, buy: boolean) {
+  chooseSide(buy ? "Buy" : "Sell");
   set({
     kind: "Limit",
     limit: quoteInput(get().symbol, p),
-    side: buy ? "Buy" : "Sell",
   });
   requestAnimationFrame(() => {
     const ticket = document.querySelector<HTMLElement>(".ticket");

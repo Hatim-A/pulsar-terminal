@@ -388,7 +388,7 @@
     min-width: 0;
     white-space: nowrap;
   }
-  .ticket .order-fields label:last-child {
+  .ticket .order-fields .size-field {
     flex: 1.32;
   }
   .ticket .field input {
@@ -414,7 +414,7 @@
   .ticket .order-fields {
     gap: 7px;
   }
-  .ticket .order-fields label:last-child {
+  .ticket .order-fields .size-field {
     flex: 1.18;
   }
   .ticket .order-fields label:first-child select {
@@ -455,7 +455,7 @@
     font-size: 10px;
     padding-inline: 6px;
   }
-  .ticket .order-fields label:last-child {
+  .ticket .order-fields .size-field {
     flex: 1.08;
   }
   .ticket .order-fields .field button {
@@ -466,5 +466,86 @@
   }
   .ticket[data-long="true"] .seg .side-price {
     font-size: 9px;
+  }
+}
+.size-field {
+  min-width: 0;
+}
+.unit-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--deep);
+  border-radius: 6px;
+  padding: 2px;
+  margin-block: -2px;
+  box-shadow: inset 0 0 0 1px var(--border);
+  height: 22px;
+}
+.unit-picker button {
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px;
+  font-size: 11px;
+  height: 100%;
+  font-weight: 620;
+  color: var(--muted);
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.unit-picker button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.unit-picker button:hover {
+  color: var(--ink);
+}
+.ticket .order-fields .size-field .field {
+  margin-top: 6px;
+}
+.ticket[data-sizing="quote"] .size-field .field {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--primary) 12%, var(--deep)),
+    var(--deep)
+  );
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.ticket[data-sizing="quote"] .size-field input {
+  padding-inline: 3px;
+}
+@container (max-height:344px) {
+  .ticket .order-fields .size-field .field {
+    margin-top: 3px;
+  }
+}
+@container (max-width:236px) {
+  .unit-picker button {
+    font-size: 10px;
+  }
+  .ticket[data-sizing="quote"] .size-field input {
+    font-size: 11px;
+  }
+}
+@container (max-width:206px) {
+  .unit-picker button {
+    font-size: 9px;
+  }
+  .ticket .trade {
+    font-size: 12px;
+  }
+}
+@media (max-width: 959px) {
+  .unit-picker {
+    height: 29px;
+    margin-block: -4px -2px;
+  }
+  .unit-picker button {
+    font-size: 12px;
+  }
+  .order-fields {
+    align-items: flex-end;
   }
 }

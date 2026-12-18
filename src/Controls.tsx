@@ -40,6 +40,7 @@ import {
   useDesk,
   select,
   compareWith,
+  chooseSide,
   tape,
   crash,
   replay,
@@ -100,7 +101,8 @@ function toggleFocus() {
     });
 }
 function trade(buy: boolean) {
-  set({ side: buy ? "Buy" : "Sell", overlay: "", view: "Terminal" });
+  chooseSide(buy ? "Buy" : "Sell");
+  set({ editing: false, overlay: "", view: "Terminal" });
   requestAnimationFrame(() => {
     const input = document.querySelector<HTMLInputElement>(".ticket input");
     input?.focus();

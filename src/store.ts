@@ -1,8 +1,18 @@
-import { byId, amount, quoteInput, toLots, toTicks } from "./market";
+import {
+  byId,
+  amount,
+  amountInput,
+  toMicros,
+  quoteInput,
+  toLots,
+  toTicks,
+} from "./market";
 import { create } from "zustand";
 import { generate, step, assets, initialTick, type Frame } from "./market";
 import {
   place,
+  lotsForBudget,
+  available,
   protect,
   orderLabel,
   match,
@@ -27,6 +37,7 @@ type Desk = {
   symbol: string;
   side: Side;
   qty: string;
+  budget: string | null;
   limit: string;
   kind: "Market" | "Limit";
   tab: number;
@@ -57,6 +68,7 @@ export const useDesk = create<Desk>(() => ({
   privateMode: false,
   side: "Buy",
   qty: byId.DOGE.defaultQty,
+  budget: null,
   limit: "",
   kind: "Market",
   tab: 0,
@@ -108,13 +120,19 @@ export function compareWith(id: string) {
     );
 }
 export function select(symbol: string) {
+  const s = get();
+  const same = s.symbol === symbol;
   set({
     symbol,
-    qty: get().symbol === symbol ? get().qty : byId[symbol].defaultQty,
-    limit:
-      get().kind === "Limit"
-        ? quoteInput(symbol, get().frame.quotes[symbol].p)
+    qty: same ? s.qty : byId[symbol].defaultQty,
+    budget: same ? s.budget : null,
+    limit: same
+      ? s.limit
+      : s.kind === "Limit"
+        ? quoteInput(symbol, s.frame.quotes[symbol].p)
         : "",
+    comparison: s.view === "Terminal" ? s.comparison : "",
+    editing: false,
     overlay: "",
     view: "Terminal",
   });
@@ -163,24 +181,52 @@ export function advance(force = false) {
   }
 }
 export function request(s: Desk): Request {
+  const limit = s.kind === "Limit" ? toTicks(s.symbol, s.limit) : undefined;
   return {
     symbol: s.symbol,
     side: s.side,
-    qty: toLots(s.symbol, s.qty),
-    limit: s.kind === "Limit" ? toTicks(s.symbol, s.limit) : undefined,
+    limit,
+    qty:
+      s.budget !== null && s.side === "Buy"
+        ? lotsForBudget(s.symbol, toMicros(s.budget), s.frame, limit)
+        : toLots(s.symbol, s.qty),
   };
+}
+export function chooseSide(side: Side) {
+  const s = get();
+  if (side === "Sell" && s.budget !== null) {
+    const qty = request(s).qty;
+    set({ side, budget: null, qty: qty ? amountInput(s.symbol, qty) : "" });
+  } else set({ side });
+}
+export function budgetIssue(s: Desk, draft: Request) {
+  if (s.side !== "Buy" || s.budget === null) return "";
+  const cap = toMicros(s.budget);
+  if (!Number.isSafeInteger(cap) || cap <= 0)
+    return "Enter a valid USDT budget";
+  if (cap > available(s.account)) return "Insufficient buying power";
+  if (
+    draft.limit !== undefined &&
+    (!Number.isSafeInteger(draft.limit) || draft.limit < 1 || draft.limit > 1e8)
+  )
+    return "Enter a valid limit price";
+  if (!draft.qty) return "Budget below minimum";
+  return "";
 }
 export function submit() {
   const s = get();
-  if (s.replay) return;
+  if (s.replay || s.editing) return;
   try {
-    const account = place(s.account, request(s), s.frame);
+    const draft = request(s);
+    const issue = budgetIssue(s, draft);
+    if (issue) throw Error(issue);
+    const account = place(s.account, draft, s.frame);
     const filled = account.history !== s.account.history;
     set({ account, tab: filled ? 0 : 1 });
     notify(
       s.side +
         " " +
-        s.qty +
+        amount(s.symbol, draft.qty) +
         " " +
         s.symbol +
         " · " +

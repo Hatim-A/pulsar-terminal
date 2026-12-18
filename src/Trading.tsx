@@ -7,6 +7,8 @@ import {
   quote,
   quoteInput,
   tickSize,
+  cashInput,
+  toMicros,
 } from "./market";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -40,6 +42,8 @@ import {
   useDesk,
   select,
   submit,
+  chooseSide,
+  budgetIssue,
   request,
   inspectFill,
   removeOrder,
@@ -196,6 +200,8 @@ export function Ticket() {
     power = available(account),
     p = frame.quotes[symbol].p;
   const draft = request(s);
+  const spending = buy && s.budget !== null;
+  const sizeField = useRef<HTMLInputElement>(null);
   const validQty =
     Number.isInteger(draft.qty) && draft.qty > 0 && draft.qty <= MAX_LOTS;
   const valid =
@@ -209,7 +215,7 @@ export function Ticket() {
   const owned = inventory(account, symbol);
   const used = buy ? value : valid ? draft.qty : 0;
   const funds = buy ? power : owned;
-  const over = used > funds;
+  const over = used > funds || (spending && toMicros(s.budget!) > power);
   const utilization = used ? (funds ? (100 * used) / funds : 100) : 0;
   const fillPrice = fill ? "$" + quote(symbol, fill / draft.qty) : "";
   const warning = over
@@ -217,13 +223,30 @@ export function Ticket() {
       ? "Insufficient buying power"
       : "Insufficient " + symbol + " balance"
     : "";
-  const issue = !validQty
-    ? "Step · " + amount(symbol, 1) + " " + symbol
-    : !valid
-      ? "Enter a valid limit price"
-      : !fill && kind === "Market"
-        ? "Insufficient book depth"
-        : warning;
+  const switchUnit = (asCash: boolean) => {
+    if (asCash !== spending) {
+      const cap = valid && draft.limit ? draft.limit * draft.qty : value;
+      if (asCash) set({ budget: cap ? cashInput(cap) : "" });
+      else
+        set({
+          budget: null,
+          qty: validQty ? amountInput(symbol, draft.qty) : "",
+        });
+    }
+    requestAnimationFrame(() => {
+      sizeField.current?.focus({ preventScroll: true });
+      sizeField.current?.select();
+    });
+  };
+  const issue =
+    budgetIssue(s, draft) ||
+    (!validQty
+      ? "Step · " + amount(symbol, 1) + " " + symbol
+      : !valid
+        ? "Enter a valid limit price"
+        : !fill && kind === "Market"
+          ? "Insufficient book depth"
+          : warning);
   const step = (n: number) =>
     set({
       qty: amountInput(
@@ -254,6 +277,7 @@ export function Ticket() {
         className="ticket"
         data-long={byId[symbol].precision > 6}
         data-side={side}
+        data-sizing={spending ? "quote" : "coin"}
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -271,7 +295,7 @@ export function Ticket() {
                   : "Sell · Best bid $" + quote(symbol, bids[0].p)
               }
               className={v === side ? (buy ? "buy" : "sell") : ""}
-              onClick={() => set({ side: v })}
+              onClick={() => chooseSide(v)}
             >
               {v === side && (
                 <motion.i
@@ -310,36 +334,85 @@ export function Ticket() {
               <ChevronDown size={14} />
             </div>
           </label>
-          <label className="flex-1">
-            <span className="qty-caption">Quantity · </span>
-            {symbol}
+          <div className="size-field flex-1">
+            {buy ? (
+              <div
+                className="unit-picker"
+                role="group"
+                aria-label="Order size unit"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!spending}
+                  onClick={() => switchUnit(false)}
+                  title={"Enter a quantity in " + symbol}
+                >
+                  {symbol}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={spending}
+                  onClick={() => switchUnit(true)}
+                  title="Set a maximum spend in USDT"
+                >
+                  USDT
+                </button>
+              </div>
+            ) : (
+              <span className="sell-label">
+                <span className="qty-caption">Quantity · </span>
+                {symbol}
+              </span>
+            )}
             <div className="field">
-              <button
-                type="button"
-                aria-label="Decrease"
-                onClick={() => step(-1)}
-              >
-                <Minus />
-              </button>
-              <input
-                type="number"
-                min={byId[symbol].lot}
-                max={amountInput(symbol, MAX_LOTS)}
-                step={byId[symbol].lot}
-                required
-                aria-label="Quantity"
-                value={qty}
-                onChange={(e) => set({ qty: e.target.value })}
-              />
-              <button
-                type="button"
-                aria-label="Increase"
-                onClick={() => step(1)}
-              >
-                <Plus />
-              </button>
+              {spending ? (
+                <input
+                  key="quote"
+                  ref={sizeField}
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  aria-label="USDT budget"
+                  title="Maximum spend in USDT, rounded down to a whole trading increment"
+                  placeholder="Budget"
+                  value={s.budget ?? ""}
+                  onChange={(e) =>
+                    set({ budget: e.target.value.replace(",", ".") })
+                  }
+                />
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Decrease"
+                    onClick={() => step(-1)}
+                  >
+                    <Minus />
+                  </button>
+                  <input
+                    key="coin"
+                    ref={sizeField}
+                    type="number"
+                    inputMode="decimal"
+                    min={byId[symbol].lot}
+                    max={amountInput(symbol, MAX_LOTS)}
+                    step={byId[symbol].lot}
+                    required
+                    aria-label="Quantity"
+                    value={qty}
+                    onChange={(e) => set({ qty: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Increase"
+                    onClick={() => step(1)}
+                  >
+                    <Plus />
+                  </button>
+                </>
+              )}
             </div>
-          </label>
+          </div>
         </div>
         {kind === "Limit" && (
           <label className="limit-row flex items-center justify-between">
@@ -360,6 +433,7 @@ export function Ticket() {
         <div className="presets" role="group" aria-label="Size paper order">
           {[10, 25, 50, 100].map((portion) => {
             const portionLots = sizeFor(account, draft, frame, portion);
+            const cap = Math.floor((power * portion) / 100);
             return (
               <button
                 type="button"
@@ -374,7 +448,11 @@ export function Ticket() {
                   " " +
                   symbol
                 }
-                onClick={() => set({ qty: amountInput(symbol, portionLots) })}
+                onClick={() =>
+                  spending
+                    ? set({ budget: cashInput(cap) })
+                    : set({ qty: amountInput(symbol, portionLots) })
+                }
               >
                 {portion === 100 ? "Max" : portion + "%"}
               </button>
@@ -399,7 +477,11 @@ export function Ticket() {
               )
             ) : (
               <>
-                Est. total{" "}
+                {valid && !fill && kind === "Limit"
+                  ? buy
+                    ? "USDT reserved"
+                    : "Limit value"
+                  : "Est. total"}{" "}
                 {fillPrice && (
                   <small className="fill-price">@ {fillPrice}</small>
                 )}
@@ -424,11 +506,18 @@ export function Ticket() {
           </div>
         </div>
         <button
-          disabled={replay || !!issue}
+          disabled={replay || s.editing || !!issue}
+          title={
+            spending
+              ? "Buys as many whole lots as your USDT budget allows"
+              : undefined
+          }
           className={"trade " + (buy ? "" : "red")}
         >
           {replay ? (
             "Replay · Read only"
+          ) : s.editing ? (
+            "Finish layout first"
           ) : issue ? (
             issue
           ) : (
