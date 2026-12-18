@@ -193,6 +193,38 @@ export function Book() {
     </>
   );
 }
+// A limit row can push the primary action behind the fixed mobile bar.
+// Only move the ticket during an edit, and only when the whole panel fits.
+function revealTicket(form: HTMLFormElement) {
+  if (!matchMedia("(max-width:959px)").matches) return;
+  requestAnimationFrame(() => {
+    const panel = form.closest("section");
+    if (!panel || !panel.isConnected) return;
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const nav = document
+      .querySelector(".mobile-nav")
+      ?.getBoundingClientRect().top;
+    const bottom = Math.min(
+      nav ?? innerHeight - 64,
+      top + (viewport?.height ?? innerHeight),
+    );
+    const rect = panel.getBoundingClientRect();
+    if (
+      rect.height + 12 > bottom - top ||
+      (rect.top >= top && rect.bottom <= bottom - 6)
+    )
+      return;
+    const overlap = rect.top + rect.height / 2 - (bottom + top) / 2;
+    window.scrollBy({
+      top: overlap,
+      behavior: matchMedia("(prefers-reduced-motion:reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  });
+}
+
 export function Ticket() {
   const s = useDesk();
   const { symbol, kind, side, qty, limit, account, frame, replay } = s;
@@ -275,6 +307,10 @@ export function Ticket() {
       </div>
       <form
         className="ticket"
+        onFocusCapture={(event) => {
+          if (event.target.matches("input,select"))
+            revealTicket(event.currentTarget);
+        }}
         data-long={byId[symbol].precision > 6}
         data-side={side}
         data-sizing={spending ? "quote" : "coin"}
@@ -321,12 +357,13 @@ export function Ticket() {
               <select
                 aria-label="Order type"
                 value={kind}
-                onChange={(e) =>
+                onChange={(e) => {
                   set({
                     kind: e.target.value as typeof kind,
                     limit: quoteInput(symbol, p),
-                  })
-                }
+                  });
+                  if (e.currentTarget.form) revealTicket(e.currentTarget.form);
+                }}
               >
                 <option>Market</option>
                 <option>Limit</option>

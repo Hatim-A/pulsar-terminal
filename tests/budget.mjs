@@ -85,6 +85,29 @@ try {
     await click(".unit-picker button:last-child");
     const cap = p.getByLabel("USDT budget", { exact: true });
     const submit = p.locator(".trade");
+    const checkVisible = async () => {
+      if (!mobile) return;
+      await p.waitForFunction(
+        () => {
+          const order = document.querySelector(".trade");
+          const box = order.getBoundingClientRect();
+          const bar = document
+            .querySelector(".mobile-nav")
+            ?.getBoundingClientRect();
+          const hit = document.elementFromPoint(
+            box.x + box.width / 2,
+            box.y + box.height / 2,
+          );
+          return (
+            box.top >= 0 &&
+            box.bottom < (bar?.top ?? innerHeight) &&
+            order.contains(hit)
+          );
+        },
+        undefined,
+        { timeout: 3000 },
+      );
+    };
     const tradeCount = () => p.locator(".fill-link").count();
     const before = await tradeCount();
     for (const invalid of ["0.000001", "500000", "2.0000001", "-1"]) {
@@ -95,7 +118,7 @@ try {
     }
     await cap.fill("100");
     assert.match(await submit.innerText(), /Buy [\d,]+ PEPE/i);
-    await submit.scrollIntoViewIfNeeded();
+    await checkVisible();
     if (mobile) {
       const note = p.locator(".toast");
       if (await note.isVisible()) {
@@ -121,7 +144,7 @@ try {
     await limit.fill("0.0000100000");
     await cap.fill("125");
     assert.match(await submit.innerText(), /12,500,000 PEPE/);
-    await submit.scrollIntoViewIfNeeded();
+    await checkVisible();
     await shot("limit");
     await palette();
     await search.fill("PEPE-USDT");

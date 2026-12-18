@@ -128,6 +128,9 @@
     color: var(--accent);
     background: var(--tint);
   }
+  .ticket :is(button, select, input) {
+    scroll-margin-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
   #root:has(.desk) {
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
