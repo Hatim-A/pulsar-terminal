@@ -45,24 +45,14 @@ import "./studies.css";
 import "./price.css";
 import "./instruments.css";
 import "./crypto.css";
+import "./finder.css";
+import { memeWatch } from "./pairSearch";
 import { Equity } from "./Equity";
 const mobileScreen = matchMedia("(max-width:959px)");
 function subscribeMobile(change: () => void) {
   mobileScreen.addEventListener("change", change);
   return () => mobileScreen.removeEventListener("change", change);
 }
-const memeWatch = [
-  "DOGE",
-  "PEPE",
-  "SHIB",
-  "WIF",
-  "BONK",
-  "FLOKI",
-  "TURBO",
-  "BRETT",
-  "PENGU",
-  "POPCAT",
-];
 function Watch({ mobile }: { mobile: boolean }) {
   const [memes, filter] = useState(false);
   const [direction, sort] = useState(0);

@@ -89,7 +89,8 @@
 .ledger .export-csv:hover {
   border-color: var(--accent);
 }
-.mobile-nav {
+.mobile-nav,
+.dismiss-notice {
   display: none;
 }
 @media (max-width: 959px) {
@@ -133,7 +134,23 @@
   #root:has(.expanded) .mobile-nav {
     display: none;
   }
-  #root:has(.mobile-nav) .toast {
-    bottom: calc(73px + env(safe-area-inset-bottom));
+  #root .toast {
+    bottom: auto;
+    top: calc(8px + env(safe-area-inset-top));
+    padding: 8px 10px;
+    gap: 8px;
+    font-size: 12px;
+    max-width: calc(100vw - 18px);
+  }
+  .toast > svg {
+    flex: none;
+  }
+  .toast .dismiss-notice {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    pointer-events: auto;
   }
 }

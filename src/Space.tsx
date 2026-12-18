@@ -32,6 +32,7 @@ import {
 } from "./market";
 import { momentum } from "./analytics";
 import { useDesk, select, set, tape } from "./store";
+import { WatchStar } from "./WatchStar";
 import { Spark } from "./Spark";
 import "./galaxy.css";
 import "./treemap.css";
@@ -296,9 +297,10 @@ function Info({ stock: s, minutes = 0 }: { stock: Asset; minutes?: number }) {
         <small>{sectors[s.sector]}</small>
       </div>
       <button className="option chosen" onClick={() => select(s.id)}>
-        Trade {s.id}
+        Trade <span>{s.id}</span>
         <ArrowUpRight size={16} />
       </button>
+      <WatchStar id={s.id} />
     </div>
   );
 }

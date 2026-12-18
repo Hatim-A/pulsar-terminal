@@ -1,0 +1,271 @@
+/* Keep the input and keyboard target still when only one pair matches. */
+.dialog:has(.finder) {
+  margin: max(8dvh, 50dvh - 340px) auto auto;
+}
+.dialog:has(.finder) .sheet {
+  max-height: min(680px, 84dvh);
+}
+.sheet .finder {
+  flex: none;
+  min-height: 47px;
+  padding-block: 9px;
+}
+.clear-search {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  width: 26px;
+  background: var(--raised);
+  border-radius: 50%;
+}
+.quick-pairs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 9px 16px 4px;
+}
+.quick-pairs button {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, var(--border));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, currentColor 7%, var(--deep)),
+    var(--deep)
+  );
+  text-align: left;
+  padding: 10px 0 0;
+  font-size: 12px;
+}
+.quick-pairs button:hover {
+  border-color: var(--accent);
+}
+.quick-pairs button > span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-inline: 10px;
+}
+.quick-pairs button b {
+  font-weight: 620;
+  color: var(--ink);
+}
+.quick-pairs button .num {
+  font-size: 11px;
+  margin-block: 6px;
+}
+.dialog .quick-pairs .spark {
+  display: block;
+  height: 26px;
+  width: 96%;
+}
+.watch-star[aria-pressed="true"] {
+  color: var(--accent);
+}
+.stock-info .watch-star {
+  flex: none;
+  border: 1px solid var(--border);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--deep);
+}
+.stock-info .watch-star[aria-pressed="true"] {
+  background: var(--tint);
+}
+.stock-info .watch-star:hover {
+  border-color: var(--accent);
+}
+.pair-filters {
+  display: flex;
+  flex: none;
+  margin: 4px 15px 1px;
+  padding-block: 3px;
+  gap: 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pair-filters button {
+  flex: auto;
+  padding: 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 530;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.pair-filters button:hover {
+  color: var(--ink);
+}
+.pair-filters button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.results .result.pair-result {
+  padding: 2px 7px 2px 12px;
+  gap: 6px;
+}
+.pair-result button:first-child {
+  height: 55px;
+  gap: 10px;
+}
+.pair-identity,
+.pair-quote {
+  display: grid;
+  gap: 1px;
+  line-height: 1.45;
+  text-align: left;
+}
+.pair-identity {
+  flex: 1;
+  min-width: 0;
+}
+.pair-identity b,
+.pair-quote b {
+  font-weight: 590;
+}
+.pair-identity i {
+  font: 500 10px var(--mono);
+  color: var(--muted);
+  margin-left: 2px;
+}
+.pair-identity small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.pair-quote {
+  min-width: 116px;
+  text-align: right;
+}
+.pair-quote small {
+  font-size: 11px;
+}
+.result.pair-result .spark {
+  width: 90px;
+  height: 27px;
+}
+.pair-result .watch-star {
+  flex: none;
+  width: 36px;
+  height: 37px;
+  justify-content: center;
+}
+.pair-empty {
+  padding-block: 40px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.pair-empty button {
+  color: var(--accent);
+}
+@media (max-width: 530px) {
+  .sheet .finder {
+    margin: 10px 10px 4px;
+    padding-inline: 10px;
+  }
+  .sheet .finder input {
+    font-size: 16px;
+  }
+  .sheet .finder input::placeholder {
+    font-size: 13px;
+  }
+  .quick-pairs {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .quick-pairs button {
+    font-size: 11px;
+  }
+  .quick-pairs button > span {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .quick-pairs button .num {
+    margin-block: 5px;
+  }
+  .dialog .quick-pairs .spark {
+    height: 18px;
+  }
+  .pair-filters {
+    margin-inline: 9px;
+  }
+  .pair-filters button {
+    padding: 8px 10px;
+  }
+  .result.pair-result .spark {
+    display: none;
+  }
+  .results .result.pair-result {
+    padding-inline: 7px 0;
+    gap: 3px;
+  }
+  .pair-quote {
+    min-width: initial;
+    font-size: 12px;
+  }
+  .pair-result button:first-child {
+    gap: 6px;
+  }
+  .galaxy .stock-info .chosen,
+  .stock-info .chosen {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .galaxy .stock-info .logo {
+    display: none;
+  }
+  .stock-info .chosen svg {
+    display: none;
+  }
+}
+@media (max-width: 389px) {
+  .quick-pairs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .quick-pairs button:nth-child(4) {
+    display: none;
+  }
+  .pair-identity i,
+  .stock-info .chosen span {
+    display: none;
+  }
+  .galaxy .stock-info,
+  .stock-info {
+    gap: 7px;
+  }
+  .galaxy .stock-info div + div {
+    padding-left: 5px;
+  }
+}
+@media (max-height: 550px) {
+  .quick-pairs {
+    display: none;
+  }
+}
+
+.finder-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--deep) 72%, transparent);
+  padding: 11px 18px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.finder-footer kbd {
+  margin-right: 5px;
+  color: var(--ink);
+  font: 11px var(--mono);
+}
+.finder-footer span:last-child {
+  margin-left: auto;
+}
+@media (max-width: 530px), (max-height: 550px) {
+  .finder-footer {
+    display: none;
+  }
+}

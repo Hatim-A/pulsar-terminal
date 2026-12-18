@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useId } from "react";
 import { windowStart } from "./market";
 import { tape } from "./store";
 export const Spark = memo(
@@ -13,6 +13,7 @@ export const Spark = memo(
     color: string;
     minutes?: number;
   }) {
+    const gradient = useId();
     const start = windowStart(t, minutes);
     const points = Array.from(
       { length: 56 },
@@ -32,12 +33,12 @@ export const Spark = memo(
     return (
       <svg className="spark" viewBox="-1 -1 116 35" preserveAspectRatio="none">
         <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
             <stop stopColor={color} stopOpacity=".44" />
             <stop offset="1" stopColor={color} stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d={path + "V32H0Z"} fill={"url(#" + id + ")"} />
+        <path d={path + "V32H0Z"} fill={"url(#" + gradient + ")"} />
         <path
           d={path}
           vectorEffect="non-scaling-stroke"

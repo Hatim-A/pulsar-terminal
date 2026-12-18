@@ -1,4 +1,7 @@
-import { quote, quoteInput } from "./market";
+import { quote, quoteInput, dayMove } from "./market";
+import { findPairs, filters } from "./pairSearch";
+import { Spark } from "./Spark";
+import { WatchStar } from "./WatchStar";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -30,7 +33,6 @@ import {
   Radio,
   PanelTop,
   Activity,
-  Star,
   ArrowUpRight,
 } from "lucide-react";
 import {
@@ -249,7 +251,7 @@ export function Header() {
           onClick={() => open("command")}
         >
           <Search />
-          <span>Search symbols or commands</span>
+          <span>Search pairs or commands</span>
           <kbd>⌘ K</kbd>
         </button>
         <div className="actions">
@@ -364,7 +366,7 @@ export function Footer() {
   );
 }
 const titles: Record<string, string> = {
-  symbols: "Instruments",
+  symbols: "Markets",
   command: "Command palette",
   settings: "Settings",
   news: "Market news",
@@ -407,7 +409,9 @@ export function Modal() {
   const s = useDesk(),
     { overlay, theme, watch, frame, symbol, account } = s;
   const [query, search] = useState(""),
-    [cursor, highlight] = useState(0);
+    [cursor, highlight] = useState(0),
+    [group, filterGroup] = useState("All");
+  const finder = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = panel.current!;
@@ -421,7 +425,7 @@ export function Modal() {
     panel.current
       ?.querySelector(".highlight")
       ?.scrollIntoView({ block: "nearest" });
-  }, [cursor, query]);
+  }, [cursor, query, group, watch]);
   const lastFill = account.history.find((o) => o.status === "Filled");
   const commands: [string, () => void, string?][] = [
     ...views.map(([v], i): [string, () => void, string] => [
@@ -495,41 +499,50 @@ export function Modal() {
     overlay === "command" ? commands.filter(([title]) => filter(title)) : [];
   // An exact ticker wins over actions that happen to mention the symbol.
   // Keep the keyboard index in the same order as the visible results.
-  const exact = assets.find((stock) => stock.id === query.trim().toUpperCase());
-  const tickers = assets.filter(
-    (stock) => stock !== exact && filter(stock.id + " " + stock.name),
-  );
+  const { exact, tickers } = findPairs(query, group, watch);
+  const quickPairs = [
+    ...new Set([symbol, ...watch, ...assets.map((a) => a.id)]),
+  ].slice(0, 4);
   const offset = exact ? 1 : 0;
   const items = [
     ...(exact ? [() => select(exact.id)] : []),
     ...actions.map((a) => a[1]),
     ...tickers.map((st) => () => select(st.id)),
   ];
-  const stockRow = ({ id, name }: (typeof assets)[number], i: number) => (
-    <div key={id} className={"result " + (cursor === i ? "highlight" : "")}>
-      <button onClick={() => select(id)}>
-        <Logo id={id} size={25} />
-        {id}
-        <small>{name}</small>
-        <span className="num ml-auto">{quote(id, frame.quotes[id].p)}</span>
-      </button>
-      <button
-        className="icon"
-        title={
-          watch.includes(id) ? "Remove from watchlist" : "Add to watchlist"
-        }
-        onClick={() =>
-          set({
-            watch: watch.includes(id)
-              ? watch.filter((v) => v !== id)
-              : [...watch, id],
-          })
+  const activeIndex = Math.min(cursor, items.length - 1);
+  const stockRow = ({ id, name }: (typeof assets)[number], i: number) => {
+    const change = dayMove(tape, id, frame.t);
+    return (
+      <div
+        key={id}
+        className={
+          "result pair-result " + (activeIndex === i ? "highlight" : "")
         }
       >
-        <Star size={15} fill={watch.includes(id) ? "var(--accent)" : "none"} />
-      </button>
-    </div>
-  );
+        <button onClick={() => select(id)}>
+          <Logo id={id} size={29} />
+          <span className="pair-identity">
+            <b>
+              {id}
+              <i>/USDT</i>
+            </b>
+            <small>{name}</small>
+          </span>
+          <Spark id={id} t={frame.t} color={"var(--" + dir(change) + ")"} />
+          <span className="pair-quote num">
+            <b>{quote(id, frame.quotes[id].p)}</b>
+            <small className={dir(change)}>{pct(change)}</small>
+          </span>
+        </button>
+        <WatchStar id={id} />
+      </div>
+    );
+  };
+  const resetFinder = () => {
+    search("");
+    highlight(0);
+    finder.current?.focus({ preventScroll: true });
+  };
   const { total, open: unreal, pnl } = summary(account, frame);
   const close = () => open("");
   return (
@@ -556,12 +569,14 @@ export function Modal() {
             <div className="finder">
               <Search />
               <input
+                ref={finder}
                 autoFocus
+                aria-label="Search pairs and commands"
                 value={query}
                 placeholder={
                   overlay === "symbols"
-                    ? "Find a coin · star to edit watchlist"
-                    : "Search symbols and commands…"
+                    ? "Search coins or pairs…"
+                    : "Search pairs and commands…"
                 }
                 onChange={(e) => {
                   search(e.target.value);
@@ -570,7 +585,7 @@ export function Modal() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    items[cursor]?.();
+                    items[activeIndex]?.();
                   }
                   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                     e.preventDefault();
@@ -579,21 +594,80 @@ export function Modal() {
                         0,
                         Math.min(
                           items.length - 1,
-                          cursor + (e.key === "ArrowDown" ? 1 : -1),
+                          activeIndex + (e.key === "ArrowDown" ? 1 : -1),
                         ),
                       ),
                     );
                   }
                 }}
               />
+              {query && (
+                <button
+                  className="clear-search"
+                  onClick={resetFinder}
+                  aria-label="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </div>
+            {overlay === "symbols" && (
+              <div
+                className="pair-filters"
+                role="group"
+                aria-label="Filter markets"
+              >
+                {filters.map((label) => (
+                  <button
+                    key={label}
+                    aria-pressed={label === group}
+                    onClick={(e) => {
+                      filterGroup(label);
+                      highlight(0);
+                      e.currentTarget.scrollIntoView({
+                        block: "nearest",
+                        inline: "nearest",
+                      });
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {overlay === "command" && !query.trim() && (
+              <div className="quick-pairs">
+                {quickPairs.map((id) => {
+                  const change = dayMove(tape, id, frame.t);
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => select(id)}
+                      title={id + "/USDT · UTC day"}
+                      className={dir(change)}
+                    >
+                      <span>
+                        <Logo id={id} size={19} />
+                        <b>{id}</b>
+                      </span>
+                      <span className="num">{pct(change)}</span>
+                      <Spark
+                        id={id}
+                        t={frame.t}
+                        color={"var(--" + dir(change) + ")"}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div className="results">
               {exact && stockRow(exact, 0)}
               {actions.length > 0 && <h4>Commands</h4>}
               {actions.map(([title, action, key], i) => (
                 <button
                   className={
-                    "result " + (cursor === i + offset ? "highlight" : "")
+                    "result " + (activeIndex === i + offset ? "highlight" : "")
                   }
                   key={title}
                   onClick={action}
@@ -607,7 +681,35 @@ export function Modal() {
               {tickers.map((stock, i) =>
                 stockRow(stock, i + actions.length + offset),
               )}
-              {!items.length && <p>No results</p>}
+              {!items.length && (
+                <div className="pair-empty">
+                  <b>
+                    {group === "Starred" && !watch.length
+                      ? "No starred pairs yet"
+                      : "No matches"}
+                  </b>
+                  <button
+                    onClick={() => {
+                      filterGroup("All");
+                      resetFinder();
+                    }}
+                  >
+                    Browse all pairs
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="finder-footer">
+              <span>
+                <kbd>↑ ↓</kbd>Navigate
+              </span>
+              <span>
+                <kbd>Enter</kbd>Select
+              </span>
+              <span>
+                <kbd>Esc</kbd>Close
+              </span>
+              <span>USDT · UTC day</span>
             </div>
           </>
         )}

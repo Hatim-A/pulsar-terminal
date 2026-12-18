@@ -19,7 +19,8 @@
     "check:prices": "node tests/prices.mjs",
     "check:flow": "node tests/flow.mjs",
     "check:crypto": "node tests/crypto.mjs",
-    "check:galaxy": "node tests/galaxy.mjs"
+    "check:galaxy": "node tests/galaxy.mjs",
+    "check:budget": "node tests/budget.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
