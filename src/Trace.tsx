@@ -1,6 +1,17 @@
 import { useId, useState } from "react";
 import { price, time } from "./market";
 import type { Sample } from "./analytics";
+// Label round clock times (00:00, 01:00…) rather than arbitrary quarter points.
+// Ticks are five-second observations, so twelve make a minute.
+const steps = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360];
+function clockTicks(first: number, last: number) {
+  const minutes = ((last - first) * 5) / 60;
+  const step = 12 * (steps.find((m) => minutes / m <= 5) ?? steps.at(-1)!);
+  const ticks: number[] = [];
+  for (let t = Math.ceil(first / step) * step; t <= last; t += step)
+    ticks.push(t);
+  return ticks.length ? ticks : first === last ? [first] : [first, last];
+}
 export function Trace({
   points,
   format = price,
@@ -104,11 +115,20 @@ export function Trace({
             )}
           </div>
           <div className="trace-axis">
-            {[0, 0.25, 0.5, 0.75, 1].map((x) => (
-              <span key={x} className="num">
-                {time(samples[Math.round(x * (samples.length - 1))].tick)}
-              </span>
-            ))}
+            {clockTicks(samples[0].tick, samples.at(-1)!.tick).map((tick) => {
+              const first = samples[0].tick,
+                span = Math.max(samples.at(-1)!.tick - first, 1),
+                x = (5 + ((tick - first) * 990) / span) / 10;
+              return (
+                <span
+                  key={tick}
+                  className="num"
+                  style={{ left: "clamp(18px, " + x + "%, 100% - 18px)" }}
+                >
+                  {time(tick)}
+                </span>
+              );
+            })}
           </div>
         </>
       )}

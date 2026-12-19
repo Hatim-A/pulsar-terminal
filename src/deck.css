@@ -475,13 +475,16 @@
   box-shadow: 0 2px 7px #0003;
 }
 .trace-axis {
-  display: flex;
-  justify-content: space-between;
   position: absolute;
   top: 100%;
   width: 100%;
   font-size: 11px;
   color: var(--muted);
+}
+.trace-axis span {
+  position: absolute;
+  translate: -50%;
+  white-space: nowrap;
 }
 @media (max-width: 1450px) {
   .search {
