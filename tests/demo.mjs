@@ -12,6 +12,12 @@ let index = 0;
 const files = [];
 try {
   const p = await browser.newPage({ viewport: { width: 1440, height: 920 } });
+  // Keep the ⌘ K shortcut hint in the gallery whatever system records it.
+  await p.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "platform", {
+      get: () => "MacIntel",
+    }),
+  );
   p.setDefaultTimeout(35000);
   p.on("pageerror", console.error);
   const click = (selector) => p.locator(selector).first().click();
@@ -101,7 +107,7 @@ try {
   await p.locator(".universe div canvas").waitFor();
   await p.mouse.move(0, 0);
   await take(200, "galaxy", 1150);
-  await click('[aria-label="Fly to BTC"]');
+  await click('[aria-label^="Fly to BTC "]');
   for (let i = 0; i < 5; i++) await take(13);
   await take(170, "flight", 1100);
   await click(".tour");

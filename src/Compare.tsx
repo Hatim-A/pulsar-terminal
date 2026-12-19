@@ -250,6 +250,7 @@ export function Compare({
             <button
               key={v}
               className={period === v ? "chosen" : ""}
+              aria-pressed={period === v}
               onClick={() => choose(Number(v))}
             >
               {label}

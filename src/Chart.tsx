@@ -692,6 +692,7 @@ export default function Chart() {
               key={v}
               data-period={v}
               className={interval === v ? "chosen" : ""}
+              aria-pressed={interval === v}
               onClick={() => period(v)}
             >
               {v === 60 ? "1h" : v + "m"}

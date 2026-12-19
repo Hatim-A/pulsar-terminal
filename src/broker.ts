@@ -1,4 +1,13 @@
-import { MICRO, MAX_LOTS, byId, depth, type Frame } from "./market";
+import {
+  MICRO,
+  MAX_LOTS,
+  byId,
+  depth,
+  amount,
+  compactUnits,
+  units,
+  type Frame,
+} from "./market";
 
 export type Side = "Buy" | "Sell";
 export type Request = {
@@ -176,6 +185,25 @@ function record(a: Account, o: Order, tick: number, value = 0): Account {
     pending: a.pending.filter((x) => x.id !== o.id),
     history: [entry, ...a.history],
   };
+}
+// Name the rule a typed token amount breaks, so the ticket can say what to fix.
+// An empty string means the parsed lot count is valid.
+export function sizeIssue(symbol: string, text: string, lots: number) {
+  if (Number.isSafeInteger(lots) && lots > 0 && lots <= MAX_LOTS) return "";
+  const typed = text.trim(),
+    value = Number(typed);
+  if (!typed) return "Enter a " + symbol + " amount";
+  if (lots > MAX_LOTS || value > units(symbol, MAX_LOTS))
+    return (
+      "Max " +
+      compactUnits(symbol, MAX_LOTS).replace(/\.0+(?=\D*$)/, "") +
+      " " +
+      symbol +
+      " per order"
+    );
+  if (!(value >= units(symbol, 1)))
+    return "Min " + amount(symbol, 1) + " " + symbol;
+  return "Use steps of " + amount(symbol, 1) + " " + symbol;
 }
 export function place(a: Account, r: Request, f: Frame): Account {
   if (!Object.hasOwn(byId, r.symbol) || !["Buy", "Sell"].includes(r.side))

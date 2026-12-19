@@ -151,6 +151,7 @@ function Dial({
           <motion.line
             x1={300}
             y1={300}
+            initial={false}
             animate={{ x2: tip.x, y2: tip.y }}
             transition={{ duration: reduced ? 0 : 0.35 }}
             stroke="var(--accent)"
@@ -172,7 +173,7 @@ function Dial({
             }}
             key={s.id}
             onClick={() => pick(s.id)}
-            aria-label={"Inspect " + s.id}
+            aria-label={"Inspect " + s.id + " " + pct(value)}
             title={s.id + " · " + pct(value)}
           >
             <i />
@@ -271,6 +272,7 @@ export default function Radar() {
             <button
               key={v}
               className={order === v ? "chosen" : ""}
+              aria-pressed={order === v}
               onClick={() => sort(v)}
             >
               {v}
@@ -309,6 +311,7 @@ export default function Radar() {
               <button
                 key={v}
                 className={span === v ? "chosen" : ""}
+                aria-pressed={span === v}
                 onClick={() => period(v)}
               >
                 {rangeTitle(v)}

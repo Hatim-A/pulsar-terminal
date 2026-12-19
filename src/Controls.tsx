@@ -71,6 +71,12 @@ export function navigate(view: View) {
   window.scrollTo(0, 0);
 }
 const editable = () => matchMedia("(min-width: 960px)").matches;
+// Label shortcuts with the modifier the visitor's keyboard actually has.
+const modifier = /Mac|iPhone|iPad|iPod/.test(
+  navigator.platform || navigator.userAgent,
+)
+  ? "⌘"
+  : "Ctrl";
 const views = [
   ["Terminal", LayoutDashboard],
   ["Galaxy", Orbit],
@@ -81,7 +87,7 @@ const views = [
   ["Flow", Waves],
 ] as const;
 const shortcuts = [
-  ["⌘ / Ctrl K", "Command palette"],
+  [modifier + " K", "Command palette"],
   ["F", "Toggle focused trading view"],
   ["C", "Toggle market comparison"],
   ["B", "Buy ticket"],
@@ -91,6 +97,7 @@ const shortcuts = [
   ["Shift Enter", "Submit paper order"],
   ["R", "Toggle replay"],
   ["1 – 7", "Terminal / Galaxy / Heatmap / Radar / Portfolio / Atlas / Flow"],
+  ["?", "Settings and shortcuts"],
   ["Esc", "Close panel"],
 ];
 function toggleFocus() {
@@ -183,8 +190,9 @@ export function Header() {
   return (
     <>
       <header>
+        <h1 className="sr-only">Pulsar simulated crypto terminal</h1>
         <button className="brand" onClick={() => navigate("Terminal")}>
-          <img src="./pulsar.svg" />
+          <img src="./pulsar.svg" alt="" />
           PULSAR
         </button>
         <Session />
@@ -252,11 +260,12 @@ export function Header() {
         >
           <Search />
           <span>Search pairs or commands</span>
-          <kbd>⌘ K</kbd>
+          <kbd>{modifier} K</kbd>
         </button>
         <div className="actions">
           <button
             className={"replay " + (back ? "chosen" : "")}
+            aria-pressed={back}
             onClick={replay}
             title="Replay"
           >
@@ -740,6 +749,7 @@ export function Modal() {
                 <button
                   key={t}
                   className={"option flex-1 " + (t === theme ? "chosen" : "")}
+                  aria-pressed={t === theme}
                   onClick={() => set({ theme: t })}
                 >
                   <i
@@ -749,9 +759,17 @@ export function Modal() {
                 </button>
               ))}
             </div>
-            <button className="result" onClick={toggleSound}>
+            <button
+              className="result sound-setting"
+              role="switch"
+              aria-checked={s.sound}
+              onClick={toggleSound}
+            >
               Sound effects
-              <span className="ml-auto">{s.sound ? "On" : "Off"}</span>
+              <span className="ml-auto" aria-hidden="true">
+                {s.sound ? "On" : "Off"}
+              </span>
+              <i className="switch" aria-hidden="true" />
             </button>
             {editable() && (
               <button

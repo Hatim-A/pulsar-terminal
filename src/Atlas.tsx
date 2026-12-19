@@ -74,6 +74,7 @@ export default function Atlas() {
             <button
               key={v}
               className={filter === v ? "chosen" : ""}
+              aria-pressed={filter === v}
               onClick={() => {
                 sort(v);
                 pick(null);

@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import {
   sizeFor,
+  sizeIssue,
   orderLabel,
   available,
   execution,
@@ -127,6 +128,7 @@ export function Book() {
         </button>
         <button
           className={"depth-btn " + (mode ? "chosen" : "")}
+          aria-pressed={!!mode}
           onClick={() => toggle(!mode)}
         >
           <Box />
@@ -273,7 +275,7 @@ export function Ticket() {
   const issue =
     budgetIssue(s, draft) ||
     (!validQty
-      ? "Step · " + amount(symbol, 1) + " " + symbol
+      ? sizeIssue(symbol, qty, draft.qty)
       : !valid
         ? "Enter a valid limit price"
         : !fill && kind === "Market"

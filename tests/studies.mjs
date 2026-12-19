@@ -128,9 +128,9 @@ try {
     await click("nav button:nth-child(2)");
     await p.locator(".galaxy-sector").first().waitFor();
     await snap("galaxy", 950);
-    await click('[aria-label="Explore Solana"]');
+    await click('[aria-label^="Explore Solana "]');
     await snap("sector", 980);
-    await click('[aria-label="Fly to SOL"]');
+    await click('[aria-label^="Fly to SOL "]');
     await snap("flight", 1100);
     await click(".galaxy .stock-info button");
     assert.equal(

@@ -4,7 +4,7 @@
 
 Pulsar is a client-side paper trading simulator for 37 crypto/USDT pairs. DOGE is the opening market. All prices, capitalization figures, news, orders, baskets and P&L are fictional. No secret, login, remote price feed, exchange connection, wallet extension or real-money path is required.
 
-The [README](README.md) contains setup, keyboard shortcuts, the architecture, the [38.3-second walkthrough](docs/demo.gif), 40 screenshots and instructions for the browser suites. The application builds as a static site with Vite. Keep the existing [Netlify](netlify.toml) and [Vercel](vercel.json) settings for automatic builds.
+The [README](README.md) contains setup, keyboard shortcuts, the architecture, the [37.9-second walkthrough](docs/demo.gif), 40 screenshots and instructions for the browser suites. The application builds as a static site with Vite. Keep the existing [Netlify](netlify.toml) and [Vercel](vercel.json) settings for automatic builds.
 
 | View | Delivered |
 | --- | --- |

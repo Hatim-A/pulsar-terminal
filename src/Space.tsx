@@ -186,8 +186,7 @@ export function Preview() {
   return (
     <button
       className="preview"
-      title="Open market galaxy"
-      aria-label={"Fly to " + symbol + " in the market galaxy"}
+      title={"Fly to " + symbol + " in the market galaxy"}
       onClick={() => {
         window.scrollTo(0, 0);
         set({ view: "Galaxy", flyTo: symbol });
@@ -417,7 +416,7 @@ export function Galaxy() {
     "--dy": target ? (0.5 - target.y) * 29 + "%" : "0%",
   } as React.CSSProperties;
   return (
-    <section className="space galaxy">
+    <section className="space galaxy" role="main">
       <div className="map-top">
         <h2>
           <Orbit /> Market galaxy
@@ -461,7 +460,11 @@ export function Galaxy() {
           <button
             className="option tour"
             aria-pressed={!!tour.length}
-            aria-label={tour.length ? "Stop tour" : "Tour top movers"}
+            aria-label={
+              tour.length
+                ? "Stop tour " + (7 - tour.length) + "/6"
+                : "Tour movers"
+            }
             title="Visit the six largest moves by magnitude"
             onClick={toggleTour}
           >
@@ -521,7 +524,7 @@ export function Galaxy() {
               <button
                 key={s.id}
                 className={"star " + dir(v) + (selected ? " focused" : "")}
-                aria-label={"Fly to " + s.id}
+                aria-label={"Fly to " + s.id + " " + pct(v)}
                 title={s.name + " · " + pct(v)}
                 aria-pressed={selected}
                 onClick={(e) => {
@@ -581,7 +584,7 @@ export function Galaxy() {
               <button
                 className="sector-tag galaxy-sector"
                 key={i}
-                aria-label={"Explore " + sectors[i]}
+                aria-label={"Explore " + sectors[i] + " " + pct(sectorMoves[i])}
                 title={
                   sectors[i] +
                   " · Average " +
@@ -753,7 +756,7 @@ export function Heatmap() {
       ? sectors.map((_, i) => order.filter((s) => s.sector === i))
       : [order];
   return (
-    <section className="space heat">
+    <section className="space heat" role="main">
       <div className="map-top">
         <h2>
           <Grid2X2 /> Sector heatmap
@@ -763,6 +766,7 @@ export function Heatmap() {
             <button
               key={n}
               className={minutes === n ? "chosen" : ""}
+              aria-pressed={minutes === n}
               onClick={() => period(n)}
             >
               {n ? n + "m" : "Day"}
@@ -773,6 +777,7 @@ export function Heatmap() {
           {["Sector", "Market cap", "Daily move"].map((t) => (
             <button
               className={"option " + (mode === t ? "chosen" : "")}
+              aria-pressed={mode === t}
               key={t}
               onClick={() => layout(t)}
             >
@@ -803,20 +808,26 @@ export function Heatmap() {
             <div className="blocks">
               {group.map((s) => {
                 const v = returns[s.id],
-                  rect = boxes[s.id];
+                  rect = boxes[s.id],
+                  cap =
+                    "$" +
+                    (s.cap >= 1000
+                      ? (s.cap / 1000).toFixed(2) + "T"
+                      : s.cap + "B");
                 return (
                   <motion.button
                     key={s.id}
                     layoutId={s.id}
                     title={
                       s.name +
-                      (mosaic ? " · $" + s.cap + "B" : "") +
+                      (mosaic ? " · " + cap : "") +
                       " · " +
                       ranking +
                       " " +
                       pct(v)
                     }
-                    aria-label={s.id + " · $" + s.cap + "B · " + pct(v)}
+                    // Follow the visible order so voice control can match it.
+                    aria-label={s.id + " " + pct(v) + " · " + cap}
                     aria-pressed={active === s.id}
                     transition={{
                       duration: reduced ? 0 : 0.42,
@@ -847,14 +858,7 @@ export function Heatmap() {
                     <Logo id={s.id} size={mosaic ? 32 : 23} />
                     <strong>{s.id}</strong>
                     <span className="num">{pct(v)}</span>
-                    {mosaic && (
-                      <small className="cap-tag num">
-                        $
-                        {s.cap >= 1000
-                          ? (s.cap / 1000).toFixed(2) + "T"
-                          : s.cap + "B"}
-                      </small>
-                    )}
+                    {mosaic && <small className="cap-tag num">{cap}</small>}
                     <Spark
                       key={minutes}
                       minutes={minutes}
