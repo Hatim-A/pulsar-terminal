@@ -8,7 +8,7 @@ try {
   const p = await browser.newPage({ viewport: { width: 1440, height: 920 } });
   p.setDefaultTimeout(35000);
   p.on("pageerror", console.error);
-  await p.goto(process.env.URL || "http://localhost:4173/");
+  await p.goto((process.env.URL || "http://localhost:4173/") + "?feed=sim");
   await p.locator(".trade").waitFor();
   await p.evaluate(() => document.fonts.ready);
   await p.locator(".boot").waitFor({ state: "hidden" });

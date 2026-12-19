@@ -95,6 +95,33 @@ export function Notice({ message }: { message: string }) {
   );
 }
 
+// One drawing of the book: bids then asks, each a filled step curve.
+function Shape({ curves, out = false }: { curves: string[]; out?: boolean }) {
+  return (
+    <svg
+      className={"ribbon-shape " + (out ? "out" : "in")}
+      viewBox="0 0 320 42"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {curves.map((d, i) => {
+        const color = i ? "down" : "up";
+        return (
+          <g className={color} key={color}>
+            <path d={d + "V42H160Z"} fill={"url(#curve" + color + ")"} />
+            <path
+              d={d}
+              strokeWidth={1.4}
+              stroke="currentColor"
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 export function DepthRibbon({
   book,
   onLimit,
@@ -104,10 +131,14 @@ export function DepthRibbon({
 }) {
   const symbol = useDesk((s) => s.symbol);
   const [level, hover] = useState(-1);
-  const reduced = useReducedMotion();
-  const levels = [...book.bids.slice().reverse(), ...book.asks];
+  // The drawing has room for sixteen levels a side. An exchange book has more.
+  const bids = book.bids.slice(0, 16),
+    asks = book.asks.slice(0, 16);
+  const levels = [...bids.slice().reverse(), ...asks];
   const max = Math.max(...levels.map((l) => l.total));
-  const current = levels[level];
+  // Slots 0 to 15 are bids from the outside in, 16 to 31 asks from the inside out.
+  const at = (slot: number) => (slot < 16 ? bids[15 - slot] : asks[slot - 16]);
+  const current = level >= 0 ? at(level) : undefined;
   const curve = (list: Level[], bid: boolean) => {
     let d = "M160 40";
     list.forEach(({ total }, i) => {
@@ -119,6 +150,14 @@ export function DepthRibbon({
     });
     return d;
   };
+  // A new book fades in over the last one. Opacity runs on the compositor,
+  // where a morphing path would redraw the page on every frame.
+  const curves = [curve(bids, true), curve(asks, false)];
+  const [shapes, show] = useState<{ current: string[]; previous?: string[] }>({
+    current: curves,
+  });
+  if (shapes.current.join() !== curves.join())
+    show({ current: curves, previous: shapes.current });
   return (
     <button
       className="ribbon"
@@ -149,49 +188,33 @@ export function DepthRibbon({
           : level >= 0
             ? level
             : 15;
-        onLimit(levels[index].p, index < 16);
+        const picked = at(index);
+        if (picked) onLimit(picked.p, index < 16);
       }}
     >
-      <svg viewBox="0 0 320 42" preserveAspectRatio="none">
-        {[true, false].map((bid) => {
-          const color = bid ? "up" : "down",
-            d = curve(bid ? book.bids : book.asks, bid);
-          return (
-            <g className={color} key={color}>
-              <defs>
-                <linearGradient
-                  id={"curve" + color}
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop stopColor="currentColor" stopOpacity=".47" />
-                  <stop
-                    offset="1"
-                    stopColor="currentColor"
-                    stopOpacity=".035"
-                  />
-                </linearGradient>
-              </defs>
-              <motion.path
-                initial={false}
-                animate={{ d: d + "V42H160Z" }}
-                transition={{ duration: reduced ? 0 : 0.48 }}
-                fill={"url(#curve" + color + ")"}
-              />
-              <motion.path
-                initial={false}
-                animate={{ d }}
-                transition={{ duration: reduced ? 0 : 0.48 }}
-                strokeWidth={1.4}
-                stroke="currentColor"
-                fill="none"
-                vectorEffect="non-scaling-stroke"
-              />
-            </g>
-          );
-        })}
+      <svg viewBox="0 0 320 42" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          {["up", "down"].map((color) => (
+            <linearGradient
+              key={color}
+              id={"curve" + color}
+              className={color}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop stopColor="currentColor" stopOpacity=".47" />
+              <stop offset="1" stopColor="currentColor" stopOpacity=".035" />
+            </linearGradient>
+          ))}
+        </defs>
+      </svg>
+      {shapes.previous && (
+        <Shape key={shapes.previous.join()} curves={shapes.previous} out />
+      )}
+      <Shape key={shapes.current.join()} curves={shapes.current} />
+      <svg viewBox="0 0 320 42" preserveAspectRatio="none" aria-hidden="true">
         {current && (
           <line
             x1={level * 10 + 5}

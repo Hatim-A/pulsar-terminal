@@ -45,7 +45,7 @@ try {
         gallery(name, path);
     };
     const click = (s) => p.locator(s).first().click();
-    await p.goto(process.env.URL || "http://localhost:4173/");
+    await p.goto((process.env.URL || "http://localhost:4173/") + "?feed=sim");
     await p.locator(".trade").waitFor();
     await p.locator(".boot").waitFor({ state: "hidden" });
     await snap("terminal");

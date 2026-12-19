@@ -1,6 +1,7 @@
-import { assets, sectors } from "./market";
+import { assets, byId, sectors } from "./market";
 
 // The curated Memes watchlist crosses sectors, including several Solana tokens.
+// A live session drops any the exchange does not list.
 export const memeWatch = [
   "DOGE",
   "PEPE",
@@ -12,7 +13,7 @@ export const memeWatch = [
   "BRETT",
   "PENGU",
   "POPCAT",
-];
+].filter((id) => byId[id]);
 
 export const filters = ["All", "Starred", "Memes", ...sectors.slice(1)];
 

@@ -1,5 +1,5 @@
 import { quote } from "./market";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import {
   Radio,
   ChartNoAxesCombined,
@@ -24,6 +24,11 @@ const polar = (a: number, d: number) => ({
 const bearing = (a: number, d: number) => {
   const { x, y } = polar(a, d);
   return { left: x / 6 + "%", top: y / 6 + "%" };
+};
+// Blips move often, so they travel by transform, which the compositor animates.
+const position = (a: number, d: number) => {
+  const { x, y } = polar(a, d);
+  return { "--x": x.toFixed(2), "--y": y.toFixed(2) };
 };
 const captions = sectors;
 function rangeTitle(span: number) {
@@ -167,10 +172,12 @@ function Dial({
               (s.id === symbol ? " locked" : "") +
               (focus !== -1 && s.sector !== focus ? " faint" : "")
             }
-            style={{
-              ...bearing(angle, distance(value)),
-              width: 7 + Math.sqrt(s.cap) * 0.12 + "px",
-            }}
+            style={
+              {
+                ...position(angle, distance(value)),
+                width: 7 + Math.sqrt(s.cap) * 0.12 + "px",
+              } as CSSProperties
+            }
             key={s.id}
             onClick={() => pick(s.id)}
             aria-label={"Inspect " + s.id + " " + pct(value)}
@@ -230,6 +237,8 @@ export default function Radar() {
           ? b.value - a.value
           : a.value - b.value,
     );
+  // Measure row positions only when the ranking changes, not on every price.
+  const rankOrder = list.map(({ s }) => s.id).join();
   const avgs = sectors.map((_, i) => {
     const sector = rows.filter((r) => r.s.sector === i);
     return sector.reduce((sum, r) => sum + r.value, 0) / sector.length;
@@ -286,6 +295,7 @@ export default function Radar() {
           {list.map(({ s, value }, i) => (
             <motion.button
               layout="position"
+              layoutDependency={rankOrder}
               transition={{ duration: reduced ? 0 : 0.36 }}
               className={s.id === symbol ? "marked" : ""}
               onClick={() => choose(s.id)}
@@ -415,10 +425,12 @@ export default function Radar() {
                 <i
                   className={dir(n)}
                   style={{
-                    width:
-                      (Math.abs(n) / Math.max(0.01, ...avgs.map(Math.abs))) *
-                        100 +
-                      "%",
+                    transform:
+                      "scaleX(" +
+                      (
+                        Math.abs(n) / Math.max(0.01, ...avgs.map(Math.abs))
+                      ).toFixed(4) +
+                      ")",
                   }}
                 />
               </i>

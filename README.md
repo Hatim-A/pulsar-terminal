@@ -1,6 +1,6 @@
 # Pulsar · Crypto terminal
 
-Explore 37 simulated USDT pairs, fly through a galaxy of coins and practice spot trading with a 100,000 USDT paper wallet. The browser generates every price, order book, headline and fill. Everything runs locally without API keys, a wallet connection or a market feed.
+Watch 37 USDT pairs on live Binance prices, fly through a galaxy of coins and practice spot trading with a 100,000 USDT paper wallet. Prices and order books stream from Binance's public market data straight into the browser, with no API key, account or wallet. Orders are paper trades that never reach an exchange. A built-in simulation takes over when Binance can't be reached, and you can choose it in Settings.
 
 **[Open the live demo](https://hatim-a.github.io/pulsar-terminal/)**. GitHub Pages publishes it from `main`.
 
@@ -39,6 +39,21 @@ npm run build
 npm run preview -- --port 4173 --strictPort
 ```
 
+## Market data
+
+**Live (default).** On load, the browser asks Binance's public REST API for one-minute candles from the last four to five hours, the exchange's price increment for each pair, and today's open, high, low and volume. It rebuilds five-second observations from the candles so one-minute bars match the exchange. A WebSocket then streams one-second candles for every pair and a 20-level order book for the pair on screen. A tick closes every five seconds, and the forming tick refreshes every second.
+
+- The badge left of the index strip shows **Live**, **Delayed** (no update for ten seconds), **Reconnecting** or **Simulated**. Select it to open the market data settings. A silent or dropped stream reconnects with backoff.
+- Pairs Binance does not list leave the session, and a notice names them.
+- Orders on the pair on screen fill against Binance's book. Orders on other pairs, and Flow's liquidity history, use a model book around the last price, because the public stream keeps no book history.
+- There is no newsroom in live mode. The wire reports large moves it sees in prices: a coin over five minutes, a sector or the whole market over fifteen. Atlas pins each move to the trading session under way.
+- The market crash button exists only in the simulation.
+- After a tab sleeps in the background, the ticks it missed are rebuilt from the prices the stream delivered meanwhile.
+
+**Simulation.** If Binance is unreachable, times out or blocks the region, the app starts a deterministic simulation and explains why. Add `?feed=sim` or `?feed=live` to the address to choose a source for one visit. The settings toggle remembers your choice. The browser checks below always use `?feed=sim`.
+
+The endpoints are `data-api.binance.vision` and `data-stream.binance.vision`, Binance's market-data-only hosts. Binance blocks some regions, including the United States. There the app runs the simulation.
+
 ## Find a pair
 
 Press **Ctrl / Cmd + K** and type `BTC/USDT`, `SOLUSDT`, `ETH-USDT` or `$PEPE`. Exact symbols appear first, even when a command also mentions the coin. Press **Enter** to select it. The four shortcuts show the current coin followed by favorites, with other markets filling any gaps.
@@ -51,11 +66,11 @@ Use **+** above Watchlist to open Markets. Filter by sector, **Memes** or **Star
 
 ## Try a trade
 
-1. Select **Memes** above the watchlist. It shows DOGE, PEPE, SHIB, WIF, BONK, FLOKI, TURBO, BRETT, PENGU and POPCAT. Return to **Watchlist** to see your own saved list. Use the arrows to sort by gain or loss.
+1. Select **Memes** above the watchlist. It shows DOGE, PEPE, SHIB, WIF, BONK, FLOKI, TURBO, BRETT, PENGU and POPCAT. A live session leaves out any Binance doesn't list. Return to **Watchlist** to see your own saved list. Use the arrows to sort by gain or loss.
 2. Pick **PEPE**, select **Buy** and choose **USDT** above the size field. Enter `100`. The estimated quantity follows the book and the fill cannot exceed 100 USDT. To lock the token count instead, switch back to **PEPE**. Review the total before submitting.
 3. Choose **View fill** after submitting a market order. The execution receipt shows the quantity taken at each price, weighted average, total cost and difference from the best quote. Select **Replay fill in Flow** to jump to the exact book used for the fill. Press **R** to return to the current quote.
-4. Choose DOGE, open **Exits**, enter 10 and link a stop and target. The pair reserves those ten tokens once. Trigger **Market crash** and inspect History. A stop can execute below its trigger if prices gap down. Clearing alert mode keeps the simulated price movement and fills.
-5. Open **Portfolio** to see the equity curve, allocation, realized and unrealized P&L. Export a CSV journal of the current account. Refreshing the page starts the simulation again.
+4. Choose DOGE, open **Exits**, enter 10 and link a stop and target. The pair reserves those ten tokens once. In the simulation, trigger **Market crash** and inspect History. A stop can execute below its trigger if prices gap down. Clearing alert mode keeps the simulated price movement and fills.
+5. Open **Portfolio** to see the equity curve, allocation, realized and unrealized P&L. Export a CSV journal of the current account. Refreshing the page starts a new paper session.
 
 ### How the cap works
 
@@ -65,7 +80,7 @@ Use **+** above Watchlist to open Markets. Filter by sector, **Memes** or **Star
 
 ### Prices and quantities
 
-Every pair has its own price tick and quantity step. The simulator uses `$` as a short display label for USDT. The table shows the increments used in this project. These are fictional exchange rules.
+Every pair has its own price tick and quantity step. The app uses `$` as a short display label for USDT. The table shows the simulation's increments, which are fictional exchange rules. In live mode each pair adopts Binance's price tick, and the quantity step follows from it.
 
 | Pair | Price tick in USDT | Quantity step |
 | --- | ---: | ---: |
@@ -86,7 +101,7 @@ The broker works in integer ticks and lots. The product of one tick and one lot 
 | Heatmap | Switch between sector groups, a treemap sized by market cap and a return ranking. Changing the time window updates the tiles, ranks and sparklines together. |
 | Radar | Pick a sector or filter the ranking by direction. Distance from the center measures the magnitude of the move. |
 | Portfolio | Select a ring segment to see its weight. Switch between the last 15 minutes, hour and session. Select a ledger entry for the full receipt. |
-| Atlas | Rotate the globe, choose a headline and inspect the price reaction. Arcs lead to a fictional venue in Singapore. The reaction window grows to five minutes as observations arrive. Replay an event to inspect its effect. |
+| Atlas | Rotate the globe, choose a headline and inspect the price reaction. Arcs lead to a fictional venue in Singapore. Live moves are pinned to the trading session under way. The reaction window grows to five minutes as observations arrive. Replay an event to inspect its effect. |
 | Flow | Freeze a liquidity snapshot on the chart or tape. Use the arrow keys to step through time and Home or End to inspect a boundary. Replay from any snapshot, or return to the latest book to prepare a limit order. |
 
 **Chart and research.** The volume profile recalculates on pan and zoom. POC marks the busiest price band. Compare overlays a second token and a synthetic basket. TOTAL covers all pairs, MEME covers the Memecoins cluster, SOL ECO covers the Solana cluster and DEFI covers decentralized finance. Their capitalization weights start at the opening marks. The broader Memes watchlist also includes Solana tokens. Lightning pins show fictional news and provide a direct route into replay.
@@ -158,6 +173,8 @@ Letter shortcuts pause while typing into a field. The ticker stops on hover or k
 
 | Module | Responsibility |
 | --- | --- |
+| [binance.ts](src/binance.ts), [feed.ts](src/feed.ts) and [live.ts](src/live.ts) | Binance REST and stream clients, the live session's history rebuilt from candles, retuned increments, simulation fallback, reconnects and tick clock |
+| [detect.ts](src/detect.ts) | Large moves detected in live prices, reported as headlines |
 | [market.ts](src/market.ts) | Seeded five-second observations for 37 crypto pairs, shared market and sector factors, token-specific noise, volume, catalysts, OHLCV aggregation and synthetic depth |
 | [broker.ts](src/broker.ts) | Pure TypeScript matching, USDT and token reservations, weighted cost basis, realized gains, unrealized mark-to-market and cancellation |
 | [flow.ts](src/flow.ts) and [volumeProfile.ts](src/volumeProfile.ts) | Trade direction, price bands, volume delta and a chart primitive drawn behind the visible candles |
@@ -178,11 +195,11 @@ Letter shortcuts pause while typing into a field. The ticker stops on hover or k
 | [pairSearch.ts](src/pairSearch.ts) and [WatchStar.tsx](src/WatchStar.tsx) | USDT aliases, filters, shared Memes list and watchlist editing across views |
 | [Layout.tsx](src/Layout.tsx), [Controls.tsx](src/Controls.tsx) and [style.css](src/style.css) | React panels, layout persistence, keyboard commands, dialogs, Tailwind utilities, responsive rules and theme variables |
 
-The exchange clock advances five simulated seconds every 1.6 real seconds. Replay plays 30 simulated seconds every 150 ms. A browser may throttle timers in a background tab. Live quote updates use the chart's incremental series API. The galaxy renders on demand, CSS animates the ticker, and sparklines sample less frequently than the ledger. All fonts are bundled.
+The simulated clock advances five seconds every 1.6 real seconds. The live clock follows real time and redraws the forming tick every second. Replay plays 30 simulated seconds every 150 ms. Quote updates use the chart's incremental series API. Depth bars, breadth ticks, radar blips, rolling digits, price flashes and the depth ribbon animate only `transform` and `opacity`, so the compositor runs them without repainting the page. The galaxy renders on demand, CSS animates the ticker, and sparklines sample less frequently than the ledger. The other views download while the page is idle. All fonts are bundled.
 
 ## Reproduce the browser checks
 
-With the production preview running on port 4173, use another shell. The scripts use Playwright Core with an installed Chromium. Set `CHROME` to the executable path when it differs from `/usr/bin/chromium`. Set `URL` to test a different local server.
+With the production preview running on port 4173, use another shell. The scripts use Playwright Core with an installed Chromium and open the simulation with `?feed=sim`, so results don't depend on the network. Set `CHROME` to the executable path when it differs from `/usr/bin/chromium`. Set `URL` to test a different local server.
 
 ```sh
 npm run check:flows

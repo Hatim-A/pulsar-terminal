@@ -37,7 +37,7 @@ import {
   inventory,
   summary,
 } from "./broker";
-import { depth, price, money, dir, pct, byId, time } from "./market";
+import { bookAt, price, money, dir, pct, byId, time } from "./market";
 import {
   set,
   useDesk,
@@ -49,6 +49,7 @@ import {
   inspectFill,
   removeOrder,
   tape,
+  live,
 } from "./store";
 import { Logo, Last } from "./Common";
 
@@ -66,9 +67,12 @@ export function Book() {
     useShallow(({ symbol, frame }) => ({ symbol, frame })),
   );
   const p = frame.quotes[symbol].p;
-  const book = depth(symbol, frame.t, p),
+  const book = bookAt(symbol, frame),
     { bids, asks } = book;
-  const [rows, count] = useState(5);
+  // A newly selected live pair shows the model until its first book arrives.
+  const waiting = live && frame.book?.id !== symbol;
+  const [height, count] = useState(5);
+  const rows = Math.min(height, asks.length, bids.length);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -93,12 +97,14 @@ export function Book() {
           >
             <i
               style={{
-                width:
+                transform:
+                  "scaleX(" +
                   Math.min(
-                    99,
-                    (92 * total) /
+                    0.99,
+                    (0.92 * total) /
                       Math.max(asks[rows - 1].total, bids[rows - 1].total),
-                  ) + "%",
+                  ).toFixed(4) +
+                  ")",
               }}
             />
             <span className={buy ? "up" : "down"}>{quote(symbol, p)}</span>
@@ -146,8 +152,9 @@ export function Book() {
           </div>
           <div
             ref={ref}
-            className="ladder"
+            className={"ladder" + (waiting ? " waiting" : "")}
             data-long={byId[symbol].precision > 6}
+            aria-busy={waiting}
           >
             {levels(asks)}
             <div className="spread flex items-center justify-between">
@@ -178,8 +185,19 @@ export function Book() {
               )}
               %
             </span>
-            <i style={{ flex: bids[rows - 1].total }} />
-            <i style={{ flex: asks[rows - 1].total }} />
+            <i className="share">
+              <i
+                style={{
+                  transform:
+                    "scaleX(" +
+                    (
+                      bids[rows - 1].total /
+                      (asks[rows - 1].total + bids[rows - 1].total)
+                    ).toFixed(4) +
+                    ")",
+                }}
+              />
+            </i>
             <span className="down">
               {100 -
                 Math.round(
@@ -242,7 +260,7 @@ export function Ticket() {
     validQty &&
     (draft.limit === undefined ||
       (Number.isInteger(draft.limit) && draft.limit > 0 && draft.limit <= 1e8));
-  const { asks, bids } = depth(symbol, frame.t, p);
+  const { asks, bids } = bookAt(symbol, frame);
   const fill = valid ? execution(draft, frame) : 0;
   // Marketable limits can improve on the limit. Otherwise show the resting reservation.
   const value = valid ? fill || (draft.limit ?? 0) * draft.qty : 0;
@@ -686,9 +704,10 @@ export function Portfolio() {
                           <span className="pl-meter" aria-hidden>
                             <i
                               style={{
-                                width:
-                                  Math.min(50, (Math.abs(pl) * 50) / largest) +
-                                  "%",
+                                transform:
+                                  "scaleX(" +
+                                  Math.min(1, Math.abs(pl) / largest).toFixed(4) +
+                                  ")",
                               }}
                             />
                           </span>

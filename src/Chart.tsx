@@ -74,6 +74,7 @@ const preferences = {
   enabled: [true, false, true, true, true, true, true],
 };
 const intervals = [1, 3, 5, 15, 30, 60];
+const palettes = new Map<string, string[]>();
 const tools = [
   Crosshair,
   TrendingUp,
@@ -99,7 +100,7 @@ function series(data: Bar[]) {
     ma = 0;
   return data.map((b, i) => {
     ema = 0.2 * b.close + 0.8 * ema;
-    if ((b.time - start) % 86400 === 0) sv = pv = 0;
+    if (b.time % 86400 === 0) sv = pv = 0;
     sv += b.volume;
     pv += ((b.high + b.low + b.close) / 3) * b.volume;
     ma += b.close - (data[i - 20]?.close ?? 0);
@@ -139,17 +140,24 @@ export default function Chart() {
   const p = frame.quotes[symbol].p,
     s = byId[symbol],
     change = dayMove(tape, symbol, frame.t);
+  // Reading custom properties forces a style recalculation of the whole page,
+  // so read them once per theme rather than on every price update.
   const colors = () => {
-    const css = getComputedStyle(el.current!);
-    return [
-      "--up",
-      "--down",
-      "--accent",
-      "--gold",
-      "--blue",
-      "--muted",
-      "--grid",
-    ].map((key) => css.getPropertyValue(key).trim());
+    let cached = palettes.get(theme);
+    if (!cached) {
+      const css = getComputedStyle(el.current!);
+      cached = [
+        "--up",
+        "--down",
+        "--accent",
+        "--gold",
+        "--blue",
+        "--muted",
+        "--grid",
+      ].map((key) => css.getPropertyValue(key).trim());
+      palettes.set(theme, cached);
+    }
+    return cached;
   };
   const sketch = useRef<SVGSVGElement>(null);
   const beacon = useRef<HTMLDivElement>(null);
@@ -288,8 +296,11 @@ export default function Chart() {
   useLayoutEffect(() => {
     const obj = plot.current!,
       { main, fill, volume, ema, vwap, sma } = obj;
-    const fresh = prev.current?.plot !== obj;
-    const full = fresh || prev.current?.t !== frame.t - 1;
+    const fresh = prev.current?.plot !== obj,
+      t0 = prev.current?.t;
+    // A live feed rewrites the forming frame every second. That frame and the
+    // next one only touch the last bar, so they update it in place.
+    const full = fresh || (t0 !== frame.t && t0 !== frame.t - 1);
     const [up, down] = colors();
     const items = full ? data : [last];
     const prices = items.map((b) => ({ ...b, value: b.close })),
@@ -632,9 +643,10 @@ export default function Chart() {
               Low <span className="num">{today.low.toFixed(s.precision)}</span>
             </div>
             <div className="day-range">
-              <i
+              <span
                 style={{
-                  left:
+                  transform:
+                    "translateX(" +
                     Math.min(
                       100,
                       Math.max(
@@ -643,9 +655,12 @@ export default function Chart() {
                           (today.high - today.low || 1)) *
                           100,
                       ),
-                    ) + "%",
+                    ).toFixed(2) +
+                    "%)",
                 }}
-              />
+              >
+                <i />
+              </span>
             </div>
             <div>
               High{" "}

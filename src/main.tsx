@@ -4,7 +4,6 @@ import {
   useRef,
   useEffect,
   useSyncExternalStore,
-  lazy,
   Suspense,
 } from "react";
 import "@fontsource/orbitron/latin-900.css";
@@ -26,19 +25,19 @@ import { Layout } from "./Layout";
 import { Header, Footer, Modal, keys } from "./Controls";
 import { Notice } from "./Motion";
 import "./polish.css";
-const Performance = lazy(() => import("./Performance"));
-const Radar = lazy(() => import("./Radar"));
+const Performance = preloadable(() => import("./Performance"));
+const Radar = preloadable(() => import("./Radar"));
 import "./deck.css";
 import "./navigation.css";
 import Boot from "./Boot";
-import { Preview, Galaxy, Heatmap } from "./Space";
+import { Preview, Galaxy, Heatmap, Scene } from "./Space";
 import Chart from "./Chart";
 import { Book, Ticket, Portfolio } from "./Trading";
 
 import { Spark } from "./Spark";
 import { useShallow } from "zustand/react/shallow";
-const Flow = lazy(() => import("./Flow"));
-const Atlas = lazy(() => import("./Atlas"));
+const Flow = preloadable(() => import("./Flow"));
+const Atlas = preloadable(() => import("./Atlas"));
 import "./bridge.css";
 import "./orbit.css";
 import "./studies.css";
@@ -48,6 +47,8 @@ import "./crypto.css";
 import "./finder.css";
 import { memeWatch } from "./pairSearch";
 import { Equity } from "./Equity";
+import { FeedNotice } from "./FeedStatus";
+import { preloadable, preloadWhenIdle } from "./preload";
 const mobileScreen = matchMedia("(max-width:959px)");
 function subscribeMobile(change: () => void) {
   mobileScreen.addEventListener("change", change);
@@ -189,6 +190,7 @@ function App() {
     useShallow(({ overlay, toast, view }) => ({ overlay, toast, view })),
   );
   useEffect(() => {
+    preloadWhenIdle([Performance, Radar, Flow, Atlas, Scene]);
     const stop = start();
     window.addEventListener("keydown", keys);
     return () => {
@@ -241,6 +243,7 @@ function App() {
       <Footer />
       {overlay && <Modal key={overlay} />}
       <Notice message={toast} />
+      <FeedNotice />
     </MotionConfig>
   );
 }

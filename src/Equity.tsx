@@ -106,7 +106,10 @@ export function Breadth() {
           <i
             key={i}
             className={v === 0 ? "muted" : dir(v)}
-            style={{ height: 44 + Math.min(56, Math.abs(v) * 18) + "%" }}
+            style={{
+              transform:
+                "scaleY(" + (0.44 + Math.min(0.56, Math.abs(v) * 0.18)).toFixed(3) + ")",
+            }}
           />
         ))}
       </span>

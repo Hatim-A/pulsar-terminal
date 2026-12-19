@@ -47,6 +47,8 @@ import {
   crash,
   replay,
   seek,
+  latestNews,
+  live,
   toggleSound,
   submit,
   type View,
@@ -63,6 +65,7 @@ import { motion } from "framer-motion";
 import { benchmarkFor } from "./studies";
 import { Ticker } from "./Benchmarks";
 import { Session, Breadth } from "./Equity";
+import { MarketSource } from "./FeedStatus";
 
 export const open = (overlay: string) =>
   set({ overlay, unread: overlay === "alerts" ? false : get().unread });
@@ -190,7 +193,11 @@ export function Header() {
   return (
     <>
       <header>
-        <h1 className="sr-only">Pulsar simulated crypto terminal</h1>
+        <h1 className="sr-only">
+          {live
+            ? "Pulsar crypto paper trading on live prices"
+            : "Pulsar simulated crypto terminal"}
+        </h1>
         <button className="brand" onClick={() => navigate("Terminal")}>
           <img src="./pulsar.svg" alt="" />
           PULSAR
@@ -272,15 +279,17 @@ export function Header() {
             <RotateCcw />
             <span>Replay</span>
           </button>
-          <button
-            className="crash"
-            disabled={back}
-            onClick={() => (alarm ? set({ alarm: false }) : crash())}
-            title="Market crash"
-          >
-            <TriangleAlert />
-            <span>{alarm ? "Exit alert" : "Market crash"}</span>
-          </button>
+          {!live && (
+            <button
+              className="crash"
+              disabled={back}
+              onClick={() => (alarm ? set({ alarm: false }) : crash())}
+              title="Market crash"
+            >
+              <TriangleAlert />
+              <span>{alarm ? "Exit alert" : "Market crash"}</span>
+            </button>
+          )}
           <i />
           <button
             className="audio icon"
@@ -318,10 +327,25 @@ export function Header() {
   );
 }
 export function Footer() {
-  const s = useDesk();
-  const { frame, account, alarm, replay: back, playing, privateMode } = s;
+  const {
+    frame,
+    account,
+    alarm,
+    replay: back,
+    playing,
+    privateMode,
+  } = useDesk(
+    useShallow(({ frame, account, alarm, replay, playing, privateMode }) => ({
+      frame,
+      account,
+      alarm,
+      replay,
+      playing,
+      privateMode,
+    })),
+  );
   const { total, pnl } = summary(account, frame);
-  const news = tape.slice(0, frame.t + 1).findLast((f) => f.news);
+  const news = latestNews(frame.t);
   return (
     <>
       {back && (
@@ -354,7 +378,10 @@ export function Footer() {
           onClick={() => open("news")}
         >
           <Radio /> <b>News</b>
-          <span>{news?.news?.headline ?? "Opening auction complete"}</span>
+          <span>
+            {news?.headline ??
+              (live ? "Watching live prices for large moves" : "Opening auction complete")}
+          </span>
         </button>
         <button
           className="ml-auto"
@@ -500,7 +527,7 @@ export function Modal() {
           ] as [string, () => void, string],
         ]
       : []),
-    ["Market crash", crash],
+    ...(live ? [] : [["Market crash", crash] as [string, () => void]]),
   ];
   const filter = (t: string) =>
     t.toLowerCase().includes(query.trim().toLowerCase());
@@ -568,7 +595,8 @@ export function Modal() {
         className="sheet"
       >
         <div className="heading">
-          {titles[overlay]} <small className="micro">Simulated</small>
+          {titles[overlay]}{" "}
+          <small className="micro">{live ? "Live prices" : "Simulated"}</small>
           <button className="icon ml-auto" title="Close" onClick={close}>
             <X />
           </button>
@@ -743,6 +771,7 @@ export function Modal() {
         )}
         {overlay === "settings" && (
           <div className="settings">
+            <MarketSource />
             <h4>Theme</h4>
             <div className="flex gap-2">
               {["Pulsar", "Solar", "Glacier"].map((t, i) => (
@@ -794,8 +823,9 @@ export function Modal() {
               </div>
             ))}
             <p>
-              All data and orders are simulated. Reload to restart this paper
-              session.
+              {live
+                ? "Prices are live. Orders are paper trades that never reach an exchange. Reload to restart this paper session."
+                : "All data and orders are simulated. Reload to restart this paper session."}
             </p>
             {import.meta.env.VITE_DOWNLOADS && (
               <div className="downloads">
@@ -830,12 +860,19 @@ export function Modal() {
                     {n!.headline}
                     <small className={dir(n!.shock)}>
                       {n!.id ?? sectors[n!.sector!] ?? "All sectors"} ·{" "}
-                      {pct(n!.shock * 100)} shock
+                      {pct(n!.shock * 100)} {live ? "move" : "shock"}
                     </small>
                   </span>
                 </div>
               ))}
-            <p>Simulated events · All times UTC</p>
+            <p>
+              {live
+                ? (latestNews(frame.t)
+                    ? "Large moves detected in live prices"
+                    : "No large moves yet. A coin that moves sharply in five minutes, or a sector or the whole market in fifteen, appears here") +
+                  " · All times UTC"
+                : "Simulated events · All times UTC"}
+            </p>
             <button
               className="option open-atlas"
               onClick={() => navigate("Atlas")}
@@ -863,7 +900,10 @@ export function Modal() {
                 </strong>
               </div>
             ))}
-            <p>Simulated USDT · Long only · Full fills · No fees</p>
+            <p>
+              {live ? "Paper USDT on live prices" : "Simulated USDT"} · Long
+              only · Full fills · No fees
+            </p>
           </div>
         )}
       </motion.div>

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useDesk, select, compareWith, tape } from "./store";
+import { FeedBadge } from "./FeedStatus";
 import { assets, dir, pct, price, quote, dayMove } from "./market";
 import { benchmarks, openingQuote, performanceLine, quoteFor } from "./studies";
 
@@ -62,10 +63,7 @@ export function Ticker() {
   }));
   return (
     <div className="ticker">
-      <div className="sim micro">
-        <i />
-        Simulated
-      </div>
+      <FeedBadge />
       <div className="benchmarks">
         {benchmarks.map(({ id }) => {
           const p = quoteFor(frame, id),

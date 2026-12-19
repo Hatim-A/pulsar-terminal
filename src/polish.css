@@ -182,8 +182,15 @@ section:hover {
   background: linear-gradient(90deg, var(--down), var(--border) 48%, var(--up));
   border-radius: 10px;
 }
+/* The carrier spans the track, so a percentage translate maps onto it. */
+.day-range > span {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.75s;
+}
 .day-range i {
   position: absolute;
+  left: 0;
   top: 50%;
   translate: -50% -50%;
   width: 7px;
@@ -193,7 +200,6 @@ section:hover {
   box-shadow:
     0 0 0 2px var(--panel),
     0 0 10px var(--ink);
-  transition: left 0.75s;
 }
 .dial,
 .quote .dial {
@@ -213,6 +219,39 @@ section:hover {
   line-height: 1.31;
   white-space: pre;
 }
+.flash {
+  position: relative;
+  display: inline-block;
+}
+.flash::after {
+  content: attr(data-digits);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.flash.up::after {
+  color: var(--up);
+}
+.flash.down::after {
+  color: var(--down);
+}
+.flash.a::after {
+  animation: flash-a 0.65s;
+}
+.flash.b::after {
+  animation: flash-b 0.65s;
+}
+@keyframes flash-a {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes flash-b {
+  from {
+    opacity: 1;
+  }
+}
 .rise {
   animation: digits-up 0.38s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
@@ -222,7 +261,6 @@ section:hover {
 @keyframes digits-up {
   from {
     transform: translateY(12%);
-    color: var(--up);
   }
   to {
     transform: translateY(0);
@@ -231,7 +269,6 @@ section:hover {
 @keyframes digits-down {
   from {
     transform: translateY(-12%);
-    color: var(--down);
   }
   to {
     transform: translateY(0);
@@ -259,7 +296,7 @@ section:hover {
     var(--down),
     color-mix(in srgb, var(--down) 68%, transparent)
   );
-  transition: width 0.56s cubic-bezier(0.25, 0.7, 0.2, 1);
+  transition: transform 0.56s cubic-bezier(0.25, 0.7, 0.2, 1);
 }
 .bids .bookline i {
   background: linear-gradient(
@@ -297,7 +334,7 @@ section:hover {
 .ribbon + .ratio {
   height: 30px;
 }
-.ribbon + .ratio i {
+.ribbon + .ratio .share {
   height: 3px;
 }
 .spread {
@@ -479,5 +516,84 @@ section:hover {
   }
   .dial .window {
     overflow: visible;
+  }
+}
+
+/* Market data source. The badge doubles as the way into its settings. */
+button.sim {
+  flex: none;
+  text-align: left;
+}
+button.sim:hover {
+  filter: brightness(1.15);
+}
+.sim[data-feed="live"] {
+  color: var(--up);
+  background: color-mix(in srgb, var(--up) 9%, transparent);
+}
+.sim[data-feed="connecting"],
+.sim[data-feed="stale"] {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 9%, transparent);
+}
+.sim[data-feed="offline"] {
+  color: var(--down);
+  background: color-mix(in srgb, var(--down) 10%, transparent);
+}
+.sim[data-feed]:not([data-feed="sim"]) i,
+.feed-dot[data-feed] {
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+.sim[data-feed="offline"] i:after,
+.sim[data-feed="stale"] i:after {
+  animation-duration: 0.9s;
+}
+.feed-source {
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+.feed-dot[data-feed="live"] {
+  color: var(--up);
+}
+.feed-dot[data-feed="connecting"],
+.feed-dot[data-feed="stale"] {
+  color: var(--gold);
+}
+.feed-dot[data-feed="offline"] {
+  color: var(--down);
+}
+.settings .feed-note {
+  margin: 10px 0 4px;
+  line-height: 1.5;
+}
+/* A newly watched pair shows the model book, dimmed, until the exchange's
+   arrives a moment later. */
+.ladder {
+  transition: opacity 0.25s;
+}
+.ladder.waiting {
+  opacity: 0.45;
+}
+/* The depth ribbon crossfades between books. */
+.ribbon svg {
+  position: absolute;
+  inset: 0;
+}
+.ribbon-shape.in {
+  animation: ribbon-in 0.42s ease-out;
+}
+.ribbon-shape.out {
+  opacity: 0;
+  animation: ribbon-out 0.42s ease-out;
+}
+@keyframes ribbon-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ribbon-out {
+  from {
+    opacity: 1;
   }
 }

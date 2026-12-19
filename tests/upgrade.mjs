@@ -15,7 +15,7 @@ try {
     errors.push(e.message);
   });
   page.setDefaultTimeout(35000);
-  await page.goto(process.env.URL || "http://localhost:4173/");
+  await page.goto((process.env.URL || "http://localhost:4173/") + "?feed=sim");
   const widths = (process.env.WIDTHS || "1440,390,1024,320")
     .split(",")
     .map(Number);

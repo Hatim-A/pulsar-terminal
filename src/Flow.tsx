@@ -16,7 +16,7 @@ import {
   CircleDot,
   Layers,
 } from "lucide-react";
-import { useDesk, set, tape, seek, select } from "./store";
+import { useDesk, set, tape, seek, select, live } from "./store";
 import {
   time,
   quote,
@@ -27,6 +27,7 @@ import {
   assets,
   byId,
   dayMove,
+  bookAt,
 } from "./market";
 import { Logo } from "./Common";
 import { prefillLimit } from "./priceActions";
@@ -162,6 +163,19 @@ const layers = [
   ["trades", "Bubbles", CircleDot],
   ["volume", "Profile", ChartNoAxesColumn],
 ] as const;
+// Two bars that share the track. They scale rather than resize, so the
+// compositor animates them.
+function Split({ share }: { share: number }) {
+  const scale = (n: number) => ({
+    transform: "scaleX(" + (Number.isFinite(n) ? n : 0.5).toFixed(4) + ")",
+  });
+  return (
+    <>
+      <i style={scale(share)} />
+      <i style={scale(1 - share)} />
+    </>
+  );
+}
 export default function Flow() {
   const symbol = useDesk((s) => s.symbol),
     frame = useDesk((s) => s.frame),
@@ -188,7 +202,10 @@ export default function Flow() {
       : Math.max(0, Math.min(points.length - 1, cursor - points[0].tick));
   const row = points[i],
     latest = points.at(-1)!;
-  const { bids, asks } = row.book;
+  // History uses the book model. At the live edge a live session shows the
+  // exchange's own book once it has arrived.
+  const exchange = live && cursor === null && frame.book?.id === symbol;
+  const { bids, asks } = exchange ? bookAt(symbol, frame) : row.book;
   const bid = bids.at(-1)!.total,
     ask = asks.at(-1)!.total;
   const bidPct = Math.round((100 * bid) / (bid + ask));
@@ -349,10 +366,13 @@ export default function Flow() {
               <b>Liquidity</b> Brighter cells mark larger resting orders on
               either side of the book. Earlier quotes fade by 23% every five
               seconds.
+              {live &&
+                " Binance's public stream keeps no book history, so these cells come from a model around each price."}
             </p>
             <p>
               <b>Price &amp; volume</b> The line traces the last price. Each
-              bubble and bar represents five seconds of simulated trading.
+              bubble and bar represents five seconds of{" "}
+              {live ? "trading on Binance" : "simulated trading"}.
               Larger means higher volume. When space is tight, only the largest
               bubbles in each group appear. Green marks an uptick, red a
               downtick. Flat prices keep the last direction.
@@ -409,8 +429,7 @@ export default function Flow() {
               </span>
             </div>
             <div className="flow-ratio">
-              <i style={{ width: (100 * d.up) / d.total + "%" }} />
-              <i style={{ width: (100 * d.down) / d.total + "%" }} />
+              <Split share={d.up / d.total} />
             </div>
           </div>
         </div>
@@ -422,7 +441,9 @@ export default function Flow() {
             ? "Pinned book"
             : over !== null
               ? "Book snapshot"
-              : "Order book"}
+              : live && !exchange
+                ? "Book model"
+                : "Order book"}
           <time className="ml-auto">{time(row.tick, true)} UTC</time>
         </div>
         <div className="snap-content">
@@ -434,14 +455,13 @@ export default function Flow() {
             <span className="up">
               Bids <b className="num">{bidPct}%</b>
             </span>
-            <small>16 levels</small>
+            <small>{Math.min(bids.length, asks.length)} levels</small>
             <span className="down">
               <b className="num">{100 - bidPct}%</b> Asks
             </span>
           </div>
           <div className="flow-ratio">
-            <i style={{ width: bidPct + "%" }} />
-            <i style={{ width: 100 - bidPct + "%" }} />
+            <Split share={bidPct / 100} />
           </div>
           <button
             className="flow-replay"
