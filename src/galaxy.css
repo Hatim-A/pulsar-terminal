@@ -189,16 +189,19 @@
   width: 100%;
 }
 .galaxy .stock-info .chosen {
-  background: var(--primary);
-  color: white;
   border: none;
   min-height: 36px;
-  font-weight: 600;
   padding-inline: 16px;
 }
-:root[data-theme="Solar"] .galaxy .stock-info .chosen,
-:root[data-theme="Glacier"] .galaxy .stock-info .chosen {
-  color: #120f15;
+/* Galaxy and Heatmap share one filled trade action with readable contrast. */
+.space .stock-info .chosen {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--deep);
+  font-weight: 650;
+}
+.space .stock-info .chosen:hover {
+  filter: brightness(1.08);
 }
 .preview .mini-stars circle {
   filter: drop-shadow(0 0 4px currentColor);
