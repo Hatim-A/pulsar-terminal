@@ -42,7 +42,11 @@ export default function Atlas() {
         <div className="no-data flex-col">
           <Globe2 size={38} />
           No reports yet at {time(frame.t)} UTC.{" "}
-          {live && <small>Large moves in live prices appear here as they happen.</small>}
+          {live && (
+            <small>
+              Large moves in live prices appear here as they happen.
+            </small>
+          )}
           {(!live || frame.t < tape.length - 1) && (
             <button
               className="option"

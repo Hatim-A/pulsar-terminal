@@ -8,8 +8,7 @@ export function preloadable<P extends object>(
 ) {
   let loaded: ComponentType<P> | undefined;
   let pending: Promise<unknown> | undefined;
-  const fetch = () =>
-    (pending ??= load().then((m) => (loaded = m.default)));
+  const fetch = () => (pending ??= load().then((m) => (loaded = m.default)));
   const Lazy = lazy(() => fetch().then(() => ({ default: loaded! })));
   function View(props: P) {
     return createElement(loaded ?? Lazy, props);

@@ -84,30 +84,24 @@ async function live(): Promise<Source> {
   const { signal } = controller;
   try {
     const now = Date.now();
-    const epoch =
-      Math.floor((now / 1000 - HISTORY_HOURS * 3600) / 3600) * 3600;
+    const epoch = Math.floor((now / 1000 - HISTORY_HOURS * 3600) / 3600) * 3600;
     const ids = assets.map((a) => a.id);
-    // Ask for every history at once. Unlisted pairs fail on their own.
-    const history = new Map(
-      ids.map((id) => [
-        id,
-        klines(id, "1m", epoch * 1000, signal).catch((e: Error) => e),
-      ]),
-    );
+    // Check listings first: Binance's error replies carry no CORS header, so
+    // a request for an unlisted pair would surface as a console error.
     const present = await listed(ids, signal);
     if (present.length < ids.length / 2)
       throw new FeedError("Binance lists too few of these pairs", "server");
-    const [filters, days] = await Promise.all([
+    const [filters, days, history] = await Promise.all([
       exchangeInfo(present, signal),
       tradingDay(present, signal),
+      Promise.all(present.map((id) => klines(id, "1m", epoch * 1000, signal))),
     ]);
     const candles: Record<string, Candle[]> = {};
-    for (const id of present) {
-      const rows = await history.get(id)!;
-      if (rows instanceof Error) throw rows;
-      if (filters[id]?.status === "TRADING" && days[id] && rows.length)
-        candles[id] = rows;
-    }
+    present.forEach((id, i) => {
+      // A pair on break keeps its last price but has no recent candles.
+      if (filters[id]?.status === "TRADING" && days[id] && history[i].length)
+        candles[id] = history[i];
+    });
     const missing = ids.filter((id) => !candles[id]);
     if (missing.length > ids.length / 2)
       throw new FeedError("Binance lists too few of these pairs", "server");
@@ -187,9 +181,7 @@ export function build(
       // Waypoints at the start, a third, two thirds and the end of the minute.
       const span = (ticks - 1) / 11;
       const points =
-        end >= open
-          ? [open, low, high, end]
-          : [open, high, low, end];
+        end >= open ? [open, low, high, end] : [open, high, low, end];
       const at = [0, 4 * span, 8 * span, 11 * span];
       for (let i = 0; i < ticks; i++) {
         let k = 0;
@@ -197,7 +189,10 @@ export function build(
         const width = at[k + 1] - at[k];
         const f = width > 0 ? Math.min(1, (i - at[k]) / width) : 1;
         const tick = minute * 12 + i;
-        p[tick] = Math.max(1, Math.round(points[k] + (points[k + 1] - points[k]) * f));
+        p[tick] = Math.max(
+          1,
+          Math.round(points[k] + (points[k + 1] - points[k]) * f),
+        );
         v[tick] = Math.round(total + (lots * (i + 1)) / ticks);
       }
       total += lots;

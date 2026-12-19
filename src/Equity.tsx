@@ -108,7 +108,9 @@ export function Breadth() {
             className={v === 0 ? "muted" : dir(v)}
             style={{
               transform:
-                "scaleY(" + (0.44 + Math.min(0.56, Math.abs(v) * 0.18)).toFixed(3) + ")",
+                "scaleY(" +
+                (0.44 + Math.min(0.56, Math.abs(v) * 0.18)).toFixed(3) +
+                ")",
             }}
           />
         ))}

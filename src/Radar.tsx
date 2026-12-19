@@ -1,5 +1,5 @@
 import { quote } from "./market";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Radio,
   ChartNoAxesCombined,
@@ -9,7 +9,8 @@ import {
   Focus,
   Crosshair,
 } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
+import { useFlip } from "./flip";
 import { byId, sectors, windowStart, dir, pct, time } from "./market";
 import { tape, useDesk, select } from "./store";
 import { radarData, sampleSeries } from "./analytics";
@@ -31,6 +32,8 @@ const position = (a: number, d: number) => {
   return { "--x": x.toFixed(2), "--y": y.toFixed(2) };
 };
 const captions = sectors;
+// The farthest a blip sits from the center, out of 600.
+const REACH = 242;
 function rangeTitle(span: number) {
   return span ? span + "m" : "Day";
 }
@@ -52,10 +55,17 @@ function Dial({
     () => radarData(tape, frame.t, span),
     [span, frame],
   );
-  const reduced = useReducedMotion();
   const distance = (v: number) => 70 + (Math.abs(v) / ceiling) * 172;
   const active = rows.find((row) => row.s.id === symbol)!;
   const tip = polar(active.angle, distance(active.value));
+  // The needle turns the short way when the selection changes.
+  const [needle, setNeedle] = useState({ id: symbol, angle: active.angle });
+  let angle = needle.angle;
+  if (needle.id !== symbol) {
+    angle =
+      active.angle + 360 * Math.round((needle.angle - active.angle) / 360);
+    setNeedle({ id: symbol, angle });
+  }
   const replay = useDesk((s) => s.replay);
   return (
     <div className="scope-wrap">
@@ -153,17 +163,18 @@ function Dial({
               />
             );
           })}
-          <motion.line
-            x1={300}
-            y1={300}
-            initial={false}
-            animate={{ x2: tip.x, y2: tip.y }}
-            transition={{ duration: reduced ? 0 : 0.35 }}
-            stroke="var(--accent)"
-            strokeDasharray="3 4"
-            strokeWidth="1.6"
-          />
         </svg>
+        {/* An HTML needle, so its turn and reach animate on the compositor. */}
+        <div
+          className="needle"
+          aria-hidden="true"
+          style={
+            {
+              "--angle": angle + "deg",
+              "--reach": (distance(active.value) / REACH).toFixed(4),
+            } as CSSProperties
+          }
+        />
         {rows.map(({ s, angle, value }) => (
           <button
             className={
@@ -237,8 +248,10 @@ export default function Radar() {
           ? b.value - a.value
           : a.value - b.value,
     );
-  // Measure row positions only when the ranking changes, not on every price.
+  // Rows slide only when the ranking changes, not on every price.
   const rankOrder = list.map(({ s }) => s.id).join();
+  const ranks = useRef<HTMLDivElement>(null);
+  useFlip(ranks, rankOrder, reduced ? 0 : 360);
   const avgs = sectors.map((_, i) => {
     const sector = rows.filter((r) => r.s.sector === i);
     return sector.reduce((sum, r) => sum + r.value, 0) / sector.length;
@@ -288,15 +301,13 @@ export default function Radar() {
             </button>
           ))}
         </div>
-        <div className="rank-scroll">
+        <div className="rank-scroll" ref={ranks}>
           {!list.length && (
             <div className="no-data">No {order.toLowerCase()} assets</div>
           )}
           {list.map(({ s, value }, i) => (
-            <motion.button
-              layout="position"
-              layoutDependency={rankOrder}
-              transition={{ duration: reduced ? 0 : 0.36 }}
+            <button
+              data-flip={s.id}
               className={s.id === symbol ? "marked" : ""}
               onClick={() => choose(s.id)}
               key={s.id}
@@ -308,7 +319,7 @@ export default function Radar() {
                 {value < 0 ? <ArrowDownRight /> : <ArrowUpRight />}
                 {pct(value)}
               </span>
-            </motion.button>
+            </button>
           ))}
         </div>
       </section>

@@ -1,11 +1,4 @@
-import {
-  useState,
-  useMemo,
-  useEffect,
-  useRef,
-  Suspense,
-  memo,
-} from "react";
+import { useState, useMemo, useEffect, useRef, Suspense, memo } from "react";
 import {
   ArrowUpRight,
   Orbit,
@@ -272,7 +265,8 @@ export function Preview() {
         </motion.g>
       </svg>
       <div className="space-foot">
-        {assets.length} coins <i /> {sectors.length} sectors <ChevronRight className="ml-auto" size={14} />
+        {assets.length} coins <i /> {sectors.length} sectors{" "}
+        <ChevronRight className="ml-auto" size={14} />
       </div>
     </button>
   );

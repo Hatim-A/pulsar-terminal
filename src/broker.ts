@@ -106,10 +106,7 @@ export function sizeFor(a: Account, r: Request, f: Frame, percent: number) {
     return Number.isSafeInteger(r.limit) && r.limit >= 1 && r.limit <= 1e8
       ? cap
       : 0;
-  return Math.min(
-    cap,
-    bookAt(r.symbol, f).bids.at(-1)!.total,
-  );
+  return Math.min(cap, bookAt(r.symbol, f).bids.at(-1)!.total);
 }
 // Walk the displayed ladder. Each snapshot is independent and fills are all-or-none.
 type Leg = { p: number; size: number; take: number };

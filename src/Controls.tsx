@@ -380,7 +380,9 @@ export function Footer() {
           <Radio /> <b>News</b>
           <span>
             {news?.headline ??
-              (live ? "Watching live prices for large moves" : "Opening auction complete")}
+              (live
+                ? "Watching live prices for large moves"
+                : "Opening auction complete")}
           </span>
         </button>
         <button

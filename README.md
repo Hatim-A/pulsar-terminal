@@ -66,7 +66,7 @@ Use **+** above Watchlist to open Markets. Filter by sector, **Memes** or **Star
 
 ## Try a trade
 
-1. Select **Memes** above the watchlist. It shows DOGE, PEPE, SHIB, WIF, BONK, FLOKI, TURBO, BRETT, PENGU and POPCAT. A live session leaves out any Binance doesn't list. Return to **Watchlist** to see your own saved list. Use the arrows to sort by gain or loss.
+1. Select **Memes** above the watchlist. It shows DOGE, PEPE, SHIB, WIF, BONK, FLOKI, TURBO, BRETT, PENGU and POPCAT. A live session leaves out any pair that isn't trading on Binance. Return to **Watchlist** to see your own saved list. Use the arrows to sort by gain or loss.
 2. Pick **PEPE**, select **Buy** and choose **USDT** above the size field. Enter `100`. The estimated quantity follows the book and the fill cannot exceed 100 USDT. To lock the token count instead, switch back to **PEPE**. Review the total before submitting.
 3. Choose **View fill** after submitting a market order. The execution receipt shows the quantity taken at each price, weighted average, total cost and difference from the best quote. Select **Replay fill in Flow** to jump to the exact book used for the fill. Press **R** to return to the current quote.
 4. Choose DOGE, open **Exits**, enter 10 and link a stop and target. The pair reserves those ten tokens once. In the simulation, trigger **Market crash** and inspect History. A stop can execute below its trigger if prices gap down. Clearing alert mode keeps the simulated price movement and fills.
@@ -190,12 +190,13 @@ Letter shortcuts pause while typing into a field. The ticker stops on hover or k
 | [Planet.tsx](src/Planet.tsx), [singularity.ts](src/singularity.ts) and [treemap.ts](src/treemap.ts) | Seeded shader terrain, orbital rings, gravitational lensing artwork and an aspect-aware partition of market capitalization |
 | [analytics.ts](src/analytics.ts), [Radar.tsx](src/Radar.tsx) and [Performance.tsx](src/Performance.tsx) | Windowed returns, sector breadth, transaction-aware equity sampling and inspectable allocation weights |
 | [Motion.tsx](src/Motion.tsx), [Trace.tsx](src/Trace.tsx) and [Timeline.tsx](src/Timeline.tsx) | Quote changes, cumulative depth, SVG traces, event markers and replay controls |
+| [preload.ts](src/preload.ts) and [flip.ts](src/flip.ts) | Views that download while the page is idle, and reordered rows that slide on the compositor |
 | [Exits.tsx](src/Exits.tsx) and [journal.ts](src/journal.ts) | Linked sell exits, reward and risk preview, CSV journal of open orders, fills and cancellations |
 | [Atlas.tsx](src/Atlas.tsx), [Earth.tsx](src/Earth.tsx) and [events.ts](src/events.ts) | Interactive globe, news filters, price reaction measurement and event replay |
 | [pairSearch.ts](src/pairSearch.ts) and [WatchStar.tsx](src/WatchStar.tsx) | USDT aliases, filters, shared Memes list and watchlist editing across views |
 | [Layout.tsx](src/Layout.tsx), [Controls.tsx](src/Controls.tsx) and [style.css](src/style.css) | React panels, layout persistence, keyboard commands, dialogs, Tailwind utilities, responsive rules and theme variables |
 
-The simulated clock advances five seconds every 1.6 real seconds. The live clock follows real time and redraws the forming tick every second. Replay plays 30 simulated seconds every 150 ms. Quote updates use the chart's incremental series API. Depth bars, breadth ticks, radar blips, rolling digits, price flashes and the depth ribbon animate only `transform` and `opacity`, so the compositor runs them without repainting the page. The galaxy renders on demand, CSS animates the ticker, and sparklines sample less frequently than the ledger. The other views download while the page is idle. All fonts are bundled.
+The simulated clock advances five seconds every 1.6 real seconds. The live clock follows real time and redraws the forming tick every second. Replay plays 30 simulated seconds every 150 ms. Quote updates use the chart's incremental series API. Depth bars, breadth ticks, radar blips and the radar needle, rolling digits, price flashes and the depth ribbon animate only `transform` and `opacity`, so the compositor runs them without repainting the page. Radar's ranking slides reordered rows with a transform animation from [flip.ts](src/flip.ts) instead of animating layout in script. The galaxy renders on demand, CSS animates the ticker, and sparklines sample less frequently than the ledger. The other views download while the page is idle. All fonts are bundled.
 
 ## Reproduce the browser checks
 

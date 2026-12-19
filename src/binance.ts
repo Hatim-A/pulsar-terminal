@@ -66,7 +66,15 @@ export type Candle = {
   volume: number;
 };
 // [openTime, open, high, low, close, volume, closeTime, quoteVolume, ...]
-export type RawKline = [number, string, string, string, string, string, ...unknown[]];
+export type RawKline = [
+  number,
+  string,
+  string,
+  string,
+  string,
+  string,
+  ...unknown[],
+];
 export const candle = (k: RawKline): Candle => ({
   time: k[0],
   open: Number(k[1]),

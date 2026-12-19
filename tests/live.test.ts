@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MICRO, byId, setClock, type Book, type Quote } from "../src/market";
 import { LiveFeed, type Status } from "../src/live";
-import { FeedError, call, decimals, exchangeInfo, listed } from "../src/binance";
+import {
+  FeedError,
+  call,
+  decimals,
+  exchangeInfo,
+  listed,
+} from "../src/binance";
 
 class FakeSocket {
   static OPEN = 1;
@@ -82,9 +88,15 @@ it("turns one-second candles into the app's quotes, once a second", () => {
       "dogeusdt@kline_1s/btcusdt@kline_1s/dogeusdt@depth20@100ms",
   );
   socket.open();
-  socket.emit("dogeusdt@kline_1s", kline("DOGEUSDT", second(100), "0.21003", "1000"));
+  socket.emit(
+    "dogeusdt@kline_1s",
+    kline("DOGEUSDT", second(100), "0.21003", "1000"),
+  );
   // The same second again: only the growth in volume counts.
-  socket.emit("dogeusdt@kline_1s", kline("DOGEUSDT", second(100), "0.21004", "1500"));
+  socket.emit(
+    "dogeusdt@kline_1s",
+    kline("DOGEUSDT", second(100), "0.21004", "1500"),
+  );
   expect(statuses).toEqual(["live"]);
   vi.advanceTimersByTime(1000);
   const [tick, quotes, book] = ticks.at(-1)!;
@@ -131,7 +143,11 @@ it("passes the watched book on at once and follows a new pair", () => {
     "SUBSCRIBE btcusdt@depth20@100ms",
   ]);
   // A book for the old pair arriving late is ignored.
-  socket.emit("dogeusdt@depth20@100ms", { lastUpdateId: 2, bids: [["0.2", "1"]], asks: [["0.3", "1"]] });
+  socket.emit("dogeusdt@depth20@100ms", {
+    lastUpdateId: 2,
+    bids: [["0.2", "1"]],
+    asks: [["0.3", "1"]],
+  });
   vi.advanceTimersByTime(1000);
   expect(ticks.at(-1)![2]).toBeUndefined();
 });
@@ -143,7 +159,10 @@ it("rebuilds the ticks a sleeping tab missed from the prices it received", () =>
   vi.advanceTimersByTime(1000);
   // Timers stop while messages keep arriving, one price per tick.
   ["0.201", "0.202", "0.203", "0.204"].forEach((close, i) =>
-    socket.emit("dogeusdt@kline_1s", kline("DOGEUSDT", second(101 + i, 2), close, "10")),
+    socket.emit(
+      "dogeusdt@kline_1s",
+      kline("DOGEUSDT", second(101 + i, 2), close, "10"),
+    ),
   );
   ticks = [];
   vi.setSystemTime(second(105, 0.5));
@@ -161,7 +180,10 @@ it("marks a quiet stream delayed, then reconnects with backoff", () => {
   feed.start();
   const socket = FakeSocket.all[0];
   socket.open();
-  socket.emit("btcusdt@kline_1s", kline("BTCUSDT", second(100), "96312.5", "1"));
+  socket.emit(
+    "btcusdt@kline_1s",
+    kline("BTCUSDT", second(100), "96312.5", "1"),
+  );
   vi.advanceTimersByTime(11000);
   expect(statuses).toEqual(["live", "stale"]);
   vi.advanceTimersByTime(20000);
@@ -190,8 +212,13 @@ it("explains why the exchange refused", async () => {
   vi.stubGlobal("fetch", answer(429));
   await expect(call("ping")).rejects.toMatchObject({ reason: "rate" });
   vi.stubGlobal("fetch", answer(400, { code: -1121, msg: "Invalid symbol." }));
-  await expect(call("ping")).rejects.toThrow("Binance answered 400: Invalid symbol.");
-  vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+  await expect(call("ping")).rejects.toThrow(
+    "Binance answered 400: Invalid symbol.",
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))),
+  );
   const error = (await call("ping").catch((e) => e)) as FeedError;
   expect(error).toBeInstanceOf(FeedError);
   expect(error.reason).toBe("network");
@@ -221,7 +248,9 @@ it("reads listings and price increments", async () => {
   expect(await exchangeInfo(["BTC"])).toEqual({
     BTC: { status: "TRADING", tickSize: "0.01000000", stepSize: "0.00001000" },
   });
-  expect(new URL(fetch.mock.calls[1][0]).searchParams.get("symbols")).toBe('["BTCUSDT"]');
+  expect(new URL(fetch.mock.calls[1][0]).searchParams.get("symbols")).toBe(
+    '["BTCUSDT"]',
+  );
   expect(decimals("0.01000000")).toBe(2);
   expect(decimals("1.00000000")).toBe(0);
   expect(decimals("0.00000001")).toBe(8);

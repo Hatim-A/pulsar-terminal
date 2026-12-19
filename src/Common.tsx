@@ -31,7 +31,8 @@ export function Last({ p, id }: { p: number; id: string }) {
       p,
       flash: get().replay
         ? ""
-        : (p > seen.p ? " up" : " down") + (seen.flash.endsWith(" a") ? " b" : " a"),
+        : (p > seen.p ? " up" : " down") +
+          (seen.flash.endsWith(" a") ? " b" : " a"),
     });
   const formatted = quote(id, p),
     tail = formatted.slice(-2);

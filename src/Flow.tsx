@@ -372,10 +372,10 @@ export default function Flow() {
             <p>
               <b>Price &amp; volume</b> The line traces the last price. Each
               bubble and bar represents five seconds of{" "}
-              {live ? "trading on Binance" : "simulated trading"}.
-              Larger means higher volume. When space is tight, only the largest
-              bubbles in each group appear. Green marks an uptick, red a
-              downtick. Flat prices keep the last direction.
+              {live ? "trading on Binance" : "simulated trading"}. Larger means
+              higher volume. When space is tight, only the largest bubbles in
+              each group appear. Green marks an uptick, red a downtick. Flat
+              prices keep the last direction.
             </p>
             <p>
               <b>Profile</b> The right edge totals token volume at each price.

@@ -1,4 +1,11 @@
-import { MICRO, byId, start, type Book, type Level, type Quote } from "./market";
+import {
+  MICRO,
+  byId,
+  start,
+  type Book,
+  type Level,
+  type Quote,
+} from "./market";
 import {
   STREAM,
   coinOf,
@@ -12,7 +19,11 @@ export type Status = "connecting" | "live" | "stale" | "offline";
 type Listener = {
   // Called about once a second with the tick the clock is in and every quote.
   // Ticks that closed while timers slept come first, in order, without a book.
-  tick(tick: number, quotes: Record<string, Quote>, book?: [string, Book]): void;
+  tick(
+    tick: number,
+    quotes: Record<string, Quote>,
+    book?: [string, Book],
+  ): void;
   status(status: Status): void;
 };
 type Running = { p: number; v: number; second: number; inSecond: number };
@@ -189,7 +200,10 @@ export class LiveFeed {
       this.setStatus("stale");
     // A socket can stay open, or keep opening, without data behind some
     // proxies. Start over.
-    if (this.socket && now - Math.max(this.heard, this.opened) > RECONNECT_AFTER)
+    if (
+      this.socket &&
+      now - Math.max(this.heard, this.opened) > RECONNECT_AFTER
+    )
       this.drop(this.socket);
     const tick = Math.floor((now / 1000 - start) / 5);
     for (let t = this.emitted; t < tick; t++) {

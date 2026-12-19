@@ -706,7 +706,9 @@ export function Portfolio() {
                               style={{
                                 transform:
                                   "scaleX(" +
-                                  Math.min(1, Math.abs(pl) / largest).toFixed(4) +
+                                  Math.min(1, Math.abs(pl) / largest).toFixed(
+                                    4,
+                                  ) +
                                   ")",
                               }}
                             />

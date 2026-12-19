@@ -183,6 +183,32 @@
   top: -2px;
   left: calc(50% - 2px);
 }
+/* Positions are out of 600 across a scope of min(100cqw, 100cqh). */
+.needle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(242 * min(1cqw, 1cqh) / 6);
+  height: 2px;
+  margin-top: -1px;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: rotate(var(--angle));
+  transition: transform 0.64s cubic-bezier(0.18, 0.72, 0.26, 1);
+}
+.needle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 3px,
+    transparent 3px 7px
+  );
+  transform: translateX(calc((var(--reach) - 1) * 100%));
+  transition: transform 0.64s cubic-bezier(0.18, 0.72, 0.26, 1);
+}
 .blip,
 .arc-label,
 .target-id {
@@ -660,6 +686,10 @@
 @media (prefers-reduced-motion: reduce) {
   .scan {
     display: none;
+  }
+  .needle,
+  .needle::before {
+    transition: none;
   }
   .trace-line {
     stroke-dashoffset: 0;

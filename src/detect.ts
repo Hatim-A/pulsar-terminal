@@ -11,8 +11,7 @@ const SPACING = 60;
 
 const verbs = (move: number) => {
   const size = Math.abs(move);
-  if (move > 0)
-    return size >= 6 ? "surges" : size >= 3 ? "jumps" : "rises";
+  if (move > 0) return size >= 6 ? "surges" : size >= 3 ? "jumps" : "rises";
   return size >= 6 ? "plunges" : size >= 3 ? "slides" : "falls";
 };
 const span = (ticks: number) => (ticks === SHORT ? "five" : "fifteen");
@@ -49,7 +48,9 @@ export function detector() {
     let best: { key: string; score: number; news: Omit<News, "tick"> } | null =
       null;
     sectors.forEach((name, i) => {
-      const members = assets.flatMap((s, j) => (s.sector === i ? [long[j]] : []));
+      const members = assets.flatMap((s, j) =>
+        s.sector === i ? [long[j]] : [],
+      );
       if (members.length < 2) return;
       const move = members.reduce((a, b) => a + b, 0) / members.length;
       const score = Math.abs(move) / 2;
@@ -74,7 +75,11 @@ export function detector() {
     for (const s of assets) {
       const move = change(s.id, SHORT);
       const score = Math.abs(move) / threshold(s.beta);
-      if (score >= 1 && ready(s.id, t, COOLDOWN.coin) && (!best || score > best.score))
+      if (
+        score >= 1 &&
+        ready(s.id, t, COOLDOWN.coin) &&
+        (!best || score > best.score)
+      )
         best = {
           key: s.id,
           score,

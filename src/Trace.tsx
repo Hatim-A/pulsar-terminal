@@ -10,7 +10,11 @@ function clockTicks(first: number, last: number) {
   const ticks: number[] = [];
   // Round in day ticks, since tick zero may fall at any whole hour.
   const shift = dayOffset % step;
-  for (let t = Math.ceil((first + shift) / step) * step - shift; t <= last; t += step)
+  for (
+    let t = Math.ceil((first + shift) / step) * step - shift;
+    t <= last;
+    t += step
+  )
     ticks.push(t);
   return ticks.length ? ticks : first === last ? [first] : [first, last];
 }

@@ -43,11 +43,13 @@ export function FeedBadge() {
 export function FeedNotice() {
   useEffect(() => {
     const message = feedInfo.fallback
-      ? "Live prices unavailable · " + feedInfo.fallback + " · Running the simulation"
+      ? "Live prices unavailable · " +
+        feedInfo.fallback +
+        " · Running the simulation"
       : feedInfo.missing.length
-        ? feedInfo.missing.join(" and ") +
-          (feedInfo.missing.length > 1 ? " are" : " is") +
-          " not listed on Binance and left this session"
+        ? new Intl.ListFormat("en").format(feedInfo.missing) +
+          (feedInfo.missing.length > 1 ? " aren't" : " isn't") +
+          " trading on Binance and left this session"
         : "";
     if (!message) return;
     const timer = setTimeout(() => notify(message), 2200);

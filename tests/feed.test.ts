@@ -14,7 +14,13 @@ import { report } from "../src/events";
 import type { Candle } from "../src/binance";
 
 const epoch = Date.UTC(2026, 11, 19, 12) / 1000;
-const minute = (m: number, open: number, high: number, low: number, close: number): Candle => ({
+const minute = (
+  m: number,
+  open: number,
+  high: number,
+  low: number,
+  close: number,
+): Candle => ({
   time: (epoch + m * 60) * 1000,
   open,
   high,
@@ -27,12 +33,30 @@ it("rebuilds five-second ticks that redraw each one-minute candle", () => {
   setClock(epoch);
   const candles = Array.from({ length: 31 }, (_, m) =>
     m % 2
-      ? minute(m, 0.2 + m / 1e4, 0.2011 + m / 1e4, 0.1985 + m / 1e4, 0.1992 + m / 1e4)
-      : minute(m, 0.2 + m / 1e4, 0.2013 + m / 1e4, 0.1989 + m / 1e4, 0.2008 + m / 1e4),
+      ? minute(
+          m,
+          0.2 + m / 1e4,
+          0.2011 + m / 1e4,
+          0.1985 + m / 1e4,
+          0.1992 + m / 1e4,
+        )
+      : minute(
+          m,
+          0.2 + m / 1e4,
+          0.2013 + m / 1e4,
+          0.1989 + m / 1e4,
+          0.2008 + m / 1e4,
+        ),
   );
   const now = (epoch + 30 * 60 + 17) * 1000;
   const day = { open: 0.19, high: 0.25, low: 0.18, last: 0.2, volume: 90000 };
-  const frames = build({ DOGE: candles }, epoch, now, { DOGE: day }, () => undefined);
+  const frames = build(
+    { DOGE: candles },
+    epoch,
+    now,
+    { DOGE: day },
+    () => undefined,
+  );
   const { scale } = byId.DOGE;
   const at = (v: number) => Math.round(v * scale);
   // Thirty closed minutes and four ticks of the forming one.
@@ -64,7 +88,13 @@ it("rebuilds five-second ticks that redraw each one-minute candle", () => {
 it("repeats the last close over minutes without trades", () => {
   setClock(epoch);
   const candles = [minute(0, 1, 1.2, 0.9, 1.1), minute(3, 1.1, 1.3, 1, 1.2)];
-  const frames = build({ SOL: candles }, epoch, (epoch + 4 * 60) * 1000, {}, () => undefined);
+  const frames = build(
+    { SOL: candles },
+    epoch,
+    (epoch + 4 * 60) * 1000,
+    {},
+    () => undefined,
+  );
   const p = (t: number) => frames[t].quotes.SOL.p;
   const close = Math.round(1.1 * byId.SOL.scale);
   for (let t = 12; t < 36; t++) expect(p(t)).toBe(close);
@@ -75,7 +105,13 @@ it("adopts the exchange's price increment and opening price", () => {
   const btc = byId.BTC;
   const simulated = btc.base / btc.scale;
   const cap = btc.cap;
-  retune(btc, 2, { open: 100000, high: 101000, low: 99000, last: 100500, volume: 1 });
+  retune(btc, 2, {
+    open: 100000,
+    high: 101000,
+    low: 99000,
+    last: 100500,
+    volume: 1,
+  });
   expect(btc.precision).toBe(2);
   expect(btc.scale).toBe(100);
   expect(btc.lot).toBe(100 / MICRO);
@@ -85,7 +121,13 @@ it("adopts the exchange's price increment and opening price", () => {
   // A default amount finer than the new lot size becomes a round amount.
   const pepe = byId.PEPE;
   pepe.defaultQty = "1000";
-  retune(pepe, 10, { open: 0.00001, high: 0.00001, low: 0.00001, last: 0.00001, volume: 1 });
+  retune(pepe, 10, {
+    open: 0.00001,
+    high: 0.00001,
+    low: 0.00001,
+    last: 0.00001,
+    volume: 1,
+  });
   expect(pepe.defaultQty).toBe("50000000");
 });
 
@@ -120,7 +162,13 @@ it("reports a coin's five-minute move once, then waits", () => {
 it("pins live reports to the trading session under way", () => {
   setClock(epoch);
   const at = (hour: number) =>
-    report({ tick: ((hour - 12 + 24) % 24) * 720, headline: "", shock: 0.01, id: "BTC", observed: true }).city;
+    report({
+      tick: ((hour - 12 + 24) % 24) * 720,
+      headline: "",
+      shock: 0.01,
+      id: "BTC",
+      observed: true,
+    }).city;
   expect(at(12)).toBe("London session");
   expect(at(13)).toBe("New York session");
   expect(at(21)).toBe("San Francisco session");
