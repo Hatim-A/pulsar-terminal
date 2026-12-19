@@ -2,6 +2,8 @@
 
 Explore 37 simulated USDT pairs, fly through a galaxy of coins and practice spot trading with a 100,000 USDT paper wallet. The browser generates every price, order book, headline and fill. Everything runs locally without API keys, a wallet connection or a market feed.
 
+**[Open the live demo](https://hatim-a.github.io/pulsar-terminal/)**. GitHub Pages publishes it from `main`.
+
 ![Pulsar with a DOGE/USDT chart, crypto watchlist, depth, open positions and paper order entry](docs/images/terminal.png)
 
 ## Explore the galaxy
@@ -220,7 +222,7 @@ The map uses public-domain [Natural Earth](https://www.naturalearthdata.com/) la
 
 ## Deploy
 
-The production output is a static site. Use the included [Vercel](vercel.json) or [Netlify](netlify.toml) configuration with the repository root as the site root, or serve `dist/` from any static HTTP server after `npm run build`. Relative asset paths support a subdirectory. No environment variables are needed for a normal deployment.
+The production output is a static site. The [Pages workflow](.github/workflows/pages.yml) tests and builds every pull request, then publishes each push to `main` at [hatim-a.github.io/pulsar-terminal](https://hatim-a.github.io/pulsar-terminal/). Use the included [Vercel](vercel.json) or [Netlify](netlify.toml) configuration with the repository root as the site root, or serve `dist/` from any static HTTP server after `npm run build`. Relative asset paths support a subdirectory. No environment variables are needed for a normal deployment.
 
 See [HANDOFF.md](HANDOFF.md) for design reviews, validation, limitations and the session model.
 
