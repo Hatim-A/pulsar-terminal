@@ -12,6 +12,12 @@ let index = 0;
 const files = [];
 try {
   const p = await browser.newPage({ viewport: { width: 1440, height: 920 } });
+  // Keep the ⌘ K shortcut hint in the gallery whatever system records it.
+  await p.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "platform", {
+      get: () => "MacIntel",
+    }),
+  );
   p.setDefaultTimeout(35000);
   p.on("pageerror", console.error);
   const click = (selector) => p.locator(selector).first().click();
