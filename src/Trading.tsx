@@ -128,6 +128,7 @@ export function Book() {
         </button>
         <button
           className={"depth-btn " + (mode ? "chosen" : "")}
+          aria-pressed={!!mode}
           onClick={() => toggle(!mode)}
         >
           <Box />

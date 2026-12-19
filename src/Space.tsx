@@ -417,7 +417,7 @@ export function Galaxy() {
     "--dy": target ? (0.5 - target.y) * 29 + "%" : "0%",
   } as React.CSSProperties;
   return (
-    <section className="space galaxy">
+    <section className="space galaxy" role="main">
       <div className="map-top">
         <h2>
           <Orbit /> Market galaxy
@@ -461,7 +461,11 @@ export function Galaxy() {
           <button
             className="option tour"
             aria-pressed={!!tour.length}
-            aria-label={tour.length ? "Stop tour" : "Tour top movers"}
+            aria-label={
+              tour.length
+                ? "Stop tour " + (7 - tour.length) + "/6"
+                : "Tour movers"
+            }
             title="Visit the six largest moves by magnitude"
             onClick={toggleTour}
           >
@@ -753,7 +757,7 @@ export function Heatmap() {
       ? sectors.map((_, i) => order.filter((s) => s.sector === i))
       : [order];
   return (
-    <section className="space heat">
+    <section className="space heat" role="main">
       <div className="map-top">
         <h2>
           <Grid2X2 /> Sector heatmap
@@ -763,6 +767,7 @@ export function Heatmap() {
             <button
               key={n}
               className={minutes === n ? "chosen" : ""}
+              aria-pressed={minutes === n}
               onClick={() => period(n)}
             >
               {n ? n + "m" : "Day"}
@@ -773,6 +778,7 @@ export function Heatmap() {
           {["Sector", "Market cap", "Daily move"].map((t) => (
             <button
               className={"option " + (mode === t ? "chosen" : "")}
+              aria-pressed={mode === t}
               key={t}
               onClick={() => layout(t)}
             >

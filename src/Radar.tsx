@@ -272,6 +272,7 @@ export default function Radar() {
             <button
               key={v}
               className={order === v ? "chosen" : ""}
+              aria-pressed={order === v}
               onClick={() => sort(v)}
             >
               {v}
@@ -310,6 +311,7 @@ export default function Radar() {
               <button
                 key={v}
                 className={span === v ? "chosen" : ""}
+                aria-pressed={span === v}
                 onClick={() => period(v)}
               >
                 {rangeTitle(v)}

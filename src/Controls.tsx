@@ -190,8 +190,9 @@ export function Header() {
   return (
     <>
       <header>
+        <h1 className="sr-only">Pulsar simulated crypto terminal</h1>
         <button className="brand" onClick={() => navigate("Terminal")}>
-          <img src="./pulsar.svg" />
+          <img src="./pulsar.svg" alt="" />
           PULSAR
         </button>
         <Session />
@@ -264,6 +265,7 @@ export function Header() {
         <div className="actions">
           <button
             className={"replay " + (back ? "chosen" : "")}
+            aria-pressed={back}
             onClick={replay}
             title="Replay"
           >
@@ -747,6 +749,7 @@ export function Modal() {
                 <button
                   key={t}
                   className={"option flex-1 " + (t === theme ? "chosen" : "")}
+                  aria-pressed={t === theme}
                   onClick={() => set({ theme: t })}
                 >
                   <i

@@ -179,6 +179,7 @@ export default function Performance() {
               <button
                 key={value}
                 className={window === value ? "chosen" : ""}
+                aria-pressed={window === value}
                 onClick={() => setWindow(value)}
               >
                 {value === 15 ? "15m" : value ? "1h" : "Day"}
@@ -212,6 +213,7 @@ export default function Performance() {
                 <button
                   key={m}
                   className={display === m ? "chosen" : ""}
+                  aria-pressed={display === m}
                   onClick={() => mode(m)}
                 >
                   {m}
@@ -303,7 +305,7 @@ export default function Performance() {
             className="export-csv"
             onClick={() => saveJournal(account, frame.t)}
             title="Export simulated orders"
-            aria-label="Download trade journal"
+            aria-label="CSV trade journal"
           >
             <Download />
             CSV

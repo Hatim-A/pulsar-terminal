@@ -19,8 +19,9 @@ export const Readout = memo(function Readout({
   useLayoutEffect(() => {
     last.current = value;
   }, [value]);
+  // The rolling digits are decorative. Expose the value as one readable label.
   return (
-    <span className="dial" aria-label={label}>
+    <span className="dial" role="img" aria-label={label}>
       {[...label].map((digit, i) => (
         <span className="window" key={label.length - i} aria-hidden="true">
           <span
