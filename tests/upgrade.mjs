@@ -54,9 +54,7 @@ try {
     await click(".rank-list .compact-tabs button:nth-child(3)");
     assert.equal(await page.locator(".rank-scroll .up").count(), 0);
     await click(".rank-list .compact-tabs button:first-child");
-    await page
-      .getByRole("button", { name: "Inspect SOL", exact: true })
-      .click();
+    await page.getByRole("button", { name: /^Inspect SOL / }).click();
     await page.getByText("Trade SOL", { exact: true }).waitFor();
     await click(".sector-list button:last-child");
     await click(".scanner .compact-tabs button:first-child");

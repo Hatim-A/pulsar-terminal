@@ -173,7 +173,7 @@ function Dial({
             }}
             key={s.id}
             onClick={() => pick(s.id)}
-            aria-label={"Inspect " + s.id}
+            aria-label={"Inspect " + s.id + " " + pct(value)}
             title={s.id + " · " + pct(value)}
           >
             <i />

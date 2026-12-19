@@ -115,7 +115,7 @@ try {
       .waitFor({ timeout: 9500 })
       .catch(() => console.log("fallback"));
     await snap("galaxy", 1100);
-    await click('[aria-label="Fly to DOGE"]');
+    await click('[aria-label^="Fly to DOGE "]');
     await snap("focus", 1300);
     await click("nav button:nth-child(3)");
     await snap("heatmap", 500);

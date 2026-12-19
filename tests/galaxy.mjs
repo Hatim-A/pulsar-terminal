@@ -61,7 +61,7 @@ for (const fallback of [false, true]) {
     assert.equal(await p.locator(".galaxy-sector").count(), 6);
     const id = () => p.getByLabel("Fly to coin", { exact: true }).inputValue();
     await shot("system");
-    await click('[aria-label="Fly to BTC"]');
+    await click('[aria-label^="Fly to BTC "]');
     await shot("btc");
     await click(".flight-windows button:first-of-type");
     assert.equal(await p.getByLabel("Galaxy return window").inputValue(), "5");
@@ -97,7 +97,7 @@ for (const fallback of [false, true]) {
       assert.equal(await id(), "PEPE");
       await click(".galaxy-reset");
     }
-    await click('[aria-label="Explore Memecoins"]');
+    await click('[aria-label^="Explore Memecoins "]');
     await shot("memes");
     await click(".galaxy .stock-info button");
     assert.match(await p.locator(".instrument b").textContent(), /DOGE\/USDT/);

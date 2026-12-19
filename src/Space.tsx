@@ -186,8 +186,7 @@ export function Preview() {
   return (
     <button
       className="preview"
-      title="Open market galaxy"
-      aria-label={"Fly to " + symbol + " in the market galaxy"}
+      title={"Fly to " + symbol + " in the market galaxy"}
       onClick={() => {
         window.scrollTo(0, 0);
         set({ view: "Galaxy", flyTo: symbol });
@@ -525,7 +524,7 @@ export function Galaxy() {
               <button
                 key={s.id}
                 className={"star " + dir(v) + (selected ? " focused" : "")}
-                aria-label={"Fly to " + s.id}
+                aria-label={"Fly to " + s.id + " " + pct(v)}
                 title={s.name + " · " + pct(v)}
                 aria-pressed={selected}
                 onClick={(e) => {
@@ -585,7 +584,7 @@ export function Galaxy() {
               <button
                 className="sector-tag galaxy-sector"
                 key={i}
-                aria-label={"Explore " + sectors[i]}
+                aria-label={"Explore " + sectors[i] + " " + pct(sectorMoves[i])}
                 title={
                   sectors[i] +
                   " · Average " +
@@ -809,20 +808,26 @@ export function Heatmap() {
             <div className="blocks">
               {group.map((s) => {
                 const v = returns[s.id],
-                  rect = boxes[s.id];
+                  rect = boxes[s.id],
+                  cap =
+                    "$" +
+                    (s.cap >= 1000
+                      ? (s.cap / 1000).toFixed(2) + "T"
+                      : s.cap + "B");
                 return (
                   <motion.button
                     key={s.id}
                     layoutId={s.id}
                     title={
                       s.name +
-                      (mosaic ? " · $" + s.cap + "B" : "") +
+                      (mosaic ? " · " + cap : "") +
                       " · " +
                       ranking +
                       " " +
                       pct(v)
                     }
-                    aria-label={s.id + " · $" + s.cap + "B · " + pct(v)}
+                    // Follow the visible order so voice control can match it.
+                    aria-label={s.id + " " + pct(v) + " · " + cap}
                     aria-pressed={active === s.id}
                     transition={{
                       duration: reduced ? 0 : 0.42,
@@ -853,14 +858,7 @@ export function Heatmap() {
                     <Logo id={s.id} size={mosaic ? 32 : 23} />
                     <strong>{s.id}</strong>
                     <span className="num">{pct(v)}</span>
-                    {mosaic && (
-                      <small className="cap-tag num">
-                        $
-                        {s.cap >= 1000
-                          ? (s.cap / 1000).toFixed(2) + "T"
-                          : s.cap + "B"}
-                      </small>
-                    )}
+                    {mosaic && <small className="cap-tag num">{cap}</small>}
                     <Spark
                       key={minutes}
                       minutes={minutes}

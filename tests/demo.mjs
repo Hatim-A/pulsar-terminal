@@ -101,7 +101,7 @@ try {
   await p.locator(".universe div canvas").waitFor();
   await p.mouse.move(0, 0);
   await take(200, "galaxy", 1150);
-  await click('[aria-label="Fly to BTC"]');
+  await click('[aria-label^="Fly to BTC "]');
   for (let i = 0; i < 5; i++) await take(13);
   await take(170, "flight", 1100);
   await click(".tour");
