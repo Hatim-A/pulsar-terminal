@@ -48,7 +48,7 @@ try {
     const origin = new Date("2025-09-16T13:30:00Z");
     await p.clock.install({ time: origin });
     await p.clock.pauseAt(new Date(+origin + 60000));
-    await p.goto(process.env.URL || "http://localhost:4173/");
+    await p.goto((process.env.URL || "http://localhost:4173/") + "?feed=sim");
     await p.locator(".trade").waitFor();
     await p.evaluate(() => document.fonts.ready);
     await p.clock.runFor(860);

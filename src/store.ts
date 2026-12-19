@@ -8,7 +8,9 @@ import {
   toTicks,
 } from "./market";
 import { create } from "zustand";
-import { generate, step, assets, initialTick, type Frame } from "./market";
+import { step, assets, type Frame, type Quote, type Book } from "./market";
+import { current } from "./feed";
+import { LiveFeed, type Status } from "./live";
 import {
   place,
   sizeIssue,
@@ -19,13 +21,33 @@ import {
   match,
   cancel,
   starter,
+  liveStarter,
   emptyAccount,
   type Account,
   type Request,
   type Side,
 } from "./broker";
 
-export const tape = generate();
+const source = current();
+export const tape = source.frames;
+export const live = source.mode === "live";
+export const feedInfo = { fallback: source.fallback, missing: source.missing };
+const opening = tape.length - 1;
+// Ticks that carry a headline, in order, so the latest one is a binary search.
+const newsTicks = tape.flatMap((f) => (f.news ? [f.t] : []));
+export function latestNews(t: number) {
+  let low = 0,
+    high = newsTicks.length - 1,
+    found = -1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (newsTicks[mid] <= t) {
+      found = mid;
+      low = mid + 1;
+    } else high = mid - 1;
+  }
+  return found < 0 ? undefined : tape[newsTicks[found]].news;
+}
 export type View =
   "Terminal" | "Galaxy" | "Heatmap" | "Radar" | "Portfolio" | "Atlas" | "Flow";
 type Desk = {
@@ -58,10 +80,12 @@ type Desk = {
   alerts: { symbol: string; threshold: number; above: boolean }[];
   messages: string[];
   unread: boolean;
+  // The live connection, or "sim" when the simulation drives the tape.
+  feed: Status | "sim";
 };
 export const useDesk = create<Desk>(() => ({
-  frame: tape[initialTick],
-  account: starter(tape),
+  frame: tape[opening],
+  account: live ? liveStarter(tape) : starter(tape),
   symbol: "DOGE",
   comparison: "",
   flyTo: "",
@@ -79,7 +103,7 @@ export const useDesk = create<Desk>(() => ({
   view: "Terminal",
   theme: localStorage.theme || "Pulsar",
   watch: localStorage.cryptoWatch
-    ? JSON.parse(localStorage.cryptoWatch)
+    ? JSON.parse(localStorage.cryptoWatch).filter((id: string) => byId[id])
     : assets.slice(0, 8).map((s) => s.id),
   overlay: "",
   replay: false,
@@ -91,6 +115,7 @@ export const useDesk = create<Desk>(() => ({
   alerts: [],
   messages: [],
   unread: false,
+  feed: live ? "connecting" : "sim",
 }));
 export const set = useDesk.setState,
   get = useDesk.getState;
@@ -160,6 +185,40 @@ export function select(symbol: string) {
       document.querySelector(".instrument")?.scrollIntoView({ block: "start" }),
     );
 }
+// Match resting orders and alerts against a new or updated frame. Orders keep
+// working against a live market while the screen replays the past.
+function apply(frame: Frame, extra: Partial<Desk> = {}) {
+  const s = get();
+  const before = s.replay ? liveAccount : s.account;
+  const account = match(before, frame);
+  remember(before, account, frame);
+  const fired = s.alerts.filter((a) =>
+    a.above
+      ? frame.quotes[a.symbol].p >= a.threshold
+      : frame.quotes[a.symbol].p <= a.threshold,
+  );
+  const alerts = fired.length
+    ? s.alerts.filter((a) => !fired.includes(a))
+    : s.alerts;
+  if (s.replay) {
+    if (account !== before) snapshots.set(frame.t, (liveAccount = account));
+    set({ alerts, ...extra });
+  } else set({ frame, account, alerts, ...extra });
+  if (frame.news) alertUser(frame.news.headline);
+  fired.forEach((a) =>
+    alertUser(a.symbol + " reached $" + quoteInput(a.symbol, a.threshold)),
+  );
+  for (const o of account.history.slice(
+    0,
+    account.history.length - before.history.length,
+  )) {
+    if (o.status === "Filled")
+      alertUser(
+        orderLabel(o) + " filled · " + amount(o.symbol, o.qty) + " " + o.symbol,
+        o.id,
+      );
+  }
+}
 export function advance(force = false) {
   const s = get();
   if (s.replay) return;
@@ -169,35 +228,39 @@ export function advance(force = false) {
     s.crash < 0 ? Infinity : s.frame.t - s.crash,
   );
   tape.push(frame);
-  const account = match(s.account, frame);
-  const fired = s.alerts.filter((a) =>
-    a.above
-      ? frame.quotes[a.symbol].p >= a.threshold
-      : frame.quotes[a.symbol].p <= a.threshold,
-  );
-  set({
-    frame,
-    account,
+  if (frame.news) newsTicks.push(frame.t);
+  apply(frame, {
     crash: force ? frame.t : s.crash,
     alarm: force || s.alarm,
-    alerts: fired.length
-      ? s.alerts.filter((a) => !fired.includes(a))
-      : s.alerts,
   });
-  if (frame.news) alertUser(frame.news.headline);
-  fired.forEach((a) =>
-    alertUser(a.symbol + " reached $" + quoteInput(a.symbol, a.threshold)),
-  );
-  for (const o of account.history.slice(
-    0,
-    account.history.length - s.account.history.length,
-  )) {
-    if (o.status === "Filled")
-      alertUser(
-        orderLabel(o) + " filled · " + amount(o.symbol, o.qty) + " " + o.symbol,
-        o.id,
-      );
+}
+// A live tick forms for five seconds. Each second replaces the forming frame,
+// so prices move smoothly while bars and studies keep five-second ticks.
+export function ingest(
+  tick: number,
+  quotes: Record<string, Quote>,
+  book?: [string, Book],
+) {
+  const end = tape.length - 1;
+  if (tick < end) return;
+  if (tick > end) {
+    // The forming tick closed. Report a large move, then repeat the last
+    // quotes over any ticks the clock skipped while the page slept.
+    const news = source.detect?.(tape, end);
+    if (news) {
+      tape[end] = { ...tape[end], news };
+      newsTicks.push(end);
+      alertUser(news.headline);
+    }
+    for (let t = end + 1; t < tick; t++)
+      tape.push({ t, quotes: tape[t - 1].quotes });
   }
+  const frame: Frame = { t: tick, quotes };
+  if (book && book[0] === get().symbol)
+    frame.book = { id: book[0], ...book[1] };
+  if (tick === tape.length - 1) tape[tick] = frame;
+  else tape.push(frame);
+  apply(frame);
 }
 export function request(s: Desk): Request {
   const limit = s.kind === "Limit" ? toTicks(s.symbol, s.limit) : undefined;
@@ -299,8 +362,20 @@ function alertUser(text: string, id = 0) {
 // Only retain accounts at transaction boundaries. Market replay never places orders.
 export const snapshots = new Map<number, Account>([
   [0, emptyAccount()],
-  [initialTick, get().account],
+  [opening, get().account],
 ]);
+// The exact frame each order filled against. A live tick changes its price
+// and book every second, so receipts cannot rebuild a fill from the tick alone.
+export const fills = new Map<number, Frame>();
+export const fillFrame = (id: number, tick: number) =>
+  fills.get(id) ?? tape[tick];
+function remember(before: Account, after: Account, frame: Frame) {
+  for (const o of after.history.slice(
+    0,
+    after.history.length - before.history.length,
+  ))
+    if (o.status === "Filled") fills.set(o.id, frame);
+}
 let previous = emptyAccount();
 for (const o of get().account.history.slice().reverse()) {
   previous = place(
@@ -310,8 +385,10 @@ for (const o of get().account.history.slice().reverse()) {
   );
   snapshots.set(o.tick, previous);
 }
+let liveAccount = get().account;
 document.documentElement.dataset.theme = get().theme;
 useDesk.subscribe((s, old) => {
+  if (!s.replay) liveAccount = s.account;
   if (!s.replay && s.account !== old.account)
     snapshots.set(s.frame.t, s.account);
   if (s.watch !== old.watch) localStorage.cryptoWatch = JSON.stringify(s.watch);
@@ -342,7 +419,7 @@ export function replay() {
 }
 let last = 0;
 export function crash() {
-  if (get().replay || Date.now() - last < 1000) return;
+  if (live || get().replay || Date.now() - last < 1000) return;
   last = Date.now();
   set({ overlay: "" });
   advance(true);
@@ -351,10 +428,27 @@ export function start() {
   const id = setInterval(() => {
     if (get().playing) seek(get().frame.t + 6);
   }, 150);
-  const clock = setInterval(() => advance(), 1600);
+  if (!live) {
+    const clock = setInterval(() => advance(), 1600);
+    return () => {
+      clearInterval(id);
+      clearInterval(clock);
+    };
+  }
+  const feed = new LiveFeed(
+    tape[tape.length - 1].quotes,
+    { tick: ingest, status: (status) => set({ feed: status }) },
+    tape.length - 1,
+  );
+  feed.watch(get().symbol);
+  const stop = feed.start();
+  const unwatch = useDesk.subscribe((s, old) => {
+    if (s.symbol !== old.symbol) feed.watch(s.symbol);
+  });
   return () => {
     clearInterval(id);
-    clearInterval(clock);
+    stop();
+    unwatch();
   };
 }
 

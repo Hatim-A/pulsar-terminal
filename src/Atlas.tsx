@@ -11,7 +11,7 @@ import {
   Move,
   Clock3,
 } from "lucide-react";
-import { useDesk, tape, select, set, seek } from "./store";
+import { useDesk, tape, select, set, seek, live } from "./store";
 import { wire, response } from "./events";
 import { dir, pct, time, quote, compactUnits } from "./market";
 import { Trace } from "./Trace";
@@ -42,12 +42,19 @@ export default function Atlas() {
         <div className="no-data flex-col">
           <Globe2 size={38} />
           No reports yet at {time(frame.t)} UTC.{" "}
-          <button
-            className="option"
-            onClick={() => seek(tape.length - 1, true)}
-          >
-            Return to live simulation
-          </button>
+          {live && (
+            <small>
+              Large moves in live prices appear here as they happen.
+            </small>
+          )}
+          {(!live || frame.t < tape.length - 1) && (
+            <button
+              className="option"
+              onClick={() => seek(tape.length - 1, true)}
+            >
+              {live ? "Return to live prices" : "Return to live simulation"}
+            </button>
+          )}
         </div>
       </section>
     );
@@ -173,7 +180,7 @@ export default function Atlas() {
             <span>·</span>
             <time>{time(current.tick, true)} UTC</time>
             <span className={"num ml-auto " + dir(current.shock)}>
-              {pct(current.shock * 100)} shock
+              {pct(current.shock * 100)} {current.observed ? "move" : "shock"}
             </span>
           </div>
         </div>

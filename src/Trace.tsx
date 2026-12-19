@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { price, time } from "./market";
+import { price, time, dayOffset } from "./market";
 import type { Sample } from "./analytics";
 // Label round clock times (00:00, 01:00…) rather than arbitrary quarter points.
 // Ticks are five-second observations, so twelve make a minute.
@@ -8,7 +8,13 @@ function clockTicks(first: number, last: number) {
   const minutes = ((last - first) * 5) / 60;
   const step = 12 * (steps.find((m) => minutes / m <= 5) ?? steps.at(-1)!);
   const ticks: number[] = [];
-  for (let t = Math.ceil(first / step) * step; t <= last; t += step)
+  // Round in day ticks, since tick zero may fall at any whole hour.
+  const shift = dayOffset % step;
+  for (
+    let t = Math.ceil((first + shift) / step) * step - shift;
+    t <= last;
+    t += step
+  )
     ticks.push(t);
   return ticks.length ? ticks : first === last ? [first] : [first, last];
 }

@@ -164,8 +164,16 @@ export const pct = (p: number) => (p > 0 ? "+" : "") + p.toFixed(2) + "%";
 export const move = (s: Asset, p: number) => (p / s.base - 1) * 100;
 export const dir = (v: number) => (v >= 0 ? "up" : "down");
 export const time = (t: number, seconds = false) =>
-  new Date(t * 5 * 1000).toISOString().slice(11, seconds ? 19 : 16);
-export const start = Date.UTC(2026, 10, 14, 0, 0) / 1000;
+  new Date((start + t * 5) * 1000).toISOString().slice(11, seconds ? 19 : 16);
+// Tick zero in Unix seconds. The simulation opens at a UTC midnight. A live
+// session starts its tape a few hours back, on a whole hour.
+export let start = Date.UTC(2026, 10, 14, 0, 0) / 1000;
+// Ticks between the previous UTC midnight and tick zero.
+export let dayOffset = 0;
+export function setClock(epoch: number) {
+  start = epoch;
+  dayOffset = Math.round((epoch % 86400) / 5);
+}
 export function rng(seed: number) {
   return () => {
     let t = (seed += 0x6d2b79f5);
@@ -181,6 +189,8 @@ export type News = {
   sector?: number;
   id?: string;
   shock: number;
+  // Seen in live prices rather than written by the simulation.
+  observed?: boolean;
 };
 const catalysts: News[] = [
   {
@@ -292,7 +302,23 @@ const catalysts: News[] = [
   },
 ];
 export type Quote = { p: number; v: number };
-export type Frame = { t: number; quotes: Record<string, Quote>; news?: News };
+// The last print before tick zero. The simulation starts from each base price.
+export const before: Record<string, Quote> = {};
+export const prior = (id: string): Quote =>
+  before[id] ?? { p: byId[id].base, v: 0 };
+// Trading between the UTC midnight and tick zero, when a live tape starts
+// later in the day. Integer price ticks and lots.
+export const earlier: Record<
+  string,
+  { high: number; low: number; volume: number }
+> = {};
+// A live frame may carry the exchange's order book for the selected pair.
+export type Frame = {
+  t: number;
+  quotes: Record<string, Quote>;
+  news?: News;
+  book?: Book & { id: string };
+};
 export const seed = 152;
 export function step(prev?: Frame, crash = false, shockAge = Infinity): Frame {
   const t = prev ? prev.t + 1 : 0,
@@ -355,7 +381,10 @@ export type Bar = {
 // A UTC day opens at the previous day's final mark. Windowed studies
 // instead compare with the first available print inside the requested span.
 export const DAY_TICKS = 24 * 60 * 12;
-export const dayStart = (tick: number) => tick - (tick % DAY_TICKS);
+// A day that opened before tick zero starts at zero, and its opening price is
+// the asset's base.
+export const dayStart = (tick: number) =>
+  Math.max(0, tick - ((tick + dayOffset) % DAY_TICKS));
 export const windowStart = (tick: number, minutes: number) =>
   minutes ? Math.max(0, tick - minutes * 12) : dayStart(tick);
 export const dayOpen = (frames: Frame[], id: string, tick: number) =>
@@ -372,8 +401,8 @@ function rangeBar(
   last: number,
 ): Bar {
   const scale = byId[id].scale;
-  const previous = frames[first - 1]?.quotes[id];
-  const open = previous?.p ?? byId[id].base;
+  const previous = frames[first - 1]?.quotes[id] ?? prior(id);
+  const open = previous.p;
   let high = open,
     low = open;
   for (let i = first; i <= last; i++) {
@@ -387,11 +416,25 @@ function rangeBar(
     high: high / scale,
     low: low / scale,
     close: frames[last].quotes[id].p / scale,
-    volume: frames[last].quotes[id].v - (previous?.v ?? 0),
+    volume: frames[last].quotes[id].v - previous.v,
   };
 }
-export const dayBar = (frames: Frame[], id: string, tick: number) =>
-  rangeBar(frames, id, dayStart(tick), tick);
+export function dayBar(frames: Frame[], id: string, tick: number): Bar {
+  const first = dayStart(tick);
+  const bar = rangeBar(frames, id, first, tick);
+  const head = first === 0 && dayOffset ? earlier[id] : undefined;
+  if (!head) return bar;
+  // Include the part of the UTC day that precedes the tape.
+  const { scale, base } = byId[id];
+  return {
+    ...bar,
+    time: bar.time - dayOffset * 5,
+    open: base / scale,
+    high: Math.max(bar.high, head.high / scale, base / scale),
+    low: Math.min(bar.low, head.low / scale, base / scale),
+    volume: bar.volume + head.volume,
+  };
+}
 export function bars(frames: Frame[], id: string, end: number, interval = 1) {
   const result: Bar[] = [];
   const n = 12 * interval;
@@ -400,6 +443,11 @@ export function bars(frames: Frame[], id: string, end: number, interval = 1) {
   return result;
 }
 export type Level = { p: number; size: number; total: number };
+export type Book = { bids: Level[]; asks: Level[] };
+// The book a frame trades against: the exchange's when the frame carries it,
+// otherwise the deterministic model around the frame's price.
+export const bookAt = (id: string, f: Frame): Book =>
+  f.book?.id === id ? f.book : depth(id, f.t, f.quotes[id].p);
 export function depth(id: string, t: number, p: number) {
   const width = Math.max(1, Math.round(p * 0.000065));
   const levels = (side: number) => {

@@ -1,4 +1,4 @@
-import { byId, type Frame } from "./market";
+import { prior, type Frame } from "./market";
 
 export type Print = {
   tick: number;
@@ -26,11 +26,11 @@ export function flowWindow(
   const start = Math.max(0, Math.floor(from)),
     end = Math.min(tape.length - 1, Math.floor(to));
   const out: Print[] = [];
-  const prior = (i: number) =>
-    i ? tape[i - 1].quotes[symbol].p : byId[symbol].base;
+  const previous = (i: number) =>
+    i ? tape[i - 1].quotes[symbol].p : prior(symbol).p;
   let direction: Print["direction"] = 0;
   for (let i = Math.min(start, end); i >= 0; i--) {
-    const diff = tape[i].quotes[symbol].p - prior(i);
+    const diff = tape[i].quotes[symbol].p - previous(i);
     if (diff) {
       direction = diff > 0 ? 1 : -1;
       break;
@@ -38,12 +38,12 @@ export function flowWindow(
   }
   for (let tick = start; tick <= end; tick++) {
     const { p, v } = tape[tick].quotes[symbol];
-    const diff = p - prior(tick);
+    const diff = p - previous(tick);
     if (diff) direction = diff > 0 ? 1 : -1;
     out.push({
       tick,
       p,
-      volume: v - (tick ? tape[tick - 1].quotes[symbol].v : 0),
+      volume: v - (tick ? tape[tick - 1].quotes[symbol].v : prior(symbol).v),
       direction,
     });
   }

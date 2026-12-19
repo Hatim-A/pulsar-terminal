@@ -47,14 +47,17 @@
   position: absolute;
   height: 100%;
   left: 50%;
+  width: 50%;
   background: currentColor;
   border-radius: 3px;
-  transition: width 0.32s ease;
+  transform-origin: left;
+  transition: transform 0.32s ease;
   box-shadow: 0 0 9px color-mix(in srgb, currentColor 32%, transparent);
 }
 .down .pl-meter i {
   left: auto;
   right: 50%;
+  transform-origin: right;
 }
 @container (min-width:677px) {
   .positions .position-profit {

@@ -2,7 +2,7 @@ import {
   MICRO,
   MAX_LOTS,
   byId,
-  depth,
+  bookAt,
   amount,
   compactUnits,
   units,
@@ -81,7 +81,7 @@ export function lotsForBudget(
     return Math.min(MAX_LOTS, Math.floor(budget / limit));
   }
   let qty = 0;
-  for (const { size, p } of depth(symbol, f.t, f.quotes[symbol].p).asks) {
+  for (const { size, p } of bookAt(symbol, f).asks) {
     const take = Math.min(MAX_LOTS - qty, size, Math.floor(budget / p));
     qty += take;
     budget -= take * p;
@@ -106,15 +106,12 @@ export function sizeFor(a: Account, r: Request, f: Frame, percent: number) {
     return Number.isSafeInteger(r.limit) && r.limit >= 1 && r.limit <= 1e8
       ? cap
       : 0;
-  return Math.min(
-    cap,
-    depth(r.symbol, f.t, f.quotes[r.symbol].p).bids.at(-1)!.total,
-  );
+  return Math.min(cap, bookAt(r.symbol, f).bids.at(-1)!.total);
 }
 // Walk the displayed ladder. Each snapshot is independent and fills are all-or-none.
 type Leg = { p: number; size: number; take: number };
 function sweep(o: Request, f: Frame, legs?: Leg[]) {
-  const book = depth(o.symbol, f.t, f.quotes[o.symbol].p);
+  const book = bookAt(o.symbol, f);
   const buy = o.side === "Buy";
   let remaining = o.qty,
     value = 0;
@@ -266,6 +263,22 @@ export function starter(frames: Frame[]) {
       ),
     emptyAccount(),
   );
+}
+
+// A live wallet opens with the same three positions, bought earlier in the
+// session at real prices for about the same dollar amounts.
+export function liveStarter(frames: Frame[]) {
+  const buys: [string, number, number][] = [
+    ["BTC", 7200, 0.36],
+    ["SOL", 6600, 0.55],
+    ["DOGE", 7300, 0.78],
+  ];
+  return buys.reduce<Account>((a, [symbol, dollars, at]) => {
+    if (!byId[symbol]) return a;
+    const f = frames[Math.floor((frames.length - 1) * at)];
+    const qty = lotsForBudget(symbol, dollars * MICRO, f);
+    return qty ? place(a, { symbol, qty, side: "Buy" }, f) : a;
+  }, emptyAccount());
 }
 
 // A linked exit reserves the inventory once. Both legs share a single order ID.

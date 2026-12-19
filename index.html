@@ -5,7 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="theme-color" content="#07080d"/>
 <link rel="icon" href="./pulsar.svg"/>
-<title>Pulsar — Crypto · Simulated Spot Terminal</title>
+<title>Pulsar — Crypto · Paper Trading Terminal</title>
+<style>
+  :root { background: #07080e; color: #9298ae; color-scheme: dark; }
+  :root[data-theme="Solar"] { background: #0f0b08; color: #beaa91; }
+  :root[data-theme="Glacier"] { background: #030e16; color: #90b3c7; }
+  body { margin: 0; }
+  .splash {
+    position: fixed; inset: 0; display: grid; place-content: center;
+    justify-items: center; gap: 20px;
+    font: 500 11px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace;
+    letter-spacing: .16em; text-transform: uppercase;
+  }
+  .splash img {
+    width: 40px; height: 40px; padding: 12px; border-radius: 50%;
+    box-shadow: 0 0 0 1px currentColor;
+    animation: splash 1.4s ease-in-out infinite;
+  }
+  @keyframes splash { 50% { box-shadow: 0 0 0 10px transparent, 0 0 0 1px currentColor; opacity: .7; } }
+  @media (prefers-reduced-motion: reduce) { .splash img { animation: none; } }
+</style>
+<script>
+  // Match the saved theme and say which market is loading before any script.
+  document.documentElement.dataset.theme = localStorage.theme || "Pulsar";
+  window.pulsarSim =
+    /[?&]feed=sim\b/.test(location.search) ||
+    (!/[?&]feed=live\b/.test(location.search) && localStorage.pulsarFeed === "sim");
+</script>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body><div id="root"><div class="splash" role="status"><img src="./pulsar.svg" alt=""/><span id="splash-text">Connecting to live markets</span></div></div>
+<script>if (window.pulsarSim) document.getElementById("splash-text").textContent = "Starting the simulation";</script>
+<script type="module" src="/src/index.ts"></script></body>
 </html>

@@ -1,7 +1,7 @@
 import { quote, amount as quantity, byId } from "./market";
 import { memo } from "react";
 import { BadgeCheck, RotateCcw, ChartCandlestick } from "lucide-react";
-import { select, seek, set, tape, useDesk } from "./store";
+import { select, seek, set, tape, useDesk, fillFrame } from "./store";
 import { explainFill, orderLabel, type Entry } from "./broker";
 import { time, price, money, dir } from "./market";
 import { flowWindow } from "./flow";
@@ -111,7 +111,10 @@ function FillTrace({ entry }: { entry: Entry }) {
 
 const Details = memo(function Details({ entry }: { entry: Entry }) {
   const { symbol, tick, id, side, qty, value, profit } = entry;
-  const { legs, best, slippage, improvement } = explainFill(entry, tape[tick]);
+  const { legs, best, slippage, improvement } = explainFill(
+    entry,
+    fillFrame(id, tick),
+  );
   const buy = side === "Buy";
   const go = (replay: boolean) => {
     select(symbol);

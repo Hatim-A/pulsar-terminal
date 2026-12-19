@@ -1,4 +1,4 @@
-import { assets, sectors, type Frame, type News } from "./market";
+import { assets, sectors, start, type Frame, type News } from "./market";
 import { sampleSeries } from "./analytics";
 // Fictional reporting locations for the simulated news wire.
 export const exchange = { city: "Singapore", lon: 103.82, lat: 1.35 };
@@ -22,8 +22,27 @@ const desks: Record<number, [string, number, number]> = {
   4122: ["Zurich", 8.54, 47.37],
   4424: ["Boston", -71.06, 42.36],
 };
+// A move seen in live prices has no newsroom. It is pinned to the financial
+// centre whose trading day was under way at that hour, UTC.
+const sessions: [number, string, number, number][] = [
+  [0, "Tokyo session", 139.69, 35.69],
+  [3, "Hong Kong session", 114.17, 22.32],
+  [7, "London session", -0.12, 51.51],
+  [13, "New York session", -74.01, 40.71],
+  [20, "San Francisco session", -122.42, 37.77],
+  [22, "Sydney session", 151.21, -33.87],
+];
+const session = (tick: number) => {
+  const hour = new Date((start + tick * 5) * 1000).getUTCHours();
+  const [, ...place] = sessions.findLast(([from]) => hour >= from)!;
+  return place;
+};
 export function report(news: News) {
-  const location = news.crash ? undefined : desks[news.tick % 4560];
+  const location = news.observed
+    ? session(news.tick)
+    : news.crash
+      ? undefined
+      : desks[news.tick % 4560];
   const [city, lon, lat] = location ?? [
     exchange.city,
     exchange.lon,

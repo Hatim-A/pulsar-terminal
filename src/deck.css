@@ -183,6 +183,32 @@
   top: -2px;
   left: calc(50% - 2px);
 }
+/* Positions are out of 600 across a scope of min(100cqw, 100cqh). */
+.needle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(242 * min(1cqw, 1cqh) / 6);
+  height: 2px;
+  margin-top: -1px;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: rotate(var(--angle));
+  transition: transform 0.64s cubic-bezier(0.18, 0.72, 0.26, 1);
+}
+.needle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 3px,
+    transparent 3px 7px
+  );
+  transform: translateX(calc((var(--reach) - 1) * 100%));
+  transition: transform 0.64s cubic-bezier(0.18, 0.72, 0.26, 1);
+}
 .blip,
 .arc-label,
 .target-id {
@@ -200,9 +226,16 @@
     currentColor 57%,
     color-mix(in srgb, currentColor 60%, #080817)
   );
+  /* The scope is a square of min(100cqw, 100cqh); positions are out of 600. */
+  left: 0;
+  top: 0;
+  transform: translate(
+      calc(var(--x) * min(1cqw, 1cqh) / 6),
+      calc(var(--y) * min(1cqw, 1cqh) / 6)
+    )
+    translate(-50%, -50%) scale(var(--blip-zoom, 1));
   transition:
-    top 0.64s cubic-bezier(0.18, 0.72, 0.26, 1),
-    left 0.64s cubic-bezier(0.18, 0.72, 0.26, 1),
+    transform 0.64s cubic-bezier(0.18, 0.72, 0.26, 1),
     opacity 0.25s,
     box-shadow 0.25s;
 }
@@ -413,7 +446,9 @@
 .sector-list i i {
   display: block;
   background: currentColor;
-  transition: width 0.5s ease-out;
+  width: 100%;
+  transform-origin: left;
+  transition: transform 0.5s ease-out;
 }
 .trace {
   position: relative;
@@ -614,8 +649,7 @@
     min-height: min(615px, calc(100vw + 144px));
   }
   .blip {
-    scale: 0.8;
-    transform-origin: 0 0;
+    --blip-zoom: 0.8;
   }
   .arc-label {
     font-size: 8px;
@@ -652,6 +686,10 @@
 @media (prefers-reduced-motion: reduce) {
   .scan {
     display: none;
+  }
+  .needle,
+  .needle::before {
+    transition: none;
   }
   .trace-line {
     stroke-dashoffset: 0;

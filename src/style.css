@@ -462,10 +462,12 @@ input {
 .bookline i {
   position: absolute;
   right: 0;
+  width: 100%;
   height: 93%;
   background: var(--down);
   opacity: 0.14;
-  transition: width 0.6s;
+  transform-origin: right;
+  transition: transform 0.6s;
 }
 .bids .bookline i {
   background: var(--up);
@@ -510,15 +512,21 @@ th {
   padding: 0 var(--pad);
   font-size: 11px;
 }
-.ratio i {
+.ratio .share {
+  position: relative;
+  flex: 1;
   height: 4px;
-  background: var(--up);
   border-radius: 2px;
-  transition: flex 0.65s;
-}
-.ratio i + i {
   background: var(--down);
-  margin-left: -4px;
+  overflow: hidden;
+}
+.ratio .share i {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--up);
+  transform-origin: left;
+  transition: transform 0.65s;
 }
 .paper {
   background: var(--tint);

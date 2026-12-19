@@ -52,17 +52,81 @@ export function mapData(
 }
 export type Model = ReturnType<typeof mapData>;
 export type Modes = { depth: boolean; volume: boolean; trades: boolean };
+// Custom properties and the heat ramp only change with the theme. Reading
+// them forces a style recalculation, so keep one copy per theme.
+const themes = new Map<
+  string,
+  { c: (key: string) => string; ramp: string[] }
+>();
+function themed(node: HTMLCanvasElement) {
+  const key =
+    document.documentElement.dataset.theme +
+    (document.body.classList.contains("alarm") ? " alarm" : "");
+  let entry = themes.get(key);
+  if (!entry) {
+    const css = getComputedStyle(node);
+    const values = new Map(
+      [
+        "muted",
+        "accent",
+        "up",
+        "down",
+        "grid",
+        "deep",
+        "ink",
+        "flow-night",
+        "flow-sky",
+        "flow-violet",
+        "flow-deep",
+        "flow-bright",
+        "flow-ice",
+        "flow-hot",
+      ].map((name) => [name, css.getPropertyValue("--" + name).trim()]),
+    );
+    const c = (name: string) => values.get(name) ?? "";
+    const palette = document.createElement("canvas");
+    palette.width = 256;
+    palette.height = 1;
+    const pc = palette.getContext("2d")!,
+      gradient = pc.createLinearGradient(0, 0, 256, 0);
+    [
+      "flow-night",
+      "flow-violet",
+      "flow-deep",
+      "flow-bright",
+      "flow-ice",
+      "flow-hot",
+    ].forEach((name, i) =>
+      gradient.addColorStop([0, 0.24, 0.48, 0.68, 0.85, 1][i], c(name)),
+    );
+    pc.fillStyle = gradient;
+    pc.fillRect(0, 0, 256, 1);
+    const px = pc.getImageData(0, 0, 256, 1).data;
+    const ramp = Array.from(
+      { length: 256 },
+      (_, i) =>
+        "rgb(" + px[4 * i] + "," + px[4 * i + 1] + "," + px[4 * i + 2] + ")",
+    );
+    entry = { c, ramp };
+    themes.set(key, entry);
+  }
+  return entry;
+}
 export function paint(node: HTMLCanvasElement, m: Model, mode: Modes) {
   const ctx = node.getContext("2d")!;
   const width = node.clientWidth,
     height = node.clientHeight;
   if (width < 1 || height < 1) return;
   const dpr = Math.min(2, devicePixelRatio || 1);
-  node.width = Math.round(width * dpr);
-  node.height = Math.round(height * dpr);
-  ctx.scale(dpr, dpr);
-  const css = getComputedStyle(node);
-  const c = (key: string) => css.getPropertyValue("--" + key).trim();
+  // Resizing a canvas reallocates its bitmap. Every pixel is repainted below,
+  // so keep the buffer when the size has not changed.
+  const pixelWidth = Math.round(width * dpr),
+    pixelHeight = Math.round(height * dpr);
+  if (node.width !== pixelWidth) node.width = pixelWidth;
+  if (node.height !== pixelHeight) node.height = pixelHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = 1;
+  const { c, ramp } = themed(node);
   const axis = c("muted"),
     accent = c("accent"),
     up = c("up"),
@@ -155,46 +219,27 @@ export function paint(node: HTMLCanvasElement, m: Model, mode: Modes) {
       );
   }
   if (mode.depth) {
-    const ramp = [
-      c("flow-night"),
-      c("flow-violet"),
-      c("flow-deep"),
-      c("flow-bright"),
-      c("flow-ice"),
-      c("flow-hot"),
-    ];
-    const palette = document.createElement("canvas");
-    palette.width = 256;
-    palette.height = 1;
-    const pc = palette.getContext("2d")!,
-      gradient = pc.createLinearGradient(0, 0, 256, 0);
-    ramp.forEach((col, i) =>
-      gradient.addColorStop([0, 0.24, 0.48, 0.68, 0.85, 1][i], col),
-    );
-    pc.fillStyle = gradient;
-    pc.fillRect(0, 0, 256, 1);
-    const px = pc.getImageData(0, 0, 256, 1).data;
-    const colors = Array.from(
-      { length: 256 },
-      (_, i) =>
-        "rgb(" + px[4 * i] + "," + px[4 * i + 1] + "," + px[4 * i + 2] + ")",
-    );
+    // Group cells by color, then fill each group as one path. Cells never
+    // overlap, so this draws the same pixels with far fewer state changes.
     const h = (chartHeight * step) / (high - low);
+    const groups: Path2D[] = [];
     heat.forEach((levels, i) => {
       const left = Math.round(offset + i * stride),
         w = Math.round(offset + (i + 1) * stride) - left;
       for (const [p, v] of levels) {
-        const k = Math.min(1, v / (peak * 0.9));
-        const a = y(p) - h / 2;
-        rect(
+        const k = Math.round(Math.min(1, v / (peak * 0.9)) * 255);
+        (groups[k] ??= new Path2D()).rect(
           left,
-          a,
+          y(p) - h / 2,
           w,
           Math.max(1, h - 0.45),
-          colors[Math.round(k * 255)],
-          Math.min(0.94, 0.28 + k * 1.22),
         );
       }
+    });
+    groups.forEach((path, k) => {
+      ctx.fillStyle = ramp[k];
+      ctx.globalAlpha = Math.min(0.94, 0.28 + (k / 255) * 1.22);
+      ctx.fill(path);
     });
   }
   if (mode.volume) {

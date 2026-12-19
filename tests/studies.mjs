@@ -59,7 +59,7 @@ try {
       console.log(w, name, faults);
       if (Object.keys(faults).length) errors.push({ name, w, faults });
     };
-    await p.goto(process.env.URL || "http://localhost:4173/");
+    await p.goto((process.env.URL || "http://localhost:4173/") + "?feed=sim");
     await p.locator(".trade").waitFor();
     await p.locator(".boot").waitFor({ state: "hidden" });
     await p.evaluate(() => document.fonts.ready);

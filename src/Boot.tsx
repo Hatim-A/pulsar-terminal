@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { Nebula } from "./Space";
 import { assets } from "./market";
-import { tape } from "./store";
+import { tape, live } from "./store";
 
 export default function Boot() {
   const [active, show] = useState(!sessionStorage.cryptoBoot);
@@ -24,7 +24,9 @@ export default function Boot() {
     };
   }, [active, reduced]);
   const captions = [
-    "Simulated market · " + assets.length + " spot pairs",
+    (live ? "Live market · Binance · " : "Simulated market · ") +
+      assets.length +
+      " spot pairs",
     tape.length.toLocaleString("en-US") + " observations loaded",
     "Paper wallet online",
   ];

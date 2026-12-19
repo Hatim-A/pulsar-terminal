@@ -1,12 +1,4 @@
-import {
-  useState,
-  useMemo,
-  useEffect,
-  useRef,
-  lazy,
-  Suspense,
-  memo,
-} from "react";
+import { useState, useMemo, useEffect, useRef, Suspense, memo } from "react";
 import {
   ArrowUpRight,
   Orbit,
@@ -32,15 +24,17 @@ import {
 } from "./market";
 import { momentum } from "./analytics";
 import { useDesk, select, set, tape } from "./store";
+import { useShallow } from "zustand/react/shallow";
 import { WatchStar } from "./WatchStar";
 import { Spark } from "./Spark";
+import { preloadable } from "./preload";
 import "./galaxy.css";
 import "./treemap.css";
 import { capMap } from "./treemap";
 import { Logo, coinIcon } from "./Common";
 import { singularity } from "./singularity";
 
-const Scene = lazy(() => import("./Scene"));
+export const Scene = preloadable(() => import("./Scene"));
 const centers = [
   [0.19, 0.268],
   [0.5, 0.244],
@@ -271,7 +265,8 @@ export function Preview() {
         </motion.g>
       </svg>
       <div className="space-foot">
-        37 coins <i /> 6 sectors <ChevronRight className="ml-auto" size={14} />
+        {assets.length} coins <i /> {sectors.length} sectors{" "}
+        <ChevronRight className="ml-auto" size={14} />
       </div>
     </button>
   );
@@ -311,7 +306,15 @@ function WebGL() {
   }
 }
 export function Galaxy() {
-  const { symbol, frame, flyTo, overlay, replay } = useDesk();
+  const { symbol, frame, flyTo, overlay, replay } = useDesk(
+    useShallow(({ symbol, frame, flyTo, overlay, replay }) => ({
+      symbol,
+      frame,
+      flyTo,
+      overlay,
+      replay,
+    })),
+  );
   const [minutes, period] = useState(0);
   const [tour, route] = useState<string[]>([]);
   const changes = useMemo(
@@ -719,17 +722,23 @@ export function Galaxy() {
   );
 }
 export function Heatmap() {
-  const { frame, symbol } = useDesk();
+  const { frame, symbol } = useDesk(
+    useShallow(({ frame, symbol }) => ({ frame, symbol })),
+  );
   const [mode, layout] = useState("Sector"),
     [active, pick] = useState(symbol);
   const [minutes, period] = useState(0);
   const surface = useRef<HTMLDivElement>(null);
-  const [aspect, resize] = useState(1);
+  const [size, resize] = useState({ width: 1, height: 1 });
+  const aspect = size.width / size.height;
   const mosaic = mode === "Market cap";
   useEffect(() => {
     const observer = new ResizeObserver(([{ contentRect }]) => {
       if (contentRect.height > 0)
-        resize(contentRect.width / contentRect.height);
+        resize({
+          width: Math.round(contentRect.width),
+          height: Math.round(contentRect.height),
+        });
     });
     observer.observe(surface.current!);
     return () => observer.disconnect();
@@ -755,6 +764,9 @@ export function Heatmap() {
     mode === "Sector"
       ? sectors.map((_, i) => order.filter((s) => s.sector === i))
       : [order];
+  // Tiles only move when the arrangement changes. Skip layout reads otherwise.
+  const arrangement =
+    mode + size.width + "x" + size.height + order.map((s) => s.id).join();
   return (
     <section className="space heat" role="main">
       <div className="map-top">
@@ -818,6 +830,7 @@ export function Heatmap() {
                   <motion.button
                     key={s.id}
                     layoutId={s.id}
+                    layoutDependency={arrangement}
                     title={
                       s.name +
                       (mosaic ? " · " + cap : "") +

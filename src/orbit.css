@@ -176,11 +176,13 @@ footer .num {
   gap: 2px;
   height: 15px;
 }
+/* Bars scale rather than resize, so the compositor animates them. */
 .breadth-link i {
   width: 2px;
+  height: 100%;
   background: currentColor;
   transition:
-    height 0.65s,
+    transform 0.65s,
     color 0.4s;
 }
 .breadth-link b {
