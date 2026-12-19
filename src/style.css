@@ -1182,6 +1182,52 @@ footer > * + button {
 .settings a {
   color: var(--accent);
 }
+.sheet .news > p {
+  margin-inline: var(--pad);
+}
+.sound-setting > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.settings .switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.settings .switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    translate 0.18s,
+    background 0.18s;
+}
+.sound-setting[aria-checked="true"] .switch {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.sound-setting[aria-checked="true"] .switch::after {
+  translate: 12px;
+  background: var(--deep);
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings .switch,
+  .settings .switch::after {
+    transition: none;
+  }
+}
 .shortcut {
   justify-content: space-between;
   padding: 4px 0;
