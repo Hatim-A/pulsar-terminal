@@ -10,9 +10,10 @@ import {
   inventory,
   summary,
   execution,
+  sizeIssue,
   type Request,
 } from "../src/broker";
-import { depth } from "../src/market";
+import { depth, toLots } from "../src/market";
 const at = (p: number) => ({ t: 1, quotes: { DOGE: { p, v: 100 } } });
 const buy: Request = { symbol: "DOGE", qty: 10, side: "Buy" };
 const sell: Request = { ...buy, side: "Sell" };
@@ -187,4 +188,22 @@ it("uses conservative limit reservations and floors fractional inventory", () =>
   expect(sizeFor(c, sell, f, 100)).toBe(7);
   expect(sizeFor(c, sell, f, 50)).toBe(3);
   expect(sizeFor(c, sell, f, 10)).toBe(0);
+});
+it("explains which rule a typed token amount breaks", () => {
+  const issue = (id: string, text: string) =>
+    sizeIssue(id, text, toLots(id, text));
+  expect(issue("DOGE", "1000")).toBe("");
+  expect(issue("DOGE", "2000000")).toBe("");
+  expect(issue("DOGE", "")).toBe("Enter a DOGE amount");
+  expect(issue("DOGE", "0")).toBe("Min 0.1 DOGE");
+  expect(issue("DOGE", "-1")).toBe("Min 0.1 DOGE");
+  expect(issue("DOGE", "0.05")).toBe("Min 0.1 DOGE");
+  expect(issue("DOGE", "0.15")).toBe("Use steps of 0.1 DOGE");
+  expect(issue("DOGE", "2000000.1")).toBe("Max 2M DOGE per order");
+  expect(issue("DOGE", "999999999")).toBe("Max 2M DOGE per order");
+  expect(issue("DOGE", "1e30")).toBe("Max 2M DOGE per order");
+  expect(issue("PEPE", "15000")).toBe("Use steps of 10,000 PEPE");
+  expect(issue("PEPE", "1e12")).toBe("Max 200B PEPE per order");
+  expect(issue("BTC", "0.000001")).toBe("Min 0.00001 BTC");
+  expect(issue("BTC", "201")).toBe("Max 200 BTC per order");
 });

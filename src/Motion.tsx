@@ -42,7 +42,7 @@ export function Notice({ message }: { message: string }) {
   const id = useDesk((s) => s.noticeFill);
   const ok = /Filled|order filled/i.test(message);
   const bad =
-    /enough|insufficient|shock|enter a|valid|unknown|enter 1|below minimum/i.test(
+    /enough|insufficient|shock|enter a|valid|unknown|enter 1|below minimum|^(min|max) |steps of/i.test(
       message,
     );
   const Icon = ok

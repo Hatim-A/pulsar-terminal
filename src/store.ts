@@ -11,6 +11,7 @@ import { create } from "zustand";
 import { generate, step, assets, initialTick, type Frame } from "./market";
 import {
   place,
+  sizeIssue,
   lotsForBudget,
   available,
   protect,
@@ -236,7 +237,11 @@ export function submit() {
   if (s.replay || s.editing) return;
   try {
     const draft = request(s);
-    const issue = budgetIssue(s, draft);
+    const issue =
+      budgetIssue(s, draft) ||
+      (s.side === "Buy" && s.budget !== null
+        ? ""
+        : sizeIssue(s.symbol, s.qty, draft.qty));
     if (issue) throw Error(issue);
     const account = place(s.account, draft, s.frame);
     const filled = account.history !== s.account.history;
